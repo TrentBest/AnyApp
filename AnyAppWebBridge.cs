@@ -170,7 +170,10 @@ public sealed class AnyAppWebBridge : IDisposable
     {
         try
         {
-            if (!IsAllowedOrigin(context.Request.Headers["Origin"]) ||
+            if (!TryGetAllowedOrigin(
+                    context.Request.Headers["Origin"],
+                    Environment.GetEnvironmentVariable("ANYAPP_ALLOWED_ORIGINS"),
+                    out var allowedOrigin) ||
                 !IsValidToken(context.Request.QueryString["token"]))
             {
                 context.Response.StatusCode = (int)HttpStatusCode.Forbidden;
@@ -186,7 +189,7 @@ public sealed class AnyAppWebBridge : IDisposable
 
             if (context.Request.HttpMethod.Equals("OPTIONS", StringComparison.OrdinalIgnoreCase))
             {
-                WriteHeaders(context.Response);
+                WriteHeaders(context.Response, allowedOrigin);
                 context.Response.StatusCode = (int)HttpStatusCode.NoContent;
                 context.Response.Close();
                 return;
@@ -195,7 +198,7 @@ public sealed class AnyAppWebBridge : IDisposable
             if (context.Request.HttpMethod.Equals("GET", StringComparison.OrdinalIgnoreCase) &&
                 context.Request.Url?.AbsolutePath.Equals("/state", StringComparison.OrdinalIgnoreCase) == true)
             {
-                await WriteJsonAsync(context, HttpStatusCode.OK, Snapshot(), cancellationToken);
+                await WriteJsonAsync(context, HttpStatusCode.OK, Snapshot(), allowedOrigin, cancellationToken);
                 return;
             }
 
@@ -215,6 +218,7 @@ public sealed class AnyAppWebBridge : IDisposable
                         context,
                         HttpStatusCode.BadRequest,
                         new { accepted = false, error = "Unknown command." },
+                        allowedOrigin,
                         cancellationToken);
                     return;
                 }
@@ -223,6 +227,7 @@ public sealed class AnyAppWebBridge : IDisposable
                     context,
                     HttpStatusCode.OK,
                     new { accepted = true, command = command!.Command },
+                    allowedOrigin,
                     cancellationToken);
                 return;
             }
@@ -231,6 +236,7 @@ public sealed class AnyAppWebBridge : IDisposable
                 context,
                 HttpStatusCode.NotFound,
                 new { error = "Not found." },
+                allowedOrigin,
                 cancellationToken);
         }
         catch
@@ -438,11 +444,12 @@ public sealed class AnyAppWebBridge : IDisposable
         HttpListenerContext context,
         HttpStatusCode status,
         object payload,
+        string allowedOrigin,
         CancellationToken cancellationToken)
     {
         var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload));
 
-        WriteHeaders(context.Response);
+        WriteHeaders(context.Response, allowedOrigin);
         context.Response.StatusCode = (int)status;
         context.Response.ContentType = "application/json; charset=utf-8";
         context.Response.ContentLength64 = bytes.Length;
@@ -450,8 +457,12 @@ public sealed class AnyAppWebBridge : IDisposable
         context.Response.Close();
     }
 
-    private static void WriteHeaders(HttpListenerResponse response)
+    private static void WriteHeaders(
+        HttpListenerResponse response,
+        string allowedOrigin)
     {
+        response.Headers["Access-Control-Allow-Origin"] = allowedOrigin;
+        response.Headers["Vary"] = "Origin";
         response.Headers["Access-Control-Allow-Methods"] = "GET,POST,OPTIONS";
         response.Headers["Access-Control-Allow-Headers"] = "Content-Type";
     }
@@ -497,11 +508,16 @@ public sealed class AnyAppWebBridge : IDisposable
         return CryptographicOperations.FixedTimeEquals(leftBytes, rightBytes);
     }
 
-    private static bool IsAllowedOrigin(string? origin) =>
-        IsAllowedOrigin(origin, Environment.GetEnvironmentVariable("ANYAPP_ALLOWED_ORIGINS"));
+    internal static bool IsAllowedOrigin(string? origin, string? configuredOrigins) =>
+        TryGetAllowedOrigin(origin, configuredOrigins, out _);
 
-    internal static bool IsAllowedOrigin(string? origin, string? configuredOrigins)
+    private static bool TryGetAllowedOrigin(
+        string? origin,
+        string? configuredOrigins,
+        out string allowedOrigin)
     {
+        allowedOrigin = string.Empty;
+
         if (!TryNormalizeOrigin(origin, out var requestedOrigin))
             return false;
 
@@ -509,14 +525,23 @@ public sealed class AnyAppWebBridge : IDisposable
             ? "https://lemon-ground-09f542010.1.azurestaticapps.net"
             : configuredOrigins;
 
-        return configured
+        var match = configured
             .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Any(value =>
-                TryNormalizeOrigin(value, out var allowedOrigin) &&
+            .Select(value => TryNormalizeOrigin(value, out var normalized)
+                ? normalized
+                : null)
+            .FirstOrDefault(value =>
+                value is not null &&
                 string.Equals(
                     requestedOrigin,
-                    allowedOrigin,
+                    value,
                     StringComparison.OrdinalIgnoreCase));
+
+        if (match is null)
+            return false;
+
+        allowedOrigin = match;
+        return true;
     }
 
     private static bool TryNormalizeOrigin(string? value, out string normalizedOrigin)
