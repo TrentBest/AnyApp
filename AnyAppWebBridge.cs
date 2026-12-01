@@ -461,11 +461,19 @@ public sealed class AnyAppWebBridge : IDisposable
         HttpListenerResponse response,
         string allowedOrigin)
     {
-        response.Headers["Access-Control-Allow-Origin"] = allowedOrigin;
-        response.Headers["Vary"] = "Origin";
-        response.Headers["Access-Control-Allow-Methods"] = "GET,POST,OPTIONS";
-        response.Headers["Access-Control-Allow-Headers"] = "Content-Type";
+        foreach (var header in CreateCorsHeaders(allowedOrigin))
+            response.Headers[header.Key] = header.Value;
     }
+
+    internal static IReadOnlyDictionary<string, string> CreateCorsHeaders(
+        string allowedOrigin) =>
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Access-Control-Allow-Origin"] = allowedOrigin,
+            ["Vary"] = "Origin",
+            ["Access-Control-Allow-Methods"] = "GET,POST,OPTIONS",
+            ["Access-Control-Allow-Headers"] = "Content-Type"
+        };
 
     private static async Task SendAsync(
         WebSocket socket,
