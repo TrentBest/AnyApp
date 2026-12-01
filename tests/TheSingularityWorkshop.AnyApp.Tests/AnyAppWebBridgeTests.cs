@@ -88,6 +88,18 @@ public sealed class AnyAppWebBridgeTests
     }
 
     [Fact]
+    public void CorsHeadersEchoTheValidatedOriginAndDeclareVary()
+    {
+        var headers = AnyAppWebBridge.CreateCorsHeaders("http://localhost:5173");
+
+        Assert.Equal("http://localhost:5173", headers["Access-Control-Allow-Origin"]);
+        Assert.Equal("Origin", headers["Vary"]);
+        Assert.Equal("GET,POST,OPTIONS", headers["Access-Control-Allow-Methods"]);
+        Assert.Equal("Content-Type", headers["Access-Control-Allow-Headers"]);
+        Assert.DoesNotContain("*", headers["Access-Control-Allow-Origin"]);
+    }
+
+    [Fact]
     public void OriginPolicyAllowsOnlyTheConfiguredWorkshopDefault()
     {
         Assert.True(AnyAppWebBridge.IsAllowedOrigin(
