@@ -511,7 +511,7 @@ public sealed class AnyAppWebBridge : IDisposable
     internal static bool IsAllowedOrigin(string? origin, string? configuredOrigins) =>
         TryGetAllowedOrigin(origin, configuredOrigins, out _);
 
-    private static bool TryGetAllowedOrigin(
+    internal static bool TryGetAllowedOrigin(
         string? origin,
         string? configuredOrigins,
         out string allowedOrigin)
