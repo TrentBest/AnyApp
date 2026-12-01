@@ -70,6 +70,24 @@ public sealed class AnyAppWebBridgeTests
     }
 
     [Fact]
+    public void OriginPolicyReturnsOnlyTheNormalizedAllowedOriginForCors()
+    {
+        Assert.True(AnyAppWebBridge.TryGetAllowedOrigin(
+            "http://localhost:5173",
+            "http://localhost:5173;https://example.com",
+            out var allowedOrigin));
+
+        Assert.Equal("http://localhost:5173", allowedOrigin);
+
+        Assert.False(AnyAppWebBridge.TryGetAllowedOrigin(
+            "http://localhost:5174",
+            "http://localhost:5173",
+            out allowedOrigin));
+
+        Assert.Equal(string.Empty, allowedOrigin);
+    }
+
+    [Fact]
     public void OriginPolicyAllowsOnlyTheConfiguredWorkshopDefault()
     {
         Assert.True(AnyAppWebBridge.IsAllowedOrigin(
