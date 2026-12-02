@@ -2,13 +2,16 @@
 
 **Status:** architecture and implementation plan; no general-purpose GPU compute backend is currently implemented or claimed.  
 **Owner:** AnyApp host integration, coordinated with the owner of the eventual portable compute contract.  
-**Tracking:** [AnyApp #66 — permissioned GPU compute for local SFX workloads](https://github.com/TrentBest/AnyApp/issues/66).
+**Tracking:** [AnyApp #66 — permissioned GPU compute for local SFX workloads](https://github.com/TrentBest/AnyApp/issues/66).  
+**Sound domain coordination:** [Experiences #72 — Sound Experience and proposed SingularitySFX implementation home](https://github.com/TrentBest/TheSingularityWorkshop.Experiences/issues/72).
 
 ## 1. Purpose
 
 AnyApp will expose general-purpose GPU compute as an optional native host capability. The first motivating consumer is SFX Studio, entered locally from CreatorNetwork's **Power locally** path.
 
 This capability is distinct from GPU rendering. Renderer/Visualize turns observer-relative frame data into visual output. General-purpose compute executes bounded data-parallel operations over typed input and output buffers. A graphics API may expose both, and a device may be shared, but their contracts, permission grants, lifecycles, diagnostics, and benchmarks remain distinct.
+
+The current product/domain anchor is the [Experiences Sound workstream](https://github.com/TrentBest/TheSingularityWorkshop.Experiences/issues/72), which identifies a future Sound Experience and proposed SingularitySFX implementation home. Experiences owns authored instrument/source/room semantics; the proposed SingularitySFX engine owns sample generation and DSP; FSM_UserIO owns capture-source lifecycle; Physics owns validated acoustic observations. AnyApp supplies the local native host and compute permission boundary. This document does not relocate the audio engine into AnyApp or assume that SingularitySFX already exists.
 
 The objective is not merely to detect a GPU or load a graphics library. The objective is to dispatch real work to a native GPU, verify the result, and show when that work is beneficial compared with the CPU.
 
