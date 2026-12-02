@@ -28,7 +28,8 @@ This is the navigation map for AnyApp, the native Windows host in The Singularit
 | Startup and offline recovery guide | [Experience startup and offline recovery](EXPERIENCE-STARTUP-AND-OFFLINE-RECOVERY.md) | Operational cache layout, reconciliation behavior, and fallback decisions |
 | Experience publication | [Experience publish pipeline](EXPERIENCE_PUBLISH_PIPELINE.md) and [publisher reference](../Publishing/ExperiencePublisher.md) | Host-side publishing flow and implementation |
 | Repository-backed MicroBundles | [Workshop Landing 2111 integration proof](integrations/WORKSHOP_2111_REPOSITORY_TO_WPF.md) and [README: repository-backed composition](../README.md#repository-backed-composition) | FSMB envelope, repository delivery, materialization, FSM_COS composition, semantic root, and WPF handoff |
-| GPU/presentation boundary | [GPU host integration](GPU_HOST_INTEGRATION.md) | Native GPU direction and acceptance gates; not proof of a production backend |
+| GPU rendering/presentation | [GPU host integration](GPU_HOST_INTEGRATION.md) | Renderer/Visualize graphics path, native surface lifecycle, and evidence gates |
+| General-purpose GPU compute | [GPU compute host capability](GPU_COMPUTE_HOST_CAPABILITY.md) | Permissioned compute operations, CPU reference/fallback, SFX workloads, and benchmark gates |
 | WebApp bridge | [WebApp bridge protocol](WEBAPP_BRIDGE_PROTOCOL.md) | Local bridge contract and trust boundary |
 | Trusted Windows distribution | [Trusted distribution](TRUSTED-DISTRIBUTION.md) | Signing and safe distribution constraints |
 | metaDev | [metaDev](METADEV.md) | Development intelligence integration |
