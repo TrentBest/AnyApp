@@ -50,7 +50,7 @@ The dependency direction matters:
 - **AnyApp** owns the WPF window, dispatcher, input, DPI/size/visibility notifications, host-specific surface bridge, and backend lifetime. The host may supply narrow platform services through inversion of control, but those services must not leak WPF types into FSM_COS or Visualize core.
 - **GUI.WPF** remains the semantic GUI-to-WPF presentation adapter. A GPU surface is a separate rendering path, not a reason to replace or entangle the semantic GUI renderer.
 
-Windows/WPF is the first implementation target because AnyApp currently targets `net8.0-windows`, `win-x64`, and uses `MainWindow.xaml`'s existing `RootHost`. This does not claim that WPF itself is cross-platform. The reusable runtime/composition and Visualize contracts remain .NET/API-neutral; other hosts supply their own surface and platform adapters.
+Windows/WPF is the first implementation target because AnyApp currently targets `net10.0-windows`, `win-x64`, and uses `MainWindow.xaml`'s existing `RootHost`. This does not claim that WPF itself is cross-platform. The reusable runtime/composition and Visualize contracts remain .NET/API-neutral; other hosts supply their own surface and platform adapters.
 
 ## Current verified baseline
 
@@ -61,6 +61,16 @@ Windows/WPF is the first implementation target because AnyApp currently targets 
 - The current Visualize GPU project defines API-neutral device/buffer contracts and workload encoding, but no selected native API backend or real surface presentation is available yet.
 
 These facts are the baseline for the next integration; they are not claims that a GPU backend has been implemented.
+
+## Separate capability: general-purpose GPU compute
+
+The graphics path above is **not** the SFX Studio compute path. Renderer/Visualize owns frame representation and GPU presentation. General-purpose compute requires its own versioned operation contract, provider interface, permission grant, resource budgets, cancellation, diagnostics, CPU reference implementation, and workload-specific benchmark.
+
+AnyApp's host will mediate compute requests from an Experience. The Experience may declare a bounded operation requirement, but that declaration is not permission. AnyApp grants or denies compute independently from graphics, microphone/audio-device access, filesystem access, network access, and CreatorNetwork publishing. The Experience must not receive unrestricted native device handles or arbitrary kernel/shader execution.
+
+The first SFX candidates are batched FFT/STFT and convolution. CPU remains a first-class provider and fallback; for small or low-latency workloads it may be the better path after setup, transfer, synchronization, and readback costs are included. GPU dispatch must not run on a real-time audio callback.
+
+The authoritative AnyApp design and delivery gates are in [GPU Compute Host Capability](GPU_COMPUTE_HOST_CAPABILITY.md), tracked by [AnyApp #66](https://github.com/TrentBest/AnyApp/issues/66). This is separate from the graphics backend selection and must not be implemented by assuming that Visualize's current rendering contracts already provide general-purpose audio compute.
 
 ## Host-owned observer/frame routing proof
 
@@ -120,8 +130,8 @@ Keep the current `--renderer-proof` path as the CPU/WPF comparison. Add a separa
 - [Experience manifest](../ExperienceManifest.cs)
 - [Native host startup](../MainWindow.xaml.cs)
 - [Current WPF diagnostic view](../RendererDesktopProofView.cs)
-- [Visualize GPU surface lifecycle plan](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/blob/work/gpu-foundation/docs/GPU_SURFACE_LIFECYCLE_PLAN.md)
-- [Visualize GPU backend implementation plan](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/blob/work/gpu-foundation/docs/GPU_BACKEND_IMPLEMENTATION.md)
+- [Visualize GPU surface lifecycle plan](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/blob/development/docs/GPU_SURFACE_LIFECYCLE_PLAN.md)
+- [Visualize GPU backend implementation plan](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/blob/development/docs/GPU_BACKEND_IMPLEMENTATION.md)
 
 ---
 
