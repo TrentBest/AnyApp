@@ -231,7 +231,8 @@ public partial class MainWindow : Window
             StoryBuilderAuthoringCommands.CreateManuscript or
             StoryBuilderAuthoringCommands.CreateEvent or
             StoryBuilderAuthoringCommands.CreateManuscriptSection or
-            StoryBuilderAuthoringCommands.LinkLatestEventToLatestSection))
+            StoryBuilderAuthoringCommands.LinkLatestEventToLatestSection or
+            StoryBuilderAuthoringCommands.CreatePublicationOutlet))
         {
             Title = $"AnyApp — StoryBuilder — Rejected command: {commandId}";
             return;
