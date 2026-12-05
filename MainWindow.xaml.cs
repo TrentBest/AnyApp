@@ -288,9 +288,7 @@ public partial class MainWindow : Window
         if (_storyBuilderSurface is null)
             return;
 
-        if (!string.Equals(controlId, "storybuilder-name-draft", StringComparison.Ordinal) ||
-            string.IsNullOrWhiteSpace(value) &&
-            !string.Equals(controlId, "storybuilder-name-draft", StringComparison.Ordinal))
+        if (!string.Equals(controlId, "storybuilder-name-draft", StringComparison.Ordinal))
         {
             Title = $"AnyApp — StoryBuilder — Rejected control: {controlId}";
             return;
@@ -307,33 +305,9 @@ public partial class MainWindow : Window
                 return;
             }
 
-            if (_storyBuilderPersistenceAvailable)
-            {
-                try
-                {
-                    StoryBuilderDesktopPersistenceStore.Save(_storyBuilderSurface.Session);
-                    Title = "AnyApp — StoryBuilder — Draft updated. Saved.";
-                }
-                catch (Exception exception) when (
-                    exception is IOException
-                        or UnauthorizedAccessException
-                        or InvalidDataException
-                        or ArgumentException
-                        or InvalidOperationException)
-                {
-                    Title = $"AnyApp — StoryBuilder — Draft updated but not saved: {exception.Message}";
-                }
-            }
-            else
-            {
-                Title = "AnyApp — StoryBuilder — Draft is session-only; unreadable save preserved.";
-            }
-
-            RootHost.Children.Clear();
-            RootHost.Children.Add(WpfGuiRenderer.Render(
-                _storyBuilderSurface.Root,
-                HandleStoryBuilderCommand,
-                HandleStoryBuilderControlValue));
+            // Do not rebuild the visual tree on each keystroke: doing so would steal focus
+            // from the native text box. The next button command consumes this draft.
+            Title = "AnyApp — StoryBuilder — Name draft updated.";
         }
         catch (Exception exception)
         {
