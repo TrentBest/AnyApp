@@ -148,8 +148,11 @@ public partial class MainWindow : Window
                 var surface = new StoryBuilderAuthoringSurface(session);
                 if (!surface.Execute(StoryBuilderAuthoringCommands.CreateEvent, "Restart-surviving event").Succeeded ||
                     !surface.Execute(StoryBuilderAuthoringCommands.CreateManuscriptSection, "Restart-surviving chapter").Succeeded ||
-                    !surface.Execute(StoryBuilderAuthoringCommands.LinkLatestEventToLatestSection).Succeeded)
-                    throw new InvalidOperationException("Could not create and link the persistence probe records.");
+                    !surface.Execute(StoryBuilderAuthoringCommands.LinkLatestEventToLatestSection).Succeeded ||
+                    !surface.Execute(StoryBuilderAuthoringCommands.SetPassageTitleDraft, "Restart-surviving passage title").Succeeded ||
+                    !surface.Execute(StoryBuilderAuthoringCommands.SetPassageBodyDraft, "This authored passage survived a complete AnyApp process restart.").Succeeded ||
+                    !surface.Execute(StoryBuilderAuthoringCommands.SavePassage).Succeeded)
+                    throw new InvalidOperationException("Could not create, edit, and link the persistence probe records.");
 
                 StoryBuilderDesktopPersistenceStore.Save(session, path);
             }
@@ -163,10 +166,12 @@ public partial class MainWindow : Window
                     ?? throw new InvalidDataException("The saved event was not restored.");
                 var section = session.Workspace.Manuscripts
                     .SelectMany(manuscript => manuscript.Sections)
-                    .SingleOrDefault(item => item.Title == "Restart-surviving chapter")
+                    .SingleOrDefault(item => item.Title == "Restart-surviving passage title")
                     ?? throw new InvalidDataException("The saved manuscript section was not restored.");
                 if (!section.EventIds.Contains(storyEvent.Id))
                     throw new InvalidDataException("The event-to-manuscript link did not survive process restart.");
+                if (!string.Equals(section.Body, "This authored passage survived a complete AnyApp process restart.", StringComparison.Ordinal))
+                    throw new InvalidDataException("The edited passage body did not survive process restart.");
             }
             else
             {
