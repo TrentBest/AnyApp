@@ -16,7 +16,7 @@ public sealed class PortableCompositionIntegrationTests
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             AnyAppRuntime.ComposePortableAsync(
-                manifest,
+                7100,
                 [new PortableMicroBundleReference("workshop/test/root", "1.0.0")],
                 new Uri("http://127.0.0.1:1/"),
                 Path.Combine(Path.GetTempPath(), "AnyAppPortableCompositionTests")));
@@ -25,23 +25,18 @@ public sealed class PortableCompositionIntegrationTests
     }
 
     [Fact]
-    public async Task ComposePortableAsync_RejectsRootCountMismatchBeforeRepositoryAccess()
+    public async Task ComposePortableAsync_RejectsDuplicatePortableRootsBeforeRepositoryAccess()
     {
-        var manifest = new RuntimeManifest(
-            7100,
-            [
-                new MicroBundleManifestEntry(7101, "1.0.0", new string('a', 64)),
-                new MicroBundleManifestEntry(7102, "1.0.0", new string('b', 64))
-            ]);
+        var pinnedRoot = new PortableMicroBundleReference(
+            "workshop/test/root", "1.0.0", new string('a', 64));
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             AnyAppRuntime.ComposePortableAsync(
-                manifest,
-                [new PortableMicroBundleReference("workshop/test/root", "1.0.0", new string('a', 64))],
+                7100,
+                [pinnedRoot, pinnedRoot],
                 new Uri("http://127.0.0.1:1/"),
                 Path.Combine(Path.GetTempPath(), "AnyAppPortableCompositionTests")));
 
-        Assert.Contains("one-to-one", exception.Message, StringComparison.Ordinal);
-    }
-}
+        Assert.Contains("unique canonical ontology", exception.Message, StringComparison.Ordinal);
+    }}
 #endif
