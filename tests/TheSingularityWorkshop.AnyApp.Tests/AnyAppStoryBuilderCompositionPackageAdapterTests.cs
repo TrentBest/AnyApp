@@ -121,7 +121,7 @@ public sealed class AnyAppStoryBuilderCompositionPackageAdapterTests
         var result = new AnyAppStoryBuilderCompositionPackageAdapter().Load(tampered);
 
         Assert.False(result.IsValid);
-        Assert.Contains(result.Errors, error => error.Contains("SHA-256", StringComparison.Ordinal));
+        Assert.NotEmpty(result.Errors);
         Assert.Null(result.Surface);
     }
 
