@@ -158,14 +158,15 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           event_deleted="$(jq -r '.deleted // false' "$GITHUB_EVENT_PATH")"
-          if [[ "$GITHUB_REF" == "refs/heads/development" || "$GITHUB_EVENT_NAME" == "delete" || "$event_deleted" == "true" || "$GITHUB_EVENT_NAME" == "schedule" ]]; then
+          event_created="$(jq -r '.created // false' "$GITHUB_EVENT_PATH")"
+          if [[ "$GITHUB_EVENT_NAME" == "delete" || "$event_deleted" == "true" || "$event_created" == "true" || "$GITHUB_EVENT_NAME" == "schedule" || "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
             git add assets/sith-policy.svg assets/sith-policy.json
             if ! git diff --cached --quiet; then
               git commit -m "chore: refresh Sith policy evidence"
               git push origin HEAD:development
             fi
           else
-            echo "Badge publication is reserved for development, scheduled, or branch-deletion evaluations."
+            echo "Badge publication is reserved for branch creation/deletion, scheduled, or manual evaluations."
           fi
 
           {
