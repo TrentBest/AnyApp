@@ -7,16 +7,13 @@
   ],
   "actual_branches": [
     "development",
-    "docs/anyapp-agent-onboarding",
-    "feature/ciai-trx-provenance-producer",
-    "integration/fsm-cos-alpha7-proof",
-    "master",
-    "work/ciai-evidence-hardening",
-    "work/publish-size-matrix"
+    "fix/bridge-origin-allowlist",
+    "integration/ciai-repository-contract",
+    "master"
   ],
-  "branch_count": 7,
+  "branch_count": 4,
   "status": "NON-COMPLIANT",
-  "evaluated_at": "2026-11-10T01:35:43Z",
-  "workflow_run": "https://github.com/TrentBest/AnyApp/actions/runs/42736873603",
-  "triggering_commit": "5409526e96ffa1d21079bfc2a6f802ecc95b65ee"
+  "evaluated_at": "2026-12-05T19:27:53Z",
+  "workflow_run": "https://github.com/TrentBest/AnyApp/actions/runs/47559708048",
+  "triggering_commit": "bc2a979d754810561522b908ee75095c43050c7f"
 }
