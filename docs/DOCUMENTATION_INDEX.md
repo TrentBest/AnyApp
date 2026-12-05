@@ -16,6 +16,7 @@ This is the navigation map for AnyApp, the native Windows host in The Singularit
 
 - [Pages playground](PAGES-PLAYGROUND.md) — design direction for interactive Experiences, synchronized Renderer/Visualize inspection, safe experimentation, and phased delivery.
 - [Experience host adapter contract](EXPERIENCE_HOST_ADAPTER_CONTRACT.md) — current discovery/manifestation surface, ownership boundaries, typed interaction gap, and cross-host acceptance gates.
+- [StoryBuilder package host adapter](STORYBUILDER-PACKAGE-HOST-ADAPTER.md) — source-mode package validation, host bundle/capability checks, fail-closed handoff, evidence, and remaining Experience launch integration.
 
 | Subject | Authoritative guide | Scope |
 |---|---|---|
