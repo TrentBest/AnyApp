@@ -233,7 +233,7 @@ public partial class MainWindow : Window
             StoryBuilderAuthoringCommands.CreateEvent or
             StoryBuilderAuthoringCommands.CreateManuscriptSection or
             StoryBuilderAuthoringCommands.LinkLatestEventToLatestSection or
-            StoryBuilderAuthoringCommands.CreatePublicationOutlet))
+            StoryBuilderAuthoringCommands.CreatePublicationOutlet or\n            StoryBuilderAuthoringCommands.SavePassage))
         {
             Title = $"AnyApp — StoryBuilder — Rejected command: {commandId}";
             return;
@@ -282,13 +282,22 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>Accepts only the explicit StoryBuilder name field and its stable change command.</summary>
+    /// <summary>Dispatches only known StoryBuilder semantic control IDs to bounded commands.</summary>
     private void HandleStoryBuilderControlValue(string controlId, string? value)
     {
         if (_storyBuilderSurface is null)
             return;
 
-        if (!string.Equals(controlId, "storybuilder-name-draft", StringComparison.Ordinal))
+        var commandId = controlId switch
+        {
+            "storybuilder-name-draft" => StoryBuilderAuthoringCommands.SetDraftName,
+            "storybuilder-manuscript-select" => StoryBuilderAuthoringCommands.SelectManuscript,
+            "storybuilder-passage-select" => StoryBuilderAuthoringCommands.SelectPassage,
+            "storybuilder-passage-title" => StoryBuilderAuthoringCommands.SetPassageTitleDraft,
+            "storybuilder-passage-body" => StoryBuilderAuthoringCommands.SetPassageBodyDraft,
+            _ => null
+        };
+        if (commandId is null)
         {
             Title = $"AnyApp — StoryBuilder — Rejected control: {controlId}";
             return;
@@ -296,18 +305,29 @@ public partial class MainWindow : Window
 
         try
         {
-            var result = _storyBuilderSurface.Execute(
-                StoryBuilderAuthoringCommands.SetDraftName,
-                value);
+            var result = _storyBuilderSurface.Execute(commandId, value);
             if (!result.Succeeded)
             {
                 Title = $"AnyApp — StoryBuilder — {result.Message}";
                 return;
             }
 
-            // Do not rebuild the visual tree on each keystroke: doing so would steal focus
-            // from the native text box. The next button command consumes this draft.
-            Title = "AnyApp — StoryBuilder — Name draft updated.";
+            if (commandId is StoryBuilderAuthoringCommands.SelectManuscript or StoryBuilderAuthoringCommands.SelectPassage)
+            {
+                RootHost.Children.Clear();
+                RootHost.Children.Add(WpfGuiRenderer.Render(
+                    _storyBuilderSurface.Root,
+                    HandleStoryBuilderCommand,
+                    HandleStoryBuilderControlValue));
+                Title = $"AnyApp — StoryBuilder — {result.Message}";
+                return;
+            }
+
+            // Preserve native text-box focus while the author types. SavePassage is the
+            // explicit commit point that refreshes the projection and persists the workspace.
+            Title = commandId == StoryBuilderAuthoringCommands.SetDraftName
+                ? "AnyApp — StoryBuilder — Name draft updated."
+                : "AnyApp — StoryBuilder — Passage draft updated.";
         }
         catch (Exception exception)
         {
