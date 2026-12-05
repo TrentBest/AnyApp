@@ -1,0 +1,49 @@
+<Window x:Class="TheSingularityWorkshop.AnyApp.WindowsAudioLoopbackDiagnosticWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="AnyApp — Windows system-audio loopback diagnostic"
+        Width="820" Height="620" MinWidth="680" MinHeight="500"
+        WindowStartupLocation="CenterOwner">
+    <Grid Margin="22">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="NATIVE DEVICE VERIFICATION" Foreground="#B88748" FontSize="12" FontWeight="Bold" />
+            <TextBlock Text="Windows playback loopback" FontSize="26" FontWeight="SemiBold" Margin="0,4,0,8"/>
+            <TextBlock Text="This diagnostic observes audio rendered by a Windows output endpoint. It is not microphone capture. Audio buffers are counted and discarded; this window does not record, store, or export audio." TextWrapping="Wrap" Foreground="Gray"/>
+        </StackPanel>
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,20,0,8">
+            <TextBlock Text="Playback endpoint" VerticalAlignment="Center" Margin="0,0,12,0"/>
+            <ComboBox x:Name="EndpointPicker" Width="420" DisplayMemberPath="FriendlyName" VerticalContentAlignment="Center"/>
+            <Button Content="Refresh" Click="RefreshEndpoints_Click" Margin="8,0,0,0" Padding="14,6"/>
+        </StackPanel>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,4,0,12">
+            <Button x:Name="StartButton" Content="Start capture" Click="StartCapture_Click" Padding="18,8" MinWidth="130"/>
+            <Button x:Name="StopButton" Content="Stop capture" Click="StopCapture_Click" Padding="18,8" MinWidth="130" Margin="8,0,0,0" IsEnabled="False"/>
+            <TextBlock x:Name="StatusText" Text="Not requested · capture is off" VerticalAlignment="Center" Margin="18,0,0,0" FontWeight="SemiBold"/>
+        </StackPanel>
+        <Border Grid.Row="3" BorderBrush="#66717C" BorderThickness="1" Padding="12" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0"><TextBlock Text="Received buffers" Foreground="Gray"/><TextBlock x:Name="BufferCountText" Text="0" FontSize="22" FontWeight="SemiBold"/></StackPanel>
+                <StackPanel Grid.Column="1"><TextBlock Text="Received bytes" Foreground="Gray"/><TextBlock x:Name="ByteCountText" Text="0" FontSize="22" FontWeight="SemiBold"/></StackPanel>
+                <StackPanel Grid.Column="2"><TextBlock Text="Native format" Foreground="Gray"/><TextBlock x:Name="FormatText" Text="Not observed" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/></StackPanel>
+            </Grid>
+        </Border>
+        <TextBlock Grid.Row="4" Text="DIAGNOSTIC EVENTS" FontWeight="Bold" Foreground="#B88748" Margin="0,0,0,6"/>
+        <TextBox Grid.Row="5" x:Name="EventLog" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                 FontFamily="Consolas" FontSize="12" Padding="10"/>
+        <DockPanel Grid.Row="6" Margin="0,12,0,0">
+            <TextBlock Text="No audio payload is retained by this UI." Foreground="Gray" VerticalAlignment="Center"/>
+            <Button Content="Close" Click="Close_Click" DockPanel.Dock="Right" Padding="20,8" HorizontalAlignment="Right"/>
+        </DockPanel>
+    </Grid>
+</Window>
