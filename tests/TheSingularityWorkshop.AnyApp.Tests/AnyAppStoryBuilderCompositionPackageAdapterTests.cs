@@ -82,6 +82,35 @@ public sealed class AnyAppStoryBuilderCompositionPackageAdapterTests
         Assert.Null(result.Surface);
     }
 
+    [Fact]
+    public void Load_WhenConfigurationBytesAreTampered_FailsWithoutSurface()
+    {
+        var artifact = CreateArtifact();
+        var tampered = artifact with
+        {
+            ConfigurationPayload = [.. artifact.ConfigurationPayload, 0xA5]
+        };
+
+        var result = new AnyAppStoryBuilderCompositionPackageAdapter().Load(tampered);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, error => error.Contains("SHA-256", StringComparison.Ordinal));
+        Assert.Null(result.Surface);
+    }
+
+    [Fact]
+    public void Load_WhenManifestPayloadIsMalformed_FailsWithoutSurface()
+    {
+        var artifact = CreateArtifact();
+        var malformed = artifact with { ManifestPayload = [0x00, 0x01] };
+
+        var result = new AnyAppStoryBuilderCompositionPackageAdapter().Load(malformed);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, error => error.Contains("could not be read", StringComparison.Ordinal));
+        Assert.Null(result.Surface);
+    }
+
     private static CompositionPackageArtifact CreateArtifact(
         ulong bundleId = StoryBuilderAuthoringBundle.BundleId,
         string bundleVersion = StoryBuilderAuthoringBundle.BundleVersion,
