@@ -215,7 +215,8 @@ public partial class MainWindow : Window
         RootHost.Children.Clear();
         RootHost.Children.Add(WpfGuiRenderer.Render(
             _storyBuilderSurface.Root,
-            HandleStoryBuilderCommand));
+            HandleStoryBuilderCommand,
+            HandleStoryBuilderControlValue));
     }
 
     /// <summary>Dispatches explicit StoryBuilder commands, persists successful edits, and refreshes the view.</summary>
@@ -271,8 +272,68 @@ public partial class MainWindow : Window
 
             RootHost.Children.Clear();
             RootHost.Children.Add(WpfGuiRenderer.Render(
+            _storyBuilderSurface.Root,
+            HandleStoryBuilderCommand,
+            HandleStoryBuilderControlValue));
+        }
+        catch (Exception exception)
+        {
+            Title = $"AnyApp — StoryBuilder — {exception.Message}";
+        }
+    }
+
+    /// <summary>Accepts only the explicit StoryBuilder name field and its stable change command.</summary>
+    private void HandleStoryBuilderControlValue(string controlId, string? value)
+    {
+        if (_storyBuilderSurface is null)
+            return;
+
+        if (!string.Equals(controlId, "storybuilder-name-draft", StringComparison.Ordinal) ||
+            string.IsNullOrWhiteSpace(value) &&
+            !string.Equals(controlId, "storybuilder-name-draft", StringComparison.Ordinal))
+        {
+            Title = $"AnyApp — StoryBuilder — Rejected control: {controlId}";
+            return;
+        }
+
+        try
+        {
+            var result = _storyBuilderSurface.Execute(
+                StoryBuilderAuthoringCommands.SetDraftName,
+                value);
+            if (!result.Succeeded)
+            {
+                Title = $"AnyApp — StoryBuilder — {result.Message}";
+                return;
+            }
+
+            if (_storyBuilderPersistenceAvailable)
+            {
+                try
+                {
+                    StoryBuilderDesktopPersistenceStore.Save(_storyBuilderSurface.Session);
+                    Title = "AnyApp — StoryBuilder — Draft updated. Saved.";
+                }
+                catch (Exception exception) when (
+                    exception is IOException
+                        or UnauthorizedAccessException
+                        or InvalidDataException
+                        or ArgumentException
+                        or InvalidOperationException)
+                {
+                    Title = $"AnyApp — StoryBuilder — Draft updated but not saved: {exception.Message}";
+                }
+            }
+            else
+            {
+                Title = "AnyApp — StoryBuilder — Draft is session-only; unreadable save preserved.";
+            }
+
+            RootHost.Children.Clear();
+            RootHost.Children.Add(WpfGuiRenderer.Render(
                 _storyBuilderSurface.Root,
-                HandleStoryBuilderCommand));
+                HandleStoryBuilderCommand,
+                HandleStoryBuilderControlValue));
         }
         catch (Exception exception)
         {
