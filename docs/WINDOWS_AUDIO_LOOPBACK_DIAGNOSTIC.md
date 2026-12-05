@@ -7,7 +7,7 @@ AnyApp can host the FSM_UserIO Windows loopback adapter in an explicitly launche
 - Captures **Windows system playback** from the selected render endpoint; it does not capture a microphone.
 - Capture starts only after the user presses **Start capture**.
 - The host counts callback buffers and bytes and displays the adapter-reported sample rate, channel count, bit depth, and encoding.
-- Audio payload buffers are not copied, recorded, stored, exported, or sent to a service by this diagnostic.
+- FSM_UserIO makes the callback buffer copy required by its event contract. AnyApp reads only the buffer length and metadata; it does not make another payload copy, retain the payload after the callback, record, store, export, or send audio to a service.
 - FSM_UserIO owns native capture and lifecycle behavior. AnyApp owns this opt-in presentation and the diagnostic evidence.
 
 ## Launch from a repository-source workspace
