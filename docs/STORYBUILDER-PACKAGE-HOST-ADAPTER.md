@@ -1,0 +1,43 @@
+# StoryBuilder composition package host adapter
+
+**Status:** implemented and CI-validated source-mode adapter; not yet wired into the ordinary Experience launch path  
+**Owner:** AnyApp host boundary; StoryBuilder remains authoritative for package format and restoration
+
+## Contract
+
+AnyApp accepts StoryBuilder's existing `CompositionPackageArtifact` containing the exact manifest, configuration, and content payloads. It does not copy or reinterpret StoryBuilder's binary format.
+
+`AnyAppStoryBuilderCompositionPackageAdapter.Load` delegates to `CompositionPackageReader.ValidateAndRestore` with:
+- the IDs actually registered in `AnyAppMicroBundleCatalog`;
+- the host's explicitly supplied available-capability set (empty by default).
+
+StoryBuilder's reader checks schema and artifact format versions, package/workspace identity agreement, content revision/output profile, the captured arbitration record identity, SHA-256 hashes, selected bundle/configuration consistency, dependency declarations, required bundle availability, required capabilities, and the restored workspace identity. It restores a session only after all validation succeeds.
+
+AnyApp then checks each required bundle against the exact version registered in its catalog. A missing or mismatched required host bundle returns failure and no surface. Optional platform capabilities remain unavailable unless the host explicitly registers them; the default set is empty. This is intentional: AnyApp must not advertise GPU, audio, filesystem, or other capabilities based on package claims alone.
+
+On success, the adapter exposes the restored StoryBuilder session through `StoryBuilderAuthoringSurface`. On failure, its result has no surface and therefore exposes no restored session to the caller. Validation metadata may be retained for diagnostics; no partial authoring surface is created.
+
+## Evidence
+
+The exact-head .NET workflow [47474828899](https://github.com/TrentBest/AnyApp/actions/runs/47474828899) passed 112/112 tests and completed the Windows x64 self-contained publish. The adapter tests prove:
+- a valid package restores the workspace and exposes its native semantic surface;
+- an unregistered required bundle is rejected;
+- a required unavailable capability is rejected;
+- an exact bundle-version mismatch is rejected;
+- tampered content bytes are rejected;
+- tampered configuration bytes are rejected;
+- malformed manifest bytes are rejected.
+
+The test suite was subsequently extended with the last two negative cases; those additions require their own exact-head CI run before being called validated.
+
+## Explicitly not claimed
+
+This adapter is a validated host-side package boundary, not yet an ordinary Experience launch integration. It does not:
+- replace or merge with `ExperienceManifest`;
+- create a second Experience runtime or duplicate FSM_COS orchestration;
+- dispatch a package into the normal `AnyAppRuntime.Compose/ComposeAsync` path;
+- consume the captured arbitration result as a real launch request through FSM_COS;
+- render a deterministic book artifact through a consuming Experience;
+- prove a complete Windows interactive launch from a package handoff.
+
+Those steps remain tracked by [AnyApp #32](https://github.com/TrentBest/AnyApp/issues/32). StoryBuilder owns story/package semantics; AnyApp owns host availability and presentation; FSM_COS owns composition.
