@@ -289,23 +289,23 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Dispatches only known StoryBuilder semantic control IDs to bounded commands.</summary>
-    private void HandleStoryBuilderControlValue(string controlId, string? value)
+    private void HandleStoryBuilderControlValue(string changeCommandId, string? value)
     {
         if (_storyBuilderSurface is null)
             return;
 
-        var commandId = controlId switch
+        var commandId = changeCommandId switch
         {
-            "storybuilder-name-draft" => StoryBuilderAuthoringCommands.SetDraftName,
-            "storybuilder-manuscript-select" => StoryBuilderAuthoringCommands.SelectManuscript,
-            "storybuilder-passage-select" => StoryBuilderAuthoringCommands.SelectPassage,
-            "storybuilder-passage-title" => StoryBuilderAuthoringCommands.SetPassageTitleDraft,
-            "storybuilder-passage-body" => StoryBuilderAuthoringCommands.SetPassageBodyDraft,
+            StoryBuilderAuthoringCommands.SetDraftName => StoryBuilderAuthoringCommands.SetDraftName,
+            StoryBuilderAuthoringCommands.SelectManuscript => StoryBuilderAuthoringCommands.SelectManuscript,
+            StoryBuilderAuthoringCommands.SelectPassage => StoryBuilderAuthoringCommands.SelectPassage,
+            StoryBuilderAuthoringCommands.SetPassageTitleDraft => StoryBuilderAuthoringCommands.SetPassageTitleDraft,
+            StoryBuilderAuthoringCommands.SetPassageBodyDraft => StoryBuilderAuthoringCommands.SetPassageBodyDraft,
             _ => null
         };
         if (commandId is null)
         {
-            Title = $"AnyApp — StoryBuilder — Rejected control: {controlId}";
+            Title = $"AnyApp — StoryBuilder — Rejected control command: {changeCommandId}";
             return;
         }
 
