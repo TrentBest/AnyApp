@@ -19,8 +19,9 @@ On success, the adapter exposes the restored StoryBuilder session through `Story
 
 ## Evidence
 
-The exact-head .NET workflow [47474828899](https://github.com/TrentBest/AnyApp/actions/runs/47474828899) passed 112/112 tests and completed the Windows x64 self-contained publish. The adapter tests prove:
+The exact-head .NET workflow [47474828899](https://github.com/TrentBest/AnyApp/actions/runs/47474828899) passed 112/112 tests and completed the Windows x64 self-contained publish. The adapter tests cover:
 - a valid package restores the workspace and exposes its native semantic surface;
+- repeated consumption of the same captured package preserves its arbitration record identity and produces byte-identical Markdown through StoryBuilder's `BookProductRenderer`;
 - an unregistered required bundle is rejected;
 - a required unavailable capability is rejected;
 - an exact bundle-version mismatch is rejected;
@@ -28,7 +29,7 @@ The exact-head .NET workflow [47474828899](https://github.com/TrentBest/AnyApp/a
 - tampered configuration bytes are rejected;
 - malformed manifest bytes are rejected.
 
-The test suite was subsequently extended with the last two negative cases; those additions require their own exact-head CI run before being called validated.
+The first five adapter tests were validated by run 47474828899. The later malformed/configuration tests and deterministic-consumption test are committed afterward and require their own exact-head CI run before being called validated.
 
 ## Explicitly not claimed
 
