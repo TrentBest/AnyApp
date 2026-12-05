@@ -161,7 +161,7 @@ public partial class WindowsAudioLoopbackDiagnosticWindow : Window
 
     private void OnStatusChanged(object? sender, AudioCaptureSourceStatus status)
     {
-        Dispatcher.BeginInvoke(() =>
+        Dispatcher.BeginInvoke(new Action(() =>
         {
             StatusText.Text = $"Observed · {status.State}";
             AppendEvent($"Source state: {status.State}" +
@@ -171,14 +171,10 @@ public partial class WindowsAudioLoopbackDiagnosticWindow : Window
             {
                 StartButton.IsEnabled = false;
                 StopButton.IsEnabled = _capture is not null;
-            }
-        });
-    }
-
-    private void OnSubscriberFaulted(object? sender, Exception exception)
+            }\n        }));\n    }\n\n    private void OnSubscriberFaulted(object? sender, Exception exception)
     {
-        Dispatcher.BeginInvoke(() =>
-            AppendEvent($"Adapter reported subscriber fault: {exception.GetType().Name}: {exception.Message}"));
+        Dispatcher.BeginInvoke(new Action(() =>
+            AppendEvent($"Adapter reported subscriber fault: {exception.GetType().Name}: {exception.Message}")));
     }
 
     private void RefreshTelemetry()
@@ -194,11 +190,11 @@ public partial class WindowsAudioLoopbackDiagnosticWindow : Window
         EventLog.ScrollToEnd();
     }
 
-    private static void Detach(WindowsSystemAudioLoopbackCapture capture)
+    private void Detach(WindowsSystemAudioLoopbackCapture capture)
     {
-        capture.AudioDataAvailable -= null;
-        capture.StatusChanged -= null;
-        capture.SubscriberFaulted -= null;
+        capture.AudioDataAvailable -= OnAudioDataAvailable;
+        capture.StatusChanged -= OnStatusChanged;
+        capture.SubscriberFaulted -= OnSubscriberFaulted;
     }
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
