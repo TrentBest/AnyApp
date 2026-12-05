@@ -239,7 +239,9 @@ public partial class MainWindow : Window
             StoryBuilderAuthoringCommands.CreateManuscriptSection or
             StoryBuilderAuthoringCommands.LinkLatestEventToLatestSection or
             StoryBuilderAuthoringCommands.CreatePublicationOutlet or
-            StoryBuilderAuthoringCommands.SavePassage))
+            StoryBuilderAuthoringCommands.SavePassage or
+            StoryBuilderAuthoringCommands.ComposeSceneNarration or
+            StoryBuilderAuthoringCommands.AcceptSceneNarration))
         {
             Title = $"AnyApp — StoryBuilder — Rejected command: {commandId}";
             return;
@@ -299,6 +301,8 @@ public partial class MainWindow : Window
             StoryBuilderAuthoringCommands.SetDraftName => StoryBuilderAuthoringCommands.SetDraftName,
             StoryBuilderAuthoringCommands.SelectManuscript => StoryBuilderAuthoringCommands.SelectManuscript,
             StoryBuilderAuthoringCommands.SelectPassage => StoryBuilderAuthoringCommands.SelectPassage,
+            StoryBuilderAuthoringCommands.SelectScene => StoryBuilderAuthoringCommands.SelectScene,
+            StoryBuilderAuthoringCommands.SetNarrationAuthorDraft => StoryBuilderAuthoringCommands.SetNarrationAuthorDraft,
             StoryBuilderAuthoringCommands.SetPassageTitleDraft => StoryBuilderAuthoringCommands.SetPassageTitleDraft,
             StoryBuilderAuthoringCommands.SetPassageBodyDraft => StoryBuilderAuthoringCommands.SetPassageBodyDraft,
             _ => null
@@ -318,7 +322,7 @@ public partial class MainWindow : Window
                 return;
             }
 
-            if (commandId is StoryBuilderAuthoringCommands.SelectManuscript or StoryBuilderAuthoringCommands.SelectPassage)
+            if (commandId is StoryBuilderAuthoringCommands.SelectManuscript or StoryBuilderAuthoringCommands.SelectPassage or StoryBuilderAuthoringCommands.SelectScene)
             {
                 RootHost.Children.Clear();
                 RootHost.Children.Add(WpfGuiRenderer.Render(
@@ -330,7 +334,7 @@ public partial class MainWindow : Window
             }
 
             // Preserve native text-box focus while the author types. SavePassage is the
-            // explicit commit point that refreshes the projection and persists the workspace.
+            // explicit commit point that refreshes the projection and persists the workspace. Narration author drafts stay local until acceptance.
             Title = commandId == StoryBuilderAuthoringCommands.SetDraftName
                 ? "AnyApp — StoryBuilder — Name draft updated."
                 : "AnyApp — StoryBuilder — Passage draft updated.";
