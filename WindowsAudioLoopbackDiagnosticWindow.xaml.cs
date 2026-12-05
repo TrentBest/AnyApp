@@ -173,7 +173,9 @@ public partial class WindowsAudioLoopbackDiagnosticWindow : Window
                 StopButton.IsEnabled = _capture is not null;
             }
         }));
-    }\n\n    private void OnSubscriberFaulted(object? sender, Exception exception)
+    }
+
+    private void OnSubscriberFaulted(object? sender, Exception exception)
     {
         Dispatcher.BeginInvoke(new Action(() =>
             AppendEvent($"Adapter reported subscriber fault: {exception.GetType().Name}: {exception.Message}")));
