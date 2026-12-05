@@ -58,7 +58,7 @@ public sealed class AnyAppRuntimeTests
             MonikerWaveMotionMicroBundle.BundleId,
             out var motion));
         Assert.NotNull(motion);
-        Assert.True(runtime.TryGetBundle<RendererMicroBundle>(
+        Assert.True(runtime.TryGetBundle<AnyAppRendererMicroBundle>(
             RendererMicroBundle.BundleId,
             out var renderer));
         Assert.NotNull(renderer);
@@ -130,7 +130,7 @@ public sealed class AnyAppRuntimeTests
         Assert.True(runtime.TryGetBundle<MonikerWaveMotionMicroBundle>(
             MonikerWaveMotionMicroBundle.BundleId,
             out var motion));
-        Assert.True(runtime.TryGetBundle<RendererMicroBundle>(
+        Assert.True(runtime.TryGetBundle<AnyAppRendererMicroBundle>(
             RendererMicroBundle.BundleId,
             out var renderer));
         Assert.True(renderer!.IsLoaded);
@@ -195,7 +195,7 @@ public sealed class AnyAppRuntimeTests
             MonikerWaveMotionMicroBundle.BundleId,
             out var motion));
         Assert.NotNull(motion);
-        Assert.True(runtime.TryGetBundle<RendererMicroBundle>(
+        Assert.True(runtime.TryGetBundle<AnyAppRendererMicroBundle>(
             RendererMicroBundle.BundleId,
             out var renderer));
         Assert.NotNull(renderer);
