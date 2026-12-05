@@ -31,6 +31,33 @@ public sealed class AnyAppStoryBuilderCompositionPackageAdapterTests
     }
 
     [Fact]
+    public void Load_RepeatedConsumptionProducesIdenticalBookAndPreservesArbitrationIdentity()
+    {
+        var artifact = CreateArtifact();
+        var adapter = new AnyAppStoryBuilderCompositionPackageAdapter();
+
+        var first = adapter.Load(artifact);
+        var second = adapter.Load(artifact);
+
+        Assert.True(first.IsValid);
+        Assert.True(second.IsValid);
+        Assert.NotNull(first.Manifest);
+        Assert.NotNull(second.Manifest);
+        Assert.NotNull(first.Surface);
+        Assert.NotNull(second.Surface);
+        Assert.Equal(first.Manifest!.ArbitrationRecordId, second.Manifest!.ArbitrationRecordId);
+
+        var renderer = new BookProductRenderer();
+        var firstManuscript = Assert.Single(first.Surface!.Session.Workspace.Manuscripts);
+        var secondManuscript = Assert.Single(second.Surface!.Session.Workspace.Manuscripts);
+        var firstBook = renderer.Render(first.Surface.Session.Workspace, firstManuscript.Id);
+        var secondBook = renderer.Render(second.Surface.Session.Workspace, secondManuscript.Id);
+
+        Assert.Equal(firstBook.Markdown, secondBook.Markdown);
+        Assert.Equal(firstBook.ManuscriptId, secondBook.ManuscriptId);
+    }
+
+    [Fact]
     public void Load_WhenRequiredBundleIsNotRegistered_FailsWithoutSurface()
     {
         var artifact = CreateArtifact(bundleId: 0x7A11UL);
