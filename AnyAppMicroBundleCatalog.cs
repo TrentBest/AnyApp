@@ -27,6 +27,8 @@ public sealed class AnyAppMicroBundleCatalog : IMicroBundleCatalog
 #endif
         };
 
+    public IReadOnlyCollection<IMicroBundle> Bundles => _bundles.Values.ToArray();
+
     public bool TryResolve(ulong bundleId, out IMicroBundle? bundle) =>
         _bundles.TryGetValue(bundleId, out bundle);
 
