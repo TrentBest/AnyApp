@@ -27,6 +27,9 @@ public sealed class AnyAppMicroBundleCatalog : IMicroBundleCatalog
 #endif
         };
 
+    /// <summary>Bundle identities actually registered in this host catalog.</summary>
+    public IReadOnlyCollection<ulong> AvailableBundleIds => _bundles.Keys.ToArray();
+
     public bool TryResolve(ulong bundleId, out IMicroBundle? bundle) =>
         _bundles.TryGetValue(bundleId, out bundle);
 
