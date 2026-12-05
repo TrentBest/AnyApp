@@ -161,6 +161,14 @@ native WPF
 
 The Moniker content MicroBundle remains static and previewable. `TheSingularityWorkshop.Experiences.Moniker.Motion.Wave` independently contributes wave behavior. The development manifest composes content, motion, and the Renderer MicroBundle through FSM_COS. AnyApp advances the Renderer representation FSM and only enables the wave when the Moniker is in the near/interactive representation; GUI.WPF remains the visible presentation adapter. This is the first end-to-end composition slice: Renderer representation now gates visible motion, while the Renderer `RenderFrame` command stream and GPU backend remain a separate next milestone.
 
+## Portable MicroBundle composition
+
+Repository-source mode now exposes `AnyAppRuntime.ComposePortableAsync` for digest-pinned portable roots. It resolves the complete repository closure, maps portable ontology identities to Domain-owned numeric IDs only after materialization, and passes the verified binding set to FSM_COS for its pre-activation closure check. The exact `development` head `9d8dc477` passed **115/115 tests** and the Windows x64 self-contained publish. Current AnyApp tests cover root preflight rejection; a positive live-repository closure/activation fixture and the FSM_Execution handoff remain outstanding. See [the portable composition guide](docs/PORTABLE-MICROBUNDLE-COMPOSITION.md).
+
+## Opt-in Windows audio loopback diagnostic
+
+Repository-source mode also includes an explicit `--audio-loopback-diagnostic` launch. It captures Windows system playback only after the user presses Start, retains callback counters and format metadata rather than audio payloads, and requires confirmed stop/disposal before the diagnostic window closes. This is a manual hardware-verification surface, not evidence that a physical endpoint has yet been exercised. See [the diagnostic procedure](docs/WINDOWS_AUDIO_LOOPBACK_DIAGNOSTIC.md).
+
 ## Repository-backed composition
 
 Published Experiences can carry immutable artifact identities for their MicroBundles. The host-side composition path keeps repository delivery separate from runtime interpretation:
