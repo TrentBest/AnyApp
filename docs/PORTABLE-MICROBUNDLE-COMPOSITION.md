@@ -26,12 +26,15 @@ The resulting manifest and complete binding set are passed to FSM_COS. FSM_COS p
 
 ## Current evidence
 
-On 2026-12-05, the exact `development` head `9d8dc477408e783cfc3a4cd60da4398e72f8e9fc` passed the Windows .NET workflow:
+On 2026-12-05, the exact `development` head `b6544d04ac56657729c64b9c1eddc05d2604c4c4` passed [Windows .NET workflow #741](https://github.com/TrentBest/AnyApp/actions/runs/47492867269):
 
 - source dependency graph restored and built;
 - AnyApp built in repository-source mode;
 - **115/115 tests passed**;
-- Windows x64 self-contained single-file publish completed.
+- Windows x64 self-contained single-file publish completed;
+- measured `AnyApp.exe`: **174,990,516 bytes (166.88 MiB)**; publish directory: **176,460,597 bytes (168.29 MiB)**.
+
+The executable measurement is evidence, not a release-size acceptance decision. It is larger than the 134.70 MB measurement from the preceding documented run; investigate this delta under [AnyApp #42](https://github.com/TrentBest/AnyApp/issues/42).
 
 The new portable-composition tests currently prove that digestless roots and duplicate roots are rejected before repository access. The CI job did not check out the optional private `The` repository, so its separate 2111 integration test was skipped. This run is not yet a positive live-repository portable closure test.
 
