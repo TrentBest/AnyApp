@@ -9,6 +9,9 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using TheSingularityWorkshop.FSM_COS;
+#if WORKSHOP_USE_REPOSITORY_SOURCES
+using TheSingularityWorkshop.FSM_UserIO.WindowsAudio;
+#endif
 using TheSingularityWorkshop.Experiences.Moniker;
 using TheSingularityWorkshop.Experiences.Moniker.Motion.Wave;
 using TheSingularityWorkshop.Renderer;
@@ -107,6 +110,18 @@ public partial class MainWindow : Window
             RootHost.Children.Add(new TheSingularityWorkshop.AnyApp.Environments.EnvironmentAuthoringSurface());
             return;
         }
+
+#if WORKSHOP_USE_REPOSITORY_SOURCES
+        if (Environment.GetCommandLineArgs().Any(argument =>
+                string.Equals(argument, "--audio-loopback-diagnostic", StringComparison.OrdinalIgnoreCase)))
+        {
+            Title = "AnyApp — Windows system-audio loopback diagnostic";
+            var diagnostic = new WindowsAudioLoopbackDiagnosticWindow { Owner = this };
+            diagnostic.ShowDialog();
+            Close();
+            return;
+        }
+#endif
 
         if (Environment.GetCommandLineArgs().Any(argument =>
                 string.Equals(argument, "--renderer-proof", StringComparison.OrdinalIgnoreCase)))
