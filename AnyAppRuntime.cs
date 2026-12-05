@@ -22,10 +22,10 @@ public static class AnyAppRuntime
     /// Repository REST adapter and FSM_COS platform-to-Domain binding contract.
     /// </summary>
     /// <remarks>
-    /// <paramref name="rootIdentities"/> contains portable ontology identities;
-    /// <paramref name="manifest"/> contains Domain-owned numeric runtime IDs.
-    /// Each root must match exactly one pinned manifest entry after materialization.
-    /// The slot store is platform-local and must be stable for the lifetime of that platform.
+    /// <paramref name="rootIdentities"/> contains portable ontology identities.
+    /// Domain-owned numeric runtime IDs are discovered from materialized bundles and
+    /// mapped explicitly before FSM_COS activation. The slot store is platform-local
+    /// and must be stable for the lifetime of that platform.
     /// </remarks>
     public static async Task<RuntimeAssembly> ComposePortableAsync(
         ulong runtimeId,
@@ -95,7 +95,7 @@ public static class AnyAppRuntime
             runtimeManifest,
             configurationSource,
             providerResolver: null,
-            bindings);
+            domainBindingSet: bindings);
     }
 #endif
 
