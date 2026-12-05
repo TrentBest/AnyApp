@@ -12,18 +12,8 @@ public static class AnyAppRuntime
     {
         ArgumentNullException.ThrowIfNull(manifest);
 
-        var catalog = new AnyAppMicroBundleCatalog();
-        var cos = new FsmCos(catalog);
-#if WORKSHOP_USE_REPOSITORY_SOURCES
-        var domainBindingSet = AnyAppPlatformBindings.Create(catalog.Bundles);
-        return cos.Execute(
-            manifest,
-            configurationSource,
-            providerResolver: null,
-            domainBindingSet);
-#else
+        var cos = new FsmCos(new AnyAppMicroBundleCatalog());
         return cos.Execute(manifest, configurationSource);
-#endif
     }
 
     public static async Task<RuntimeAssembly> ComposeAsync(
@@ -50,23 +40,6 @@ public static class AnyAppRuntime
             experience,
             experience.CreateConfigurationSource(),
             cancellationToken);
-#if WORKSHOP_USE_REPOSITORY_SOURCES
-        var artifactCatalogue = experience.GetArtifactCatalogue();
-        var verifiedDigests = artifactCatalogue.ToDictionary(
-            identity => identity.BundleId,
-            identity => identity.ContentHash);
-        var materializedBundles = artifactCatalogue
-            .Select(identity => catalog.TryResolve(identity.BundleId, out var bundle) ? bundle : null)
-            .OfType<TheSingularityWorkshop.MicroBundleDomain.IMicroBundle>()
-            .ToArray();
-        var domainBindingSet = AnyAppPlatformBindings.Create(materializedBundles, verifiedDigests);
-        return new FsmCos(catalog).Execute(
-            runtimeManifest,
-            configurationSource,
-            providerResolver: null,
-            domainBindingSet);
-#else
         return new FsmCos(catalog).Execute(runtimeManifest, configurationSource);
-#endif
     }
 }
