@@ -28,7 +28,7 @@ public static class AnyAppRuntime
     /// The slot store is platform-local and must be stable for the lifetime of that platform.
     /// </remarks>
     public static async Task<RuntimeAssembly> ComposePortableAsync(
-        RuntimeManifest manifest,
+        ulong runtimeId,
         IEnumerable<TheSingularityWorkshop.MicroBundleDomain.PortableMicroBundleReference> rootIdentities,
         Uri repositoryEndpoint,
         string platformSlotStoreRoot,
@@ -36,15 +36,16 @@ public static class AnyAppRuntime
         HttpClient? httpClient = null,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(manifest);
+        if (runtimeId == 0)
+            throw new ArgumentOutOfRangeException(nameof(runtimeId));
         ArgumentNullException.ThrowIfNull(rootIdentities);
         ArgumentNullException.ThrowIfNull(repositoryEndpoint);
         ArgumentException.ThrowIfNullOrWhiteSpace(platformSlotStoreRoot);
 
         var roots = rootIdentities.ToArray();
-        if (roots.Length == 0 || roots.Length != manifest.Bundles.Count)
+        if (roots.Length == 0)
             throw new ArgumentException(
-                "Portable root identities must correspond one-to-one with the runtime manifest's composition roots.",
+                "At least one portable composition root is required.",
                 nameof(rootIdentities));
 
         if (roots.Any(root => !root.IsContentPinned) ||
@@ -52,12 +53,6 @@ public static class AnyAppRuntime
             throw new ArgumentException(
                 "Every portable root must have a unique canonical ontology and an exact SHA-256 content pin.",
                 nameof(rootIdentities));
-
-        if (manifest.Bundles.Any(root => !root.IsPinned) ||
-            manifest.Bundles.Select(root => root.BundleId).Distinct().Count() != manifest.Bundles.Count)
-            throw new ArgumentException(
-                "Every runtime composition root must have a unique Domain ID, exact version, and matching SHA-256 content pin.",
-                nameof(manifest));
 
         using var ownedClient = httpClient is null ? new HttpClient() : null;
         var client = httpClient ?? ownedClient!;
@@ -72,7 +67,7 @@ public static class AnyAppRuntime
             slotIndex);
 
         var bindings = await catalog.PreloadClosureAsync(roots, cancellationToken);
-        var expectedRootIds = new HashSet<ulong>();
+        var runtimeRoots = new List<MicroBundleManifestEntry>(roots.Length);
         foreach (var root in roots)
         {
             if (!bindings.TryGetByOntology(root.Ontology, out var binding) || binding is null)
@@ -84,29 +79,20 @@ public static class AnyAppRuntime
                 throw new InvalidOperationException(
                     $"Portable root '{root.Ontology}' does not match its verified exact artifact identity.");
 
-            expectedRootIds.Add(binding.DomainBundleId);
+            // Domain IDs are discovered from the materialized bundles, never authored
+            // into the portable Experience identity or guessed from Repository addresses.
+            runtimeRoots.Add(new MicroBundleManifestEntry(
+                binding.DomainBundleId,
+                binding.Version,
+                binding.VerifiedSha256));
         }
 
-        foreach (var request in manifest.Bundles)
-        {
-            var binding = bindings.Bindings.SingleOrDefault(candidate =>
-                candidate.DomainBundleId == request.BundleId);
-            if (binding is null ||
-                !expectedRootIds.Remove(request.BundleId) ||
-                !string.Equals(binding.Version, request.Version, StringComparison.Ordinal) ||
-                !string.Equals(binding.VerifiedSha256, request.ContentHash, StringComparison.Ordinal))
-                throw new InvalidOperationException(
-                    $"Runtime manifest root {request.BundleId} does not match exactly one verified portable root binding.");
-        }
-
-        if (expectedRootIds.Count != 0)
-            throw new InvalidOperationException(
-                "One or more portable roots are absent from the runtime manifest's composition roots.");
+        var runtimeManifest = new RuntimeManifest(runtimeId, runtimeRoots);
 
         // FsmCos performs a second, pre-activation projection check over the entire
         // resolved closure before invoking any MicroBundle Load callback.
         return new FsmCos(catalog).Execute(
-            manifest,
+            runtimeManifest,
             configurationSource,
             providerResolver: null,
             bindings);
