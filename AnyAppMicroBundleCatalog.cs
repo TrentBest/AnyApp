@@ -21,13 +21,11 @@ public sealed class AnyAppMicroBundleCatalog : IMicroBundleCatalog
             [MonikerMicroBundle.BundleId] = new MonikerMicroBundle(),
             [MonikerWaveMotionMicroBundle.BundleId] = new MonikerWaveMotionMicroBundle(),
             [ForgeMicroBundle.BundleId] = new ForgeMicroBundle(),
-            [RendererMicroBundle.BundleId] = new RendererMicroBundle(),
+            [RendererMicroBundle.BundleId] = new AnyAppRendererMicroBundle(),
 #if WORKSHOP_STORYBUILDER
             [StoryBuilderAuthoringBundle.BundleId] = new StoryBuilderAuthoringBundle(),
 #endif
         };
-
-    public IReadOnlyCollection<IMicroBundle> Bundles => _bundles.Values.ToArray();
 
     public bool TryResolve(ulong bundleId, out IMicroBundle? bundle) =>
         _bundles.TryGetValue(bundleId, out bundle);
