@@ -94,7 +94,7 @@
     .chapter strong { display: block; margin-top: .35rem; font-size: .92rem; font-weight: 650; }
     .chapter p { margin: .35rem 0 0; color: #9ba9c2; font-size: .74rem; line-height: 1.5; }
     footer { padding-top: 1.2rem; color: #72809a; font-size: .68rem; }
-    .footer-links { display: flex; gap: 1rem; }
+    .footer-links { display: flex; gap: 1rem; }\n    .jazz-signature { display: inline-flex; align-items: center; gap: .55rem; padding: .48rem .75rem; border: 1px solid #f2cf8c88; border-radius: 999px; background: #100f18dd; color: #f2cf8c; text-decoration: none; font: 700 .64rem ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .13em; box-shadow: 0 0 22px #f2cf8c16; white-space: nowrap; }\n    .jazz-signature .hands { display: inline-block; font-size: 1rem; animation: jazz-glow 3.5s ease-in-out infinite; }\n    .jazz-signature:hover { background: #241d25; border-color: #f2cf8c; }\n    @keyframes jazz-glow { 50% { transform: translateY(-2px) rotate(-5deg); filter: drop-shadow(0 0 5px #f2cf8c); } }\n    @media (prefers-reduced-motion: reduce) { .jazz-signature .hands { animation: none; } }
     @keyframes orbit { to { transform: rotateX(72deg) rotate(340deg); } }
     @keyframes breathe { 50% { transform: scale(1.025); filter: brightness(1.12); } }
     @media (max-width: 850px) {
@@ -180,7 +180,7 @@
     </section>
 
     <footer>
-      <span>Built for The Singularity Workshop · AnyApp</span>
+      <a class="jazz-signature" href="https://github.com/TrentBest/StoryBuilder" aria-label="Jazz Hands — visit StoryBuilder, the Workshop experience coordinator"><span class="hands" aria-hidden="true">👐</span><span>JAZZ HANDS</span></a>\n      <span>Built for The Singularity Workshop · AnyApp</span>
       <div class="footer-links">
         <a href="https://github.com/TrentBest/AnyApp/issues">Development</a>
         <a href="https://github.com/TrentBest/AnyApp/blob/development/docs/AGENT_ONBOARDING.md">Contracts</a>
