@@ -94,7 +94,21 @@
     .chapter strong { display: block; margin-top: .35rem; font-size: .92rem; font-weight: 650; }
     .chapter p { margin: .35rem 0 0; color: #9ba9c2; font-size: .74rem; line-height: 1.5; }
     footer { padding-top: 1.2rem; color: #72809a; font-size: .68rem; }
-    .footer-links { display: flex; gap: 1rem; }\n    .jazz-signature { display: inline-flex; align-items: center; gap: .55rem; padding: .48rem .75rem; border: 1px solid #f2cf8c88; border-radius: 999px; background: #100f18dd; color: #f2cf8c; text-decoration: none; font: 700 .64rem ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .13em; box-shadow: 0 0 22px #f2cf8c16; white-space: nowrap; }\n    .jazz-signature .hands { display: inline-block; font-size: 1rem; animation: jazz-glow 3.5s ease-in-out infinite; }\n    .jazz-signature:hover { background: #241d25; border-color: #f2cf8c; }\n    @keyframes jazz-glow { 50% { transform: translateY(-2px) rotate(-5deg); filter: drop-shadow(0 0 5px #f2cf8c); } }\n    @media (prefers-reduced-motion: reduce) { .jazz-signature .hands { animation: none; } }
+    .footer-links { display: flex; gap: 1rem; }\n    /* Opening sequence: the Workshop arrives in layers rather than appearing as a static document. */
+    @keyframes workshop-arrive {
+      from { opacity: 0; transform: translateY(18px) scale(.985); filter: blur(5px); }
+      to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+    header { animation: workshop-arrive 900ms cubic-bezier(.2,.75,.25,1) both; }
+    .copy > .eyebrow { animation: workshop-arrive 850ms 180ms cubic-bezier(.2,.75,.25,1) both; }
+    .copy > h1 { animation: workshop-arrive 1000ms 360ms cubic-bezier(.2,.75,.25,1) both; }
+    .copy > .intro { animation: workshop-arrive 900ms 620ms cubic-bezier(.2,.75,.25,1) both; }
+    .copy > .actions { animation: workshop-arrive 900ms 850ms cubic-bezier(.2,.75,.25,1) both; }
+    .copy > .meta { animation: workshop-arrive 900ms 1050ms cubic-bezier(.2,.75,.25,1) both; }
+    .visual { animation: workshop-arrive 1500ms 250ms cubic-bezier(.2,.75,.25,1) both; }
+    .chapters { animation: workshop-arrive 1000ms 1050ms cubic-bezier(.2,.75,.25,1) both; }
+    footer { animation: workshop-arrive 900ms 1250ms cubic-bezier(.2,.75,.25,1) both; }
+    .jazz-signature { display: inline-flex; align-items: center; gap: .55rem; padding: .48rem .75rem; border: 1px solid #f2cf8c88; border-radius: 999px; background: #100f18dd; color: #f2cf8c; text-decoration: none; font: 700 .64rem ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .13em; box-shadow: 0 0 22px #f2cf8c16; white-space: nowrap; }\n    .jazz-signature .hands { display: inline-block; font-size: 1rem; animation: jazz-glow 3.5s ease-in-out infinite; }\n    .jazz-signature:hover { background: #241d25; border-color: #f2cf8c; }\n    @keyframes jazz-glow { 50% { transform: translateY(-2px) rotate(-5deg); filter: drop-shadow(0 0 5px #f2cf8c); } }\n    @media (prefers-reduced-motion: reduce) { .jazz-signature .hands { animation: none; } }
     @keyframes orbit { to { transform: rotateX(72deg) rotate(340deg); } }
     @keyframes breathe { 50% { transform: scale(1.025); filter: brightness(1.12); } }
     @media (max-width: 850px) {
