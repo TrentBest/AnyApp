@@ -9,7 +9,7 @@ The current `index.html` is an implemented, responsive Workshop landing experien
 
 - a native-host identity and Windows download entry point;
 - an animated orbital/world hero and a staged, reduced-motion-aware opening reveal;
-- direct StoryBuilder, source, architecture, and development navigation;
+- direct StoryBuilder live Pages, source repository, architecture, and development navigation;
 - three discovery chapters for composition, creation, and the playground direction.
 
 The Pages workflow assembles this static entry point, validates required content, and emits a source-SHA/run-provenance record as `build.json`. Publication is a separate, explicitly authorized workflow-dispatch action; ordinary pushes and pull requests build and validate but do not deploy.
@@ -18,6 +18,7 @@ The Pages workflow assembles this static entry point, validates required content
 
 Implementation references:
 - [Landing experience](../index.html)
+- [StoryBuilder live authoring experience](https://trentbest.github.io/StoryBuilder/)
 - [Pages build and authorized deployment workflow](../.github/workflows/pages.yml)
 - [Native Experience navigation](EXPERIENCE-NAVIGATION.md)
 - [Portable composition contract](PORTABLE-MICROBUNDLE-COMPOSITION.md)
