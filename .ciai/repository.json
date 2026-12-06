@@ -107,7 +107,7 @@
     {
       "relationshipId": "anyapp-fsm-cos-runtime-composition",
       "contractVersion": 1,
-      "kind": "RuntimeIntegration",
+      "kind": "BuildDependency",
       "sourceRepository": "TrentBest/AnyApp",
       "targetRepository": "TrentBest/TheSingularityWorkshop.FSM_COS",
       "artifactKind": "host-submitted-runtime-manifest-and-composed-runtime",
