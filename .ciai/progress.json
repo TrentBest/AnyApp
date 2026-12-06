@@ -1,0 +1,73 @@
+{
+  "schema": "ciai.progress.v1",
+  "repository": "TrentBest/AnyApp",
+  "title": "AnyApp development",
+  "updatedUtc": "2026-12-06T19:11:43.875Z",
+  "method": "weighted-workstreams-v1",
+  "workstreams": [
+    {
+      "id": "host-lifecycle",
+      "label": "Native host lifecycle, navigation, and recovery",
+      "weight": 15,
+      "completionPercent": null,
+      "assessmentStatus": "not-assessed",
+      "evidence": []
+    },
+    {
+      "id": "composition-runtime",
+      "label": "FSM_COS composition, artifact resolution, and runtime handoff",
+      "weight": 20,
+      "completionPercent": null,
+      "assessmentStatus": "not-assessed",
+      "evidence": []
+    },
+    {
+      "id": "experience-delivery",
+      "label": "Experience catalog, publication identity, and offline delivery",
+      "weight": 15,
+      "completionPercent": null,
+      "assessmentStatus": "not-assessed",
+      "evidence": []
+    },
+    {
+      "id": "native-presentation",
+      "label": "GUI presentation, Renderer/Visualize integration, and native capabilities",
+      "weight": 15,
+      "completionPercent": null,
+      "assessmentStatus": "not-assessed",
+      "evidence": []
+    },
+    {
+      "id": "authoring-integration",
+      "label": "StoryBuilder authoring and composition-package integration",
+      "weight": 10,
+      "completionPercent": null,
+      "assessmentStatus": "not-assessed",
+      "evidence": []
+    },
+    {
+      "id": "pages-experience",
+      "label": "Pages identity, browser-host direction, and visitor experience",
+      "weight": 10,
+      "completionPercent": null,
+      "assessmentStatus": "not-assessed",
+      "evidence": []
+    },
+    {
+      "id": "ci-adp-evidence",
+      "label": "CI, CiAi evidence, repository contracts, and policy",
+      "weight": 10,
+      "completionPercent": null,
+      "assessmentStatus": "not-assessed",
+      "evidence": []
+    },
+    {
+      "id": "docs-learning",
+      "label": "Documentation, theory, examples, and reproducible learning path",
+      "weight": 5,
+      "completionPercent": null,
+      "assessmentStatus": "not-assessed",
+      "evidence": []
+    }
+  ]
+}
