@@ -3,43 +3,190 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#10131c">
-  <meta name="description" content="Download AnyApp, the desktop host for The Singularity Workshop.">
-  <title>AnyApp — The Singularity Workshop</title>
+  <meta name="theme-color" content="#080c17">
+  <meta name="description" content="AnyApp is the native desktop host for experiences built across The Singularity Workshop.">
+  <title>AnyApp — Enter the Workshop</title>
   <style>
-    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #10131c; color: #f4f6fb; }
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #080c17;
+      color: #f2f5ff;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --muted: #a4b0c9;
+      --line: #ffffff20;
+      --cyan: #80e8ef;
+      --gold: #f2cf8c;
+    }
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 2rem 1.25rem; background: radial-gradient(ellipse at 50% 0%, #27314a 0, #10131c 58%); }
-    main { width: min(100%, 760px); text-align: center; }
-    .moniker { display: block; width: min(100%, 520px); height: auto; margin: 0 auto 3rem; }
-    .eyebrow { color: #aab6d0; text-transform: uppercase; letter-spacing: .18em; font-size: .75rem; font-weight: 700; }
-    h1 { font-size: clamp(2.8rem, 8vw, 5rem); line-height: 1; letter-spacing: -.055em; margin: .8rem 0 1.25rem; }
-    .intro { max-width: 570px; margin: 0 auto; color: #c2cadd; font-size: clamp(1rem, 2.5vw, 1.2rem); line-height: 1.7; }
-    .download { display: inline-flex; align-items: center; justify-content: center; gap: .8rem; margin: 2.4rem 0 .9rem; padding: 1rem 1.6rem; border-radius: 999px; background: #e8edf8; color: #111827; text-decoration: none; font-weight: 750; font-size: 1.05rem; box-shadow: 0 12px 36px #0006; transition: transform .15s ease, background .15s ease; }
-    .download:hover { transform: translateY(-2px); background: #fff; }
-    .download:focus-visible { outline: 3px solid #91b8ff; outline-offset: 4px; }
-    .platform { color: #aab6d0; font-size: .85rem; }
-    footer { margin-top: 4rem; color: #77839c; font-size: .8rem; }
-    footer a { color: #aab6d0; }
+    html { min-height: 100%; }
+    body {
+      margin: 0;
+      min-height: 100svh;
+      overflow-x: hidden;
+      background:
+        radial-gradient(ellipse at 50% 112%, #243b55 0, transparent 46%),
+        radial-gradient(ellipse at 78% 18%, #182746 0, transparent 35%),
+        linear-gradient(145deg, #080c17 0%, #10182a 54%, #080c17 100%);
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: .42;
+      background-image:
+        radial-gradient(1px 1px at 8% 18%, #fff 99%, transparent),
+        radial-gradient(1px 1px at 22% 72%, #d7e9ff 99%, transparent),
+        radial-gradient(2px 2px at 42% 12%, #fff 99%, transparent),
+        radial-gradient(1px 1px at 68% 28%, #fff 99%, transparent),
+        radial-gradient(1px 1px at 87% 63%, #d7e9ff 99%, transparent),
+        radial-gradient(1px 1px at 94% 12%, #fff 99%, transparent),
+        radial-gradient(1px 1px at 56% 84%, #fff 99%, transparent);
+      background-size: 440px 360px;
+    }
+    a { color: inherit; }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 5px; }
+    .shell { position: relative; isolation: isolate; min-height: 100svh; display: grid; grid-template-rows: auto 1fr auto; padding: clamp(1rem, 3vw, 2.4rem) clamp(1rem, 5vw, 5rem) 1.25rem; }
+    header, footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .brand { display: inline-flex; align-items: center; gap: .8rem; text-decoration: none; color: #dbe5fa; font-size: .76rem; font-weight: 750; letter-spacing: .16em; text-transform: uppercase; }
+    .brand-mark { width: 2rem; height: 2rem; border: 1px solid #8cecf077; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 0 24px #80e8ef20, inset 0 0 14px #80e8ef18; color: var(--cyan); }
+    nav { display: flex; gap: clamp(.8rem, 2vw, 1.8rem); }
+    nav a, footer a { color: var(--muted); text-decoration: none; font-size: .78rem; }
+    nav a:hover, footer a:hover { color: #fff; }
+    main { width: min(100%, 1440px); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(300px, .95fr); align-items: center; gap: clamp(1rem, 4vw, 5rem); padding: 2rem 0; }
+    .copy { position: relative; z-index: 2; max-width: 680px; }
+    .eyebrow { display: flex; align-items: center; gap: .7rem; color: var(--cyan); font-size: .68rem; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; }
+    .eyebrow::before { content: ""; width: 2.2rem; height: 1px; background: var(--cyan); box-shadow: 0 0 12px var(--cyan); }
+    h1 { margin: 1.2rem 0 1rem; font-size: clamp(3.6rem, 9vw, 8.4rem); line-height: .82; letter-spacing: -.085em; font-weight: 780; }
+    h1 span { display: block; margin-top: .28em; color: transparent; -webkit-text-stroke: 1px #d9e8ffb5; font-weight: 350; letter-spacing: -.065em; }
+    .intro { max-width: 570px; margin: 1.7rem 0 0; color: #c0cbe0; font-size: clamp(1rem, 1.6vw, 1.2rem); line-height: 1.75; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .85rem; margin-top: 2rem; }
+    .primary, .secondary { min-height: 3.25rem; display: inline-flex; align-items: center; justify-content: center; gap: .65rem; padding: .9rem 1.35rem; border-radius: 999px; text-decoration: none; font-size: .88rem; font-weight: 780; transition: transform .2s ease, border-color .2s ease, background .2s ease; }
+    .primary { color: #07111a; background: linear-gradient(110deg, #d8f8f4, #a8dce9); box-shadow: 0 8px 32px #80e8ef28; }
+    .secondary { color: #e1e9f8; border: 1px solid #ffffff36; background: #ffffff08; }
+    .primary:hover, .secondary:hover { transform: translateY(-2px); }
+    .secondary:hover { border-color: #80e8efaa; background: #80e8ef10; }
+    .meta { margin-top: 1rem; color: #8290aa; font-size: .72rem; letter-spacing: .04em; }
+    .visual { min-height: min(65vw, 620px); position: relative; display: grid; place-items: center; }
+    .halo { position: absolute; width: min(44vw, 570px); aspect-ratio: 1; border: 1px solid #9be8ef24; border-radius: 50%; transform: rotate(-22deg) scaleY(.38); box-shadow: 0 0 70px #5bc4e511; }
+    .halo::before, .halo::after { content: ""; position: absolute; inset: 10%; border: 1px solid #9be8ef18; border-radius: 50%; }
+    .halo::after { inset: -13%; border-style: dashed; opacity: .6; }
+    .world { position: relative; width: min(32vw, 390px); min-width: 260px; aspect-ratio: 1; border-radius: 50%; overflow: hidden; background:
+      radial-gradient(circle at 34% 27%, #d9fbf0 0, #82c8d0 5%, #356b91 19%, #172d55 49%, #080e21 72%);
+      box-shadow: inset -36px -22px 60px #020714, inset 14px 10px 34px #c4f7ff55, 0 0 70px #57b8d655, 0 0 150px #3768a333;
+      animation: breathe 8s ease-in-out infinite;
+    }
+    .world::before { content: ""; position: absolute; inset: 8% -20%; border-radius: 50%; background: repeating-linear-gradient(168deg, transparent 0 13px, #a5e5e51c 14px 17px, transparent 18px 31px); filter: blur(3px); transform: rotate(-20deg); }
+    .world::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(120deg, transparent 25%, #b8ffff18 48%, transparent 68%); }
+    .orbit { position: absolute; width: min(49vw, 650px); aspect-ratio: 1; border: 1px solid #b5e8ff55; border-radius: 50%; transform: rotateX(72deg) rotate(-20deg); animation: orbit 22s linear infinite; }
+    .orbit::before { content: ""; position: absolute; width: 12px; height: 12px; border-radius: 50%; background: var(--gold); top: 13%; left: 16%; box-shadow: 0 0 20px 5px #f2cf8c88; }
+    .orbit-label { position: absolute; right: 2%; bottom: 17%; padding: .65rem .8rem; border: 1px solid var(--line); border-radius: .6rem; background: #091222b8; backdrop-filter: blur(12px); color: #c6d3e8; font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; }
+    .orbit-label strong { display: block; color: var(--cyan); font-size: .8rem; margin-top: .25rem; letter-spacing: .08em; }
+    .signals { position: absolute; left: 1%; top: 20%; display: grid; gap: .6rem; color: #9eacc5; font-size: .62rem; letter-spacing: .12em; text-transform: uppercase; }
+    .signals span { display: flex; align-items: center; gap: .5rem; }
+    .signals i { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+    .chapters { width: min(100%, 1440px); margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .chapter { display: block; padding: 1rem 1.2rem 1.1rem 0; text-decoration: none; }
+    .chapter + .chapter { border-left: 1px solid var(--line); padding-left: 1.2rem; }
+    .chapter small { color: var(--cyan); font-size: .62rem; letter-spacing: .16em; text-transform: uppercase; }
+    .chapter strong { display: block; margin-top: .35rem; font-size: .92rem; font-weight: 650; }
+    .chapter p { margin: .35rem 0 0; color: #9ba9c2; font-size: .74rem; line-height: 1.5; }
+    footer { padding-top: 1.2rem; color: #72809a; font-size: .68rem; }
+    .footer-links { display: flex; gap: 1rem; }
+    @keyframes orbit { to { transform: rotateX(72deg) rotate(340deg); } }
+    @keyframes breathe { 50% { transform: scale(1.025); filter: brightness(1.12); } }
+    @media (max-width: 850px) {
+      .shell { padding-inline: 1.25rem; }
+      main { grid-template-columns: 1fr; gap: 0; padding: 3rem 0 1.5rem; }
+      .copy { text-align: center; margin: 0 auto; }
+      .eyebrow, .actions { justify-content: center; }
+      .intro { margin-inline: auto; }
+      .visual { min-height: 340px; margin-top: -1rem; }
+      .world { width: min(54vw, 320px); }
+      .halo { width: min(70vw, 420px); }
+      .orbit { width: min(76vw, 480px); }
+      .signals { left: 3%; top: 18%; }
+      .orbit-label { right: 3%; bottom: 10%; }
+    }
+    @media (max-width: 560px) {
+      header { align-items: flex-start; }
+      nav { flex-direction: column; align-items: flex-end; gap: .45rem; }
+      main { padding-top: 2.5rem; }
+      h1 { font-size: clamp(3.4rem, 17vw, 5.4rem); }
+      .visual { min-height: 300px; }
+      .chapters { grid-template-columns: 1fr; }
+      .chapter, .chapter + .chapter { padding: .85rem 0; border-left: 0; }
+      .chapter + .chapter { border-top: 1px solid var(--line); }
+      footer { align-items: flex-start; flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
   </style>
 </head>
 <body>
-  <main>
-    <a href="https://github.com/TrentBest" aria-label="The Singularity Workshop on GitHub">
-      <img class="moniker" src="https://raw.githubusercontent.com/TrentBest/TheSingularityWorkshop.Visualize/development/docs/assets/moniker.svg" alt="The Singularity Workshop">
-    </a>
-    <p class="eyebrow">The desktop of The Singularity Workshop</p>
-    <h1>AnyApp</h1>
-    <p class="intro">One desktop host. Many possible experiences. Download AnyApp for Windows and explore the Workshop as it grows.</p>
-    <a class="download" href="https://github.com/TrentBest/AnyApp/releases/latest/download/AnyApp.exe">
-      <span aria-hidden="true">↓</span>
-      Download AnyApp
-    </a>
-    <p class="platform">Windows 10/11 · 64-bit · Self-contained executable</p>
+  <div class="shell">
+    <header>
+      <a class="brand" href="https://github.com/TrentBest" aria-label="The Singularity Workshop on GitHub">
+        <span class="brand-mark" aria-hidden="true">✳</span>
+        <span>The Singularity Workshop</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="https://github.com/TrentBest/AnyApp">Source</a>
+        <a href="https://github.com/TrentBest/AnyApp/releases">Releases</a>
+        <a href="https://github.com/TrentBest/StoryBuilder">StoryBuilder</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="copy" aria-labelledby="hero-title">
+        <div class="eyebrow">A new way into the Workshop</div>
+        <h1 id="hero-title">AnyApp<span>is the host.</span></h1>
+        <p class="intro">One native desktop. Many possible experiences. AnyApp brings the Workshop together—hosting composed worlds, creative tools, and interactive systems without making every experience its own application.</p>
+        <div class="actions">
+          <a class="primary" href="https://github.com/TrentBest/AnyApp/releases/latest/download/AnyApp.exe"><span aria-hidden="true">↓</span> Download for Windows</a>
+          <a class="secondary" href="https://github.com/TrentBest/AnyApp/tree/development/docs">Explore the architecture <span aria-hidden="true">↗</span></a>
+        </div>
+        <p class="meta">Windows 10/11 · 64-bit · Self-contained desktop host</p>
+      </section>
+
+      <div class="visual" role="img" aria-label="An abstract luminous world surrounded by an orbital path, representing the Workshop's connected experiences.">
+        <div class="halo"></div>
+        <div class="orbit"></div>
+        <div class="world"></div>
+        <div class="signals" aria-hidden="true"><span><i></i> Compose</span><span><i></i> Present</span><span><i></i> Explore</span></div>
+        <div class="orbit-label">One host<strong>Many experiences</strong></div>
+      </div>
+    </main>
+
+    <section class="chapters" aria-label="Explore AnyApp">
+      <a class="chapter" href="https://github.com/TrentBest/AnyApp/blob/development/docs/PORTABLE-MICROBUNDLE-COMPOSITION.md">
+        <small>01 / Composition</small>
+        <strong>Experiences, assembled</strong>
+        <p>Portable MicroBundle identities, verified artifacts, and explicit runtime bindings.</p>
+      </a>
+      <a class="chapter" href="https://github.com/TrentBest/StoryBuilder">
+        <small>02 / Creation</small>
+        <strong>Stories become experiences</strong>
+        <p>StoryBuilder owns composition packages; AnyApp provides the native host boundary.</p>
+      </a>
+      <a class="chapter" href="https://github.com/TrentBest/AnyApp/blob/development/docs/PAGES-PLAYGROUND.md">
+        <small>03 / Discovery</small>
+        <strong>Understand the Workshop</strong>
+        <p>Explore the roadmap for interactive Experiences, visualization, and inspectable systems.</p>
+      </a>
+    </section>
+
     <footer>
-      <p>Built by <a href="https://github.com/TrentBest">The Singularity Workshop</a></p>
-      <p><a href="https://github.com/TrentBest/AnyApp">Source code</a> · <a href="https://github.com/TrentBest/AnyApp/releases">Release history</a></p>
+      <span>Built for The Singularity Workshop · AnyApp</span>
+      <div class="footer-links">
+        <a href="https://github.com/TrentBest/AnyApp/issues">Development</a>
+        <a href="https://github.com/TrentBest/AnyApp/blob/development/docs/AGENT_ONBOARDING.md">Contracts</a>
+        <a href="https://github.com/TrentBest">The Workshop</a>
+      </div>
     </footer>
-  </main>
+  </div>
 </body>
 </html>
