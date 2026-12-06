@@ -1,0 +1,103 @@
+name: AnyApp Pages
+
+on:
+  push:
+    branches: [development]
+  pull_request:
+    branches: [development]
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Authorize publication of the validated Pages artifact
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: anyapp-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check out AnyApp source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Assemble and validate the static experience
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+          SOURCE_REF: ${{ github.ref }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          SERVER_URL: ${{ github.server_url }}
+          REPOSITORY: ${{ github.repository }}
+          WORKFLOW: ${{ github.workflow }}
+        run: |
+          set -euo pipefail
+          rm -rf _site
+          mkdir -p _site
+          cp index.html _site/index.html
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          page = Path("_site/index.html").read_text(encoding="utf-8")
+          required = {
+              "document title": "<title>AnyApp — Enter the Workshop</title>",
+              "visible Jazz Hands signature": "JAZZ HANDS",
+              "open-hands mark": "👐",
+              "StoryBuilder handoff": 'href="https://github.com/TrentBest/StoryBuilder"',
+              "reduced-motion support": "prefers-reduced-motion",
+              "portable composition explanation": "Portable MicroBundle identities",
+          }
+          missing = [name for name, marker in required.items() if marker not in page]
+          if missing:
+              raise SystemExit("Pages validation failed; missing: " + ", ".join(missing))
+
+          record = {
+              "schema": "anyapp.pages-build.v1",
+              "repository": os.environ["REPOSITORY"],
+              "sourceRef": os.environ["SOURCE_REF"],
+              "sourceSha": os.environ["SOURCE_SHA"],
+              "workflow": os.environ["WORKFLOW"],
+              "runId": os.environ["RUN_ID"],
+              "runAttempt": int(os.environ["RUN_ATTEMPT"]),
+              "runUrl": f'{os.environ["SERVER_URL"]}/{os.environ["REPOSITORY"]}/actions/runs/{os.environ["RUN_ID"]}',
+          }
+          Path("_site/build.json").write_text(
+              json.dumps(record, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          PY
+          touch _site/.nojekyll
+          test -s _site/index.html
+          test -s _site/build.json
+
+      - name: Upload the validated Pages artifact
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # pinned action commit
+        with:
+          path: _site
+
+  ciai-repository-contract:
+    name: Validate CiAi repository and progress contracts
+    uses: TrentBest/TheSingularityWorkshop.CiAi/.github/workflows/ciai-contracts.yml@e46c2b22676fcf0f04e6b832931d4f5ae4d92509
+    with:
+      ciai-ref: e46c2b22676fcf0f04e6b832931d4f5ae4d92509
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/development' && inputs.deploy == true
+    needs: [build, ciai-repository-contract]
+    permissions:
+      pages: write
+      id-token: write
+    uses: TrentBest/TheSingularityWorkshop.CiAi/.github/workflows/deploy-pages.yml@1f47f5b2a3e806ba0ab70fcc2d5ca53e48bdabdf
