@@ -6,5 +6,43 @@
         Height="700"
         MinWidth="800"
         MinHeight="500">
-    <Grid x:Name="RootHost" />
+    <Grid>
+        <Grid x:Name="RootHost" />
+
+        <!-- Host-owned navigation stays available regardless of the active Experience. -->
+        <Border HorizontalAlignment="Right"
+                VerticalAlignment="Top"
+                Margin="12"
+                Padding="6"
+                Background="#E6020711"
+                BorderBrush="#26445C"
+                BorderThickness="1"
+                CornerRadius="4"
+                Panel.ZIndex="100">
+            <StackPanel Orientation="Horizontal">
+                <Button Content="EXPERIENCES"
+                        Click="OnBrowseExperiencesClick"
+                        Margin="3"
+                        Padding="12,7"
+                        Background="#061A2A"
+                        Foreground="White"
+                        BorderBrush="#00A8FF"
+                        FontFamily="Consolas"
+                        FontWeight="Bold"
+                        Cursor="Hand"
+                        ToolTip="Open the Experience catalog and enter another Experience" />
+                <Button Content="WORKSHOP HOME"
+                        Click="OnWorkshopHomeClick"
+                        Margin="3"
+                        Padding="12,7"
+                        Background="#061A2A"
+                        Foreground="#A6BCD0"
+                        BorderBrush="#26445C"
+                        FontFamily="Consolas"
+                        FontWeight="Bold"
+                        Cursor="Hand"
+                        ToolTip="Return to the Workshop entry Experience" />
+            </StackPanel>
+        </Border>
+    </Grid>
 </Window>
