@@ -31,6 +31,17 @@
                         FontWeight="Bold"
                         Cursor="Hand"
                         ToolTip="Open the Experience catalog and enter another Experience" />
+                <Button Content="RESUME"
+                        Click="OnResumeExperienceClick"
+                        Margin="3"
+                        Padding="12,7"
+                        Background="#061A2A"
+                        Foreground="#A6BCD0"
+                        BorderBrush="#26445C"
+                        FontFamily="Consolas"
+                        FontWeight="Bold"
+                        Cursor="Hand"
+                        ToolTip="Re-enter the last successfully used non-Forge Experience" />
                 <Button Content="WORKSHOP HOME"
                         Click="OnWorkshopHomeClick"
                         Margin="3"
