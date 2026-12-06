@@ -45,14 +45,6 @@
   ],
   "dependencies": [
     {
-      "repository": "TrentBest/TheSingularityWorkshop.CiAi",
-      "capability": "pinned Pages artifact deployment and repository-contract validation"
-    },
-    {
-      "repository": "TrentBest/TheSingularityWorkshop.FSM_COS",
-      "capability": "runtime composition contract"
-    },
-    {
       "repository": "TrentBest/FSM_API",
       "capability": "finite-state-machine implementation and execution dependencies"
     },
@@ -61,24 +53,36 @@
       "capability": "semantic user intent and native audio integration"
     },
     {
-      "repository": "TrentBest/TheSingularityWorkshop.GUI",
-      "capability": "semantic GUI and WPF presentation adapter"
+      "repository": "TrentBest/StoryBuilder",
+      "capability": "optional source-mode native authoring and composition-package integration"
     },
     {
-      "repository": "TrentBest/TheSingularityWorkshop.ProtocolAi",
-      "capability": "protocol identity and semantic protocol definitions"
+      "repository": "TrentBest/TheSingularityWorkshop.CiAi",
+      "capability": "pinned Pages artifact deployment and repository-contract validation"
+    },
+    {
+      "repository": "TrentBest/TheSingularityWorkshop.Experiences",
+      "capability": "Workshop Moniker Experience source"
+    },
+    {
+      "repository": "TrentBest/TheSingularityWorkshop.FSM_COS",
+      "capability": "runtime composition contract"
     },
     {
       "repository": "TrentBest/TheSingularityWorkshop.GrammarAi",
       "capability": "host semantic-intent grammar validation"
     },
     {
+      "repository": "TrentBest/TheSingularityWorkshop.GUI",
+      "capability": "semantic GUI and WPF presentation adapter"
+    },
+    {
       "repository": "TrentBest/TheSingularityWorkshop.MicroBundleRepository",
       "capability": "repository-backed immutable MicroBundle artifact delivery"
     },
     {
-      "repository": "TrentBest/TheSingularityWorkshop.Experiences",
-      "capability": "Workshop Moniker Experience source"
+      "repository": "TrentBest/TheSingularityWorkshop.ProtocolAi",
+      "capability": "protocol identity and semantic protocol definitions"
     },
     {
       "repository": "TrentBest/TheSingularityWorkshop.Renderer",
@@ -87,10 +91,6 @@
     {
       "repository": "TrentBest/TheSingularityWorkshop.Visualize",
       "capability": "optional source-mode visualization integration"
-    },
-    {
-      "repository": "TrentBest/StoryBuilder",
-      "capability": "optional source-mode native authoring and composition-package integration"
     }
   ],
   "extensions": [],
