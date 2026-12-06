@@ -24,6 +24,21 @@ The platform slot index is backed by a caller-supplied filesystem root. That loc
 
 The resulting manifest and complete binding set are passed to FSM_COS. FSM_COS performs its closure projection check before invoking MicroBundle load callbacks. AnyApp returns the resulting `RuntimeAssembly`; it does not reinterpret the closure or execute a second scheduler.
 
+## Experience manifest boundary
+
+The portable entry point above is currently a separate host API. It is **not yet the serialized portable Experience publication path**.
+
+The existing `ExperienceManifest` and `AnyAppRuntime.ComposeAsync(ExperienceManifest, ...)` remain numeric-ID based:
+
+- composition roots use `ExperienceBundleRequest.BundleId`;
+- artifact and resolved-configuration catalogues use `ulong BundleId`;
+- the resolved load order and dependency edges use numeric Domain bundle IDs;
+- the ordinary repository-backed Experience path continues through `RepositoryMicroBundleCatalog`.
+
+The portable path instead accepts canonical ontology + exact version + SHA-256 roots, resolves the full portable dependency closure, and obtains the numeric Domain IDs only after materialization and explicit platform binding. Do not describe the two paths as one integrated manifest flow until a portable Experience representation is serialized, validated, and routed through this entry point.
+
+The additive integration is tracked by [AnyApp #65](https://github.com/TrentBest/AnyApp/issues/65). The intended shape is a portable publication model alongside the existing numeric legacy model—not a second repository catalog, slot allocator, or FSM_COS scheduler.
+
 ## Current evidence
 
 On 2026-12-05, the exact `development` head `b6544d04ac56657729c64b9c1eddc05d2604c4c4` passed [Windows .NET workflow #741](https://github.com/TrentBest/AnyApp/actions/runs/47492867269):
