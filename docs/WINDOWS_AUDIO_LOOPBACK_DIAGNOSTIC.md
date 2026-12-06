@@ -24,13 +24,14 @@ Replace the workspace path with the directory containing the `FSM_UserIO` checko
 
 1. Record the Windows edition/build and AnyApp commit SHA.
 2. Launch the diagnostic window. Confirm it says capture is off and lists active playback endpoints.
-3. Select the intended output endpoint. Confirm the default endpoint is marked by Windows in the list only through its friendly-name selection; the diagnostic does not change the OS default.
-4. Start known playback on that endpoint, then press **Start capture**.
-5. Confirm the observed status becomes `Capturing`, buffer and byte totals increase above zero, and the native format is displayed.
-6. Press **Stop capture**. Confirm the state returns to a stopped/ready condition and the UI reports that native resources were released.
-7. Start and stop a second time. Confirm counters continue accumulating and no stale session blocks restart.
-8. If practical, change or remove the selected output endpoint during capture. Record the observed status/error and verify stop/close cleanup. Do not interpret endpoint loss as successful capture.
-9. Close the window while capture is active. The window attempts stop and disposal; if the adapter cannot confirm native stop, closing is cancelled so the user can retry rather than silently abandon a live native session.
+3. Identify the endpoint labelled **WINDOWS DEFAULT**. Confirm that it is the intended Windows multimedia render endpoint. The diagnostic selects it initially when available but never changes the OS default.
+4. Select the intended output endpoint. If testing a non-default endpoint, record that distinction explicitly.
+5. Start known playback on that endpoint, then press **Start capture**.
+6. Confirm the observed status becomes `Capturing`, buffer and byte totals increase above zero, and the native format is displayed.
+7. Press **Stop capture**. Confirm the state returns to a stopped/ready condition and the UI reports that native resources were released.
+8. Start and stop a second time. Confirm counters continue accumulating and no stale session blocks restart.
+9. If practical, change or remove the selected output endpoint during capture. Record the observed status/error and verify stop/close cleanup. Do not interpret endpoint loss as successful capture.
+10. Close the window while capture is active. The window attempts stop and disposal; if the adapter cannot confirm native stop, closing is cancelled so the user can retry rather than silently abandon a live native session.
 
 ## Evidence record
 
@@ -40,7 +41,7 @@ Record these fields with any manual verification report:
 - AnyApp development commit:
 - FSM_UserIO development commit:
 - Selected endpoint friendly name:
-- Endpoint/default status:
+- Was the selected endpoint marked **WINDOWS DEFAULT**?:
 - Native format:
 - Buffer count and byte count during playback:
 - Stop/restart result:
