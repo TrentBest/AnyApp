@@ -21,7 +21,27 @@
         </StackPanel>
         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,20,0,8">
             <TextBlock Text="Playback endpoint" VerticalAlignment="Center" Margin="0,0,12,0"/>
-            <ComboBox x:Name="EndpointPicker" Width="420" DisplayMemberPath="FriendlyName" VerticalContentAlignment="Center"/>
+            <ComboBox x:Name="EndpointPicker" Width="420" VerticalContentAlignment="Center">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding FriendlyName}"/>
+                            <TextBlock Text="  · WINDOWS DEFAULT" Foreground="#B88748" FontWeight="Bold">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsDefault}" Value="True">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
             <Button Content="Refresh" Click="RefreshEndpoints_Click" Margin="8,0,0,0" Padding="14,6"/>
         </StackPanel>
         <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,4,0,12">
