@@ -3,6 +3,26 @@
 
 # AnyApp Pages Playground — learning and experimentation architecture
 
+## 0. Current Pages implementation — verified scope
+
+The current `index.html` is an implemented, responsive Workshop landing experience, not yet the interactive playground described below. It currently provides:
+
+- a native-host identity and Windows download entry point;
+- an animated orbital/world hero and a staged, reduced-motion-aware opening reveal;
+- direct StoryBuilder, source, architecture, and development navigation;
+- three discovery chapters for composition, creation, and the playground direction.
+
+The Pages workflow assembles this static entry point, validates required content, and emits a source-SHA/run-provenance record as `build.json`. Publication is a separate, explicitly authorized workflow-dispatch action; ordinary pushes and pull requests build and validate but do not deploy.
+
+**Not yet implemented in Pages:** live Experience catalog retrieval, browser-hosted FSM_COS composition, editable simulation controls, synchronized Renderer/Visualize inspection, and isolated runnable laboratories. The native AnyApp catalog/navigation and the browser playground are distinct host capabilities; the native implementation must not be presented as proof that those browser capabilities exist.
+
+Implementation references:
+- [Landing experience](../index.html)
+- [Pages build and authorized deployment workflow](../.github/workflows/pages.yml)
+- [Native Experience navigation](EXPERIENCE-NAVIGATION.md)
+- [Portable composition contract](PORTABLE-MICROBUNDLE-COMPOSITION.md)
+
+
 **Status:** design direction; not an implementation claim.  
 **Target:** the AnyApp GitHub Pages experience, developed alongside the native AnyApp host.  
 **Primary objective:** teach the Workshop ecosystem by letting visitors observe, change, and experiment with real Experiences.
