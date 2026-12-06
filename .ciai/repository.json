@@ -1,0 +1,127 @@
+{
+  "schema": "ciai.repository.v2",
+  "repository": "TrentBest/AnyApp",
+  "observerProfile": null,
+  "badges": [
+    {
+      "id": "dotnet-build",
+      "label": ".NET build",
+      "workflowFile": "dotnet.yml",
+      "providerId": "github-actions",
+      "renderer": "github-actions-workflow",
+      "outputPath": ".github/badges/dotnet-build.svg",
+      "altText": ".NET build status badge",
+      "evidenceSource": "github-actions-workflow",
+      "unknownState": "unavailable",
+      "targetUrl": null,
+      "imageUrl": null
+    },
+    {
+      "id": "pages",
+      "label": "GitHub Pages",
+      "workflowFile": "pages.yml",
+      "providerId": "github-actions",
+      "renderer": "github-actions-workflow",
+      "outputPath": ".github/badges/pages.svg",
+      "altText": "GitHub Pages status badge",
+      "evidenceSource": "github-actions-workflow",
+      "unknownState": "unavailable",
+      "targetUrl": null,
+      "imageUrl": null
+    },
+    {
+      "id": "sith-policy",
+      "label": "Sith Policy",
+      "workflowFile": "sith-policy.yml",
+      "providerId": "github-actions",
+      "renderer": "github-actions-workflow",
+      "outputPath": ".github/badges/sith-policy.svg",
+      "altText": "Sith Policy status badge",
+      "evidenceSource": "github-actions-workflow",
+      "unknownState": "unavailable",
+      "targetUrl": null,
+      "imageUrl": null
+    }
+  ],
+  "dependencies": [
+    {
+      "repository": "TrentBest/TheSingularityWorkshop.CiAi",
+      "capability": "pinned Pages artifact deployment and repository-contract validation"
+    },
+    {
+      "repository": "TrentBest/TheSingularityWorkshop.FSM_COS",
+      "capability": "runtime composition contract"
+    },
+    {
+      "repository": "TrentBest/FSM_API",
+      "capability": "finite-state-machine implementation and execution dependencies"
+    },
+    {
+      "repository": "TrentBest/FSM_UserIO",
+      "capability": "semantic user intent and native audio integration"
+    },
+    {
+      "repository": "TrentBest/TheSingularityWorkshop.GUI",
+      "capability": "semantic GUI and WPF presentation adapter"
+    },
+    {
+      "repository": "TrentBest/TheSingularityWorkshop.ProtocolAi",
+      "capability": "protocol identity and semantic protocol definitions"
+    },
+    {
+      "repository": "TrentBest/TheSingularityWorkshop.GrammarAi",
+      "capability": "host semantic-intent grammar validation"
+    },
+    {
+      "repository": "TrentBest/TheSingularityWorkshop.MicroBundleRepository",
+      "capability": "repository-backed immutable MicroBundle artifact delivery"
+    },
+    {
+      "repository": "TrentBest/TheSingularityWorkshop.Experiences",
+      "capability": "Workshop Moniker Experience source"
+    },
+    {
+      "repository": "TrentBest/TheSingularityWorkshop.Renderer",
+      "capability": "Renderer MicroBundle source"
+    },
+    {
+      "repository": "TrentBest/TheSingularityWorkshop.Visualize",
+      "capability": "optional source-mode visualization integration"
+    },
+    {
+      "repository": "TrentBest/StoryBuilder",
+      "capability": "optional source-mode native authoring and composition-package integration"
+    }
+  ],
+  "extensions": [],
+  "relationships": [
+    {
+      "relationshipId": "anyapp-ciai-pages-contract",
+      "contractVersion": 1,
+      "kind": "BuildDependency",
+      "sourceRepository": "TrentBest/AnyApp",
+      "targetRepository": "TrentBest/TheSingularityWorkshop.CiAi",
+      "artifactKind": "validated-static-pages-artifact-and-repository-contract",
+      "authorityRepository": "TrentBest/TheSingularityWorkshop.CiAi"
+    },
+    {
+      "relationshipId": "anyapp-fsm-cos-runtime-composition",
+      "contractVersion": 1,
+      "kind": "RuntimeIntegration",
+      "sourceRepository": "TrentBest/AnyApp",
+      "targetRepository": "TrentBest/TheSingularityWorkshop.FSM_COS",
+      "artifactKind": "host-submitted-runtime-manifest-and-composed-runtime",
+      "authorityRepository": "TrentBest/TheSingularityWorkshop.FSM_COS"
+    },
+    {
+      "relationshipId": "anyapp-storybuilder-native-authoring",
+      "contractVersion": 1,
+      "kind": "BuildDependency",
+      "sourceRepository": "TrentBest/AnyApp",
+      "targetRepository": "TrentBest/StoryBuilder",
+      "artifactKind": "optional-source-mode-authoring-and-composition-package-adapter",
+      "authorityRepository": "TrentBest/StoryBuilder"
+    }
+  ],
+  "adp": null
+}
