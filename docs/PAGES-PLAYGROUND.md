@@ -1,28 +1,33 @@
-<!-- The Singularity Workshop animated moniker -->
-<p align="center"><a href="https://github.com/TrentBest"><img src="https://raw.githubusercontent.com/TrentBest/TheSingularityWorkshop.Visualize/development/docs/assets/moniker.svg" alt="The Singularity Workshop animated moniker" width="720" /></a></p>
-
-# AnyApp Pages Playground — learning and experimentation architecture
+# AnyApp Pages — host experience and interactive playground architecture
 
 ## 0. Current Pages implementation — verified scope
 
-The current `index.html` is an implemented, responsive Workshop landing experience, not yet the interactive playground described below. It currently provides:
+The root `index.html` is now the **AnyApp Host Experience**: a dark, spatially layered command-deck presentation of AnyApp's actual native-host responsibilities. It is designed as the Workshop gateway, not a generic product landing template.
 
-- a native-host identity and Windows download entry point;
-- an animated orbital/world hero and a staged, reduced-motion-aware opening reveal;
-- direct StoryBuilder live Pages, source repository, architecture, and development navigation;
-- three discovery chapters for composition, creation, and the playground direction.
+The current static artifact provides:
 
-The Pages workflow assembles this static entry point, validates required content, and emits a source-SHA/run-provenance record as `build.json`. Publication is a separate, explicitly authorized workflow-dispatch action; ordinary pushes and pull requests build and validate but do not deploy.
+- a distinctive native-host identity and conceptual gateway illustration (explicitly conceptual, not a live renderer capture);
+- a responsive, reduced-motion-aware opening composition;
+- a persistent information hierarchy for host capabilities, the native Experience journey, StoryBuilder coordination, and engineering truth;
+- source-linked explanations for navigation, startup recovery, composition, host presentation, StoryBuilder package integration, and exact CI evidence;
+- a build-provenance strip that reads the workflow-generated `build.json` and links the displayed source SHA and run. If the record is absent or invalid, the page reports that honestly.
 
-**Not yet implemented in Pages:** live Experience catalog retrieval, browser-hosted FSM_COS composition, editable simulation controls, synchronized Renderer/Visualize inspection, and isolated runnable laboratories. The native AnyApp catalog/navigation and the browser playground are distinct host capabilities; the native implementation must not be presented as proof that those browser capabilities exist.
+The page deliberately has **no Windows download CTA**: the latest-release endpoint currently returns 404, so advertising a download would be misleading. The page links to source and documentation instead.
+
+The Pages workflow assembles the static entry point, validates required product/architecture claims, and emits `build.json` with source SHA, ref, workflow, and run identity. Publication remains a separate, owner-authorized workflow-dispatch action; ordinary pushes and pull requests build and validate but do not deploy.
+
+**Not implemented by this Pages artifact:** browser-hosted FSM_COS composition, live browser Experience-catalog retrieval, a runnable web playground, synchronized Renderer/Visualize frame inspection, or native WPF/GPU execution in the browser. The conceptual gateway artwork is not a renderer screenshot. The native AnyApp catalogue/navigation and the browser showcase are separate capabilities.
 
 Implementation references:
-- [Landing experience](../index.html)
-- [StoryBuilder live authoring experience](https://trentbest.github.io/StoryBuilder/)
+- [Current landing experience](../index.html)
 - [Pages build and authorized deployment workflow](../.github/workflows/pages.yml)
 - [Native Experience navigation](EXPERIENCE-NAVIGATION.md)
+- [Startup and offline recovery](EXPERIENCE-STARTUP-AND-OFFLINE-RECOVERY.md)
 - [Portable composition contract](PORTABLE-MICROBUNDLE-COMPOSITION.md)
-
+- [Host adapter contract](EXPERIENCE_HOST_ADAPTER_CONTRACT.md)
+- [StoryBuilder live Pages](https://trentbest.github.io/StoryBuilder/)
+- [StoryBuilder coordination issue #17](https://github.com/TrentBest/StoryBuilder/issues/17)
+- [Shared Workshop narrative coordination #21](https://github.com/TrentBest/StoryBuilder/issues/21)
 
 **Status:** design direction; not an implementation claim.  
 **Target:** the AnyApp GitHub Pages experience, developed alongside the native AnyApp host.  
