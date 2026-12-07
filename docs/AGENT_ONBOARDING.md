@@ -16,7 +16,7 @@ This guide is the repository-specific entry point for AI agents and contributors
 - Read the `development` README and its linked architecture/handoff documents before concluding that a capability is absent.
 - Keep the repository at exactly two branches: `master` and `development`.
 - Perform active implementation and documentation work on `development`; do not create feature, work, docs, or integration branches as a routine workflow.
-- Track parallel work through focused issues, commits, and evidence. Use a temporary review branch only when the user explicitly authorizes that exception, and retire it after its work is reconciled.
+- Track parallel work through focused issues, commits, and evidence on `development`. Do not create temporary, feature, integration, or review branches; an exception requires an explicit owner decision and must not be inferred from broad implementation authorization.
 - Do not revive historical branches merely because they contain code or documentation not present on `master`; inspect and selectively preserve their unique contributions on `development`.
 
 A master-only inspection can produce a false negative. AnyApp's development line contains substantial newer work: manifest-driven startup, source-mode composition, repository-backed MicroBundle delivery, semantic intent validation, native Renderer proof, StoryBuilder integration, startup/offline recovery, and trusted-distribution planning. Verify each claim against the current source and tests before describing it as complete.
