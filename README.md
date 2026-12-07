@@ -6,6 +6,8 @@
 [![Sith Policy](assets/sith-policy.svg)](https://github.com/TrentBest/AnyApp/actions/workflows/sith-policy.yml)
 AnyApp is the desktop proof of the composition architecture.
 
+**[Enter the AnyApp Host Experience](https://trentbest.github.io/AnyApp/)** — the public-facing native-host showcase, with source-linked architecture and exact Pages build provenance. The site is a static showcase; it does not claim browser-hosted FSM_COS or a public Windows download.
+
 It is the Windows desktop counterpart to the browser-facing WebPage/WebForge host: the desktop of the Workshop, not another application-specific framework.
 
 ## 01 — What: the native Workshop host
@@ -49,7 +51,7 @@ This launches the local development Moniker Experience path described below. It 
 ## 05 — Choose your next step
 
 - [Documentation index](docs/DOCUMENTATION_INDEX.md) — focused subsystem guides, contracts, and verification.
-- [Pages playground direction](docs/PAGES-PLAYGROUND.md) — interactive Experiences, paired Renderer/Visualize inspection, and the incremental sandbox plan.
+- [AnyApp Host Experience and Pages playground architecture](docs/PAGES-PLAYGROUND.md) — current public showcase, evidence boundaries, and the incremental browser-playground plan.
 - [Theory and learning path](docs/theory/README.md) — learn the native-host domain from first principles.
 - [Agent onboarding](docs/AGENT_ONBOARDING.md) — repository architecture, verification standards, and the two-branch Sith workflow.
 - [CI dependency modes](docs/CI-DEPENDENCY-MODES.md) — distinguish source integration from public-package compatibility.
