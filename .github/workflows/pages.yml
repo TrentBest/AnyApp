@@ -53,12 +53,14 @@ jobs:
 
           page = Path("_site/index.html").read_text(encoding="utf-8")
           required = {
-              "document title": "<title>AnyApp — Enter the Workshop</title>",
-              "visible Jazz Hands signature": "JAZZ HANDS",
-              "open-hands mark": "👐",
+              "document title": "<title>AnyApp — The Workshop, hosted</title>",
+              "host experience identity": "ONE HOST · MANY EXPERIENCES",
+              "host capability section": "A home that stays",
+              "build provenance": "build.json",
+              "StoryBuilder Pages handoff": "https://trentbest.github.io/StoryBuilder/",
               "StoryBuilder handoff": 'href="https://github.com/TrentBest/StoryBuilder"',
               "reduced-motion support": "prefers-reduced-motion",
-              "portable composition explanation": "Portable MicroBundle identities",
+              "composition explanation": "FSM_COS owns MicroBundle composition",
           }
           missing = [name for name, marker in required.items() if marker not in page]
           if missing:
