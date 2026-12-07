@@ -1,277 +1,140 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#070b13">
-  <meta name="description" content="AnyApp is the native Workshop host: one persistent desktop, composed Experiences, and a host that stays in control.">
-  <title>AnyApp — The Workshop, hosted</title>
-  <style>
-    :root {
-      color-scheme: dark;
-      --void: #070b13;
-      --panel: #101a28;
-      --panel-2: #142337;
-      --ink: #f1f5fb;
-      --muted: #9baec2;
-      --dim: #657a91;
-      --line: #b5d7e522;
-      --cyan: #78e4e4;
-      --ice: #c3f4ed;
-      --amber: #efc77e;
-      --violet: #a8a4ff;
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: var(--void);
-      color: var(--ink);
-      font-synthesis: none;
-      text-rendering: optimizeLegibility;
-    }
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; background: var(--void); }
-    body { margin: 0; min-width: 320px; background: var(--void); }
-    a { color: inherit; }
-    a:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 5px; }
-    .grain, .gridwash { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
-    .grain { opacity: .11; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.25'/%3E%3C/svg%3E"); }
-    .gridwash { opacity: .22; background-image: linear-gradient(#8ac8d40d 1px, transparent 1px), linear-gradient(90deg, #8ac8d40d 1px, transparent 1px); background-size: 72px 72px; mask-image: linear-gradient(to bottom, black, transparent 78%); }
-    .frame { position: relative; isolation: isolate; overflow: hidden; }
-    .topbar { position: relative; z-index: 8; min-height: 76px; padding: 0 clamp(1.2rem, 5vw, 5.5rem); display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; border-bottom: 1px solid var(--line); background: #070b13b8; backdrop-filter: blur(18px); }
-    .brand { display: inline-flex; align-items: center; gap: .85rem; text-decoration: none; }
-    .brand-mark { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid #78e4e477; border-radius: 11px 3px 11px 3px; color: var(--cyan); font-size: 1.1rem; box-shadow: 0 0 26px #78e4e41a, inset 0 0 16px #78e4e412; transform: rotate(-8deg); }
-    .brand-name { font-size: .72rem; font-weight: 800; letter-spacing: .19em; text-transform: uppercase; }
-    .brand-sub { display: block; margin-top: .22rem; color: var(--dim); font: 600 .56rem ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .16em; }
-    .topnav { display: flex; align-items: center; gap: clamp(.8rem, 2.4vw, 2rem); }
-    .topnav a { color: var(--muted); text-decoration: none; font-size: .73rem; letter-spacing: .04em; transition: color .2s ease; }
-    .topnav a:hover { color: var(--ice); }
-    .topnav .nav-cta { padding: .65rem .9rem; border: 1px solid #78e4e455; border-radius: 2px 12px 2px 12px; color: var(--ice); }
-    .hero { position: relative; min-height: min(790px, calc(100svh - 76px)); display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(380px, .95fr); align-items: center; gap: clamp(1rem, 4vw, 5rem); padding: clamp(3.5rem, 7vw, 7rem) clamp(1.2rem, 8vw, 8rem) 4rem; }
-    .hero::before { content: ""; position: absolute; width: 60vw; height: 60vw; right: -12vw; top: -20vw; border-radius: 50%; background: radial-gradient(circle, #1e4a5b38 0, #101f3522 42%, transparent 68%); pointer-events: none; }
-    .hero-copy { position: relative; z-index: 2; max-width: 700px; }
-    .kicker { display: flex; align-items: center; gap: .8rem; color: var(--cyan); font: 700 .65rem ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .2em; text-transform: uppercase; }
-    .kicker::before { content: ""; width: 38px; height: 1px; background: var(--cyan); box-shadow: 0 0 12px var(--cyan); }
-    h1 { max-width: 760px; margin: 1.5rem 0 1.2rem; font-size: clamp(4.2rem, 9.3vw, 9rem); line-height: .82; letter-spacing: -.095em; font-weight: 780; }
-    h1 span { display: block; margin-top: .22em; color: transparent; -webkit-text-stroke: 1px #d8e9efb5; font-weight: 330; letter-spacing: -.07em; }
-    .lede { max-width: 590px; margin: 1.8rem 0 0; color: #c0ccda; font-size: clamp(1rem, 1.45vw, 1.17rem); line-height: 1.8; }
-    .hero-actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 2.1rem; }
-    .action { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: .65rem; padding: .8rem 1.1rem; text-decoration: none; font-size: .78rem; font-weight: 760; letter-spacing: .045em; transition: transform .2s ease, background .2s ease, border-color .2s ease; }
-    .action:hover { transform: translateY(-2px); }
-    .action.primary { color: #071218; background: linear-gradient(115deg, var(--ice), #82cdd5); border: 1px solid #d7fff0; box-shadow: 0 12px 38px #78e4e41c; }
-    .action.secondary { color: var(--ink); border: 1px solid #b5d7e544; background: #ffffff07; }
-    .action.secondary:hover { border-color: var(--cyan); background: #78e4e40c; }
-    .hero-note { margin-top: 1rem; color: var(--dim); font: 600 .62rem ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .1em; text-transform: uppercase; }
-    .stage { position: relative; min-height: 540px; display: grid; place-items: center; perspective: 1000px; }
-    .stage-glow { position: absolute; width: 100%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #4ec5c51c 0, #4e8cc31a 30%, transparent 68%); filter: blur(16px); }
-    .stage-grid { position: absolute; inset: 12% -8% 2%; transform: rotateX(66deg) rotateZ(-18deg); background-image: linear-gradient(#7ce4e51b 1px, transparent 1px), linear-gradient(90deg, #7ce4e51b 1px, transparent 1px); background-size: 42px 42px; mask-image: radial-gradient(ellipse, black 10%, transparent 70%); }
-    .gate { position: relative; width: min(82%, 470px); aspect-ratio: .9; transform: rotateY(-13deg) rotateX(3deg); transform-style: preserve-3d; }
-    .gate-ring { position: absolute; inset: 5% 10%; border: 1px solid #9af7e77c; border-radius: 50% 50% 8% 8% / 46% 46% 8% 8%; transform: rotateY(0) rotateX(0); box-shadow: 0 0 20px #72e5df33, inset 0 0 28px #72e5df12, 0 0 90px #4eb5c51c; }
-    .gate-ring::before, .gate-ring::after { content: ""; position: absolute; inset: 5% -7%; border: 1px solid #83c9ec55; border-radius: inherit; transform: translateZ(-18px); }
-    .gate-ring::after { inset: 12% -15%; border-style: dashed; opacity: .65; transform: translateZ(-34px); }
-    .gate-core { position: absolute; inset: 13% 18% 8%; overflow: hidden; border-radius: 48% 48% 5% 5% / 45% 45% 5% 5%; background: radial-gradient(ellipse at 50% 34%, #c1f6e5 0, #4b9eaa 8%, #1a425e 29%, #101a35 59%, #080d19 82%); box-shadow: inset 0 0 55px #030914, 0 0 42px #65e4e52a; }
-    .gate-core::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, transparent 0 17px, #9df5eb12 18px 19px), linear-gradient(120deg, transparent 22%, #c5ffff24 48%, transparent 66%); mix-blend-mode: screen; }
-    .gate-floor { position: absolute; width: 130%; height: 30%; left: -15%; bottom: 0; transform: rotateX(72deg); border: 1px solid #8be8e55e; border-radius: 50%; background: repeating-radial-gradient(ellipse, transparent 0 20px, #79d9dc18 21px 22px); }
-    .gate-beam { position: absolute; width: 2px; height: 115%; left: 50%; top: -7%; background: linear-gradient(transparent, #a4f4e7aa, transparent); box-shadow: 0 0 20px #7ce4e5; opacity: .6; }
-    .gate-node { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 18px 5px #efc77e66; }
-    .gate-node.one { left: 8%; top: 34%; } .gate-node.two { right: 9%; top: 55%; background: var(--violet); box-shadow: 0 0 18px 5px #a8a4ff66; }
-    .stage-label { position: absolute; padding: .7rem .85rem; background: #09121ddd; border: 1px solid #b5d7e533; box-shadow: 0 14px 44px #0008; backdrop-filter: blur(12px); }
-    .stage-label small { display: block; color: var(--dim); font: 650 .55rem ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .17em; }
-    .stage-label strong { display: block; margin-top: .25rem; color: var(--ice); font-size: .77rem; letter-spacing: .08em; }
-    .label-top { top: 10%; right: 0; } .label-bottom { bottom: 13%; left: -2%; }
-    .stage-coordinate { position: absolute; right: 3%; bottom: 3%; color: #7694a6; font: 600 .55rem ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .14em; }
-    .telemetry { position: relative; z-index: 2; display: grid; grid-template-columns: 1.1fr 1fr 1fr; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #0b121d; }
-    .telemetry-item { min-height: 94px; padding: 1.2rem clamp(1rem, 4vw, 4rem); display: flex; flex-direction: column; justify-content: center; gap: .45rem; }
-    .telemetry-item + .telemetry-item { border-left: 1px solid var(--line); }
-    .telemetry-label { color: var(--dim); font: 650 .58rem ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .16em; text-transform: uppercase; }
-    .telemetry-value { color: #dce9f1; font-size: .88rem; font-weight: 700; }
-    .telemetry-value .dot { display: inline-block; width: 6px; height: 6px; margin: 0 .45rem .08rem 0; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
-    .telemetry-value a { color: var(--ice); text-decoration-color: #78e4e455; text-underline-offset: 4px; }
-    .section { position: relative; padding: clamp(4.5rem, 8vw, 8rem) clamp(1.2rem, 8vw, 8rem); }
-    .section-inner { width: min(100%, 1320px); margin: 0 auto; }
-    .section-head { display: flex; justify-content: space-between; align-items: end; gap: 2rem; margin-bottom: 2.4rem; }
-    .section-index { color: var(--cyan); font: 700 .62rem ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .2em; text-transform: uppercase; }
-    h2 { margin: .65rem 0 0; font-size: clamp(2.1rem, 4.7vw, 4.7rem); line-height: .98; letter-spacing: -.065em; }
-    .section-intro { max-width: 430px; margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.75; }
-    .capabilities { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
-    .capability { min-height: 230px; padding: 1.55rem; background: linear-gradient(145deg, #142235, #0d1521); text-decoration: none; transition: background .25s ease, transform .25s ease; }
-    .capability:hover { background: linear-gradient(145deg, #1b3446, #101d2c); }
-    .capability-number { color: var(--cyan); font: 700 .62rem ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .16em; }
-    .capability h3 { margin: 2.2rem 0 .65rem; font-size: 1.2rem; letter-spacing: -.025em; }
-    .capability p { max-width: 360px; margin: 0; color: var(--muted); font-size: .78rem; line-height: 1.7; }
-    .capability .arrow { display: inline-block; margin-top: 1.4rem; color: var(--ice); font-size: .78rem; }
-    .journey { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(2rem, 7vw, 7rem); align-items: start; }
-    .journey-copy { position: sticky; top: 2rem; }
-    .journey-copy p { max-width: 420px; color: var(--muted); font-size: .9rem; line-height: 1.8; }
-    .steps { border-top: 1px solid var(--line); }
-    .step { display: grid; grid-template-columns: 55px 1fr; gap: 1.1rem; padding: 1.45rem 0; border-bottom: 1px solid var(--line); }
-    .step-no { color: var(--cyan); font: 700 .7rem ui-monospace, SFMono-Regular, Consolas, monospace; }
-    .step h3 { margin: 0 0 .35rem; font-size: .98rem; }
-    .step p { margin: 0; color: var(--muted); font-size: .78rem; line-height: 1.7; }
-    .story-bridge { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2rem; align-items: center; padding: clamp(1.7rem, 4vw, 3.5rem); border: 1px solid #a8a4ff45; background: radial-gradient(ellipse at 100% 0, #7773d21b, transparent 55%), linear-gradient(130deg, #151b30, #0d1420); }
-    .story-bridge .section-index { color: var(--violet); }
-    .story-bridge h2 { max-width: 720px; font-size: clamp(2rem, 4vw, 3.8rem); }
-    .story-bridge p { max-width: 700px; color: var(--muted); font-size: .86rem; line-height: 1.8; }
-    .story-bridge .action { white-space: nowrap; }
-    .truth { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
-    .truth-card { padding: 1.3rem; border-top: 2px solid var(--cyan); background: #101a28; }
-    .truth-card:nth-child(2) { border-color: var(--amber); } .truth-card:nth-child(3) { border-color: var(--violet); }
-    .truth-card strong { display: block; margin-bottom: .55rem; font-size: .85rem; }
-    .truth-card p { margin: 0; color: var(--muted); font-size: .75rem; line-height: 1.7; }
-    .footer { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding: 2rem clamp(1.2rem, 8vw, 8rem); border-top: 1px solid var(--line); color: var(--dim); font-size: .68rem; }
-    .footer-links { display: flex; flex-wrap: wrap; gap: 1.2rem; }
-    .footer a { color: var(--muted); text-decoration: none; } .footer a:hover { color: var(--ice); }
-    .reveal { animation: rise .9s both; } .reveal.delay { animation-delay: .18s; } .reveal.later { animation-delay: .34s; }
-    @keyframes rise { from { opacity: 0; transform: translateY(24px); filter: blur(6px); } to { opacity: 1; transform: translateY(0); filter: blur(0); } }
-    @keyframes portal-pulse { 50% { transform: scale(1.025); filter: brightness(1.16); } }
-    .gate-core { animation: portal-pulse 9s ease-in-out infinite; }
-    @media (max-width: 900px) {
-      .hero { grid-template-columns: 1fr; min-height: auto; padding-top: 4.5rem; }
-      .hero-copy { text-align: center; margin: 0 auto; } .kicker, .hero-actions { justify-content: center; } .lede { margin-inline: auto; }
-      .stage { min-height: 440px; } .stage-label.label-top { right: 4%; }
-      .capabilities { grid-template-columns: repeat(2, 1fr); }
-      .journey { grid-template-columns: 1fr; gap: 2rem; } .journey-copy { position: static; }
-    }
-    @media (max-width: 600px) {
-      .topbar { min-height: 68px; padding-inline: 1rem; } .brand-name { font-size: .62rem; } .topnav a:not(.nav-cta) { display: none; }
-      .hero { padding: 3.5rem 1.15rem 2.5rem; } h1 { font-size: clamp(4rem, 19vw, 6rem); }
-      .stage { min-height: 330px; } .gate { width: 90%; } .label-top { top: 3%; } .label-bottom { bottom: 2%; }
-      .telemetry { grid-template-columns: 1fr; } .telemetry-item { min-height: 68px; padding: .85rem 1.2rem; } .telemetry-item + .telemetry-item { border-left: 0; border-top: 1px solid var(--line); }
-      .section { padding: 4rem 1.15rem; } .section-head { display: block; } .section-intro { margin-top: 1.2rem; }
-      .capabilities, .truth { grid-template-columns: 1fr; } .capability { min-height: 185px; } .capability h3 { margin-top: 1.2rem; }
-      .story-bridge { grid-template-columns: 1fr; } .story-bridge .action { justify-self: start; }
-      .footer { align-items: flex-start; flex-direction: column; padding: 1.5rem 1.15rem; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070b13">
+<meta name="description" content="AnyApp is the native Workshop host: one persistent desktop, composed Experiences, and a host that stays in control.">
+<title>AnyApp — Workshop Host Deck</title>
+<style>
+:root{color-scheme:dark;--bg:#070b13;--surface:#101b2a;--surface2:#14263a;--line:#b5d7e526;--text:#f1f6fb;--muted:#9db0c3;--dim:#627990;--cyan:#7ce5e3;--ice:#c6f4e9;--amber:#edc77f;--violet:#a8a4ff;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);font-synthesis:none;text-rendering:optimizeLegibility}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg)}a{color:inherit}button,a{ -webkit-tap-highlight-color:transparent}button:focus-visible,a:focus-visible{outline:2px solid var(--cyan);outline-offset:4px}
+body{background:radial-gradient(ellipse at 70% 45%,#12394b35,transparent 45%),radial-gradient(ellipse at 10% 90%,#25204a30,transparent 38%),linear-gradient(135deg,#070b13,#0c1421 55%,#070b13)}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:linear-gradient(#83b8c40b 1px,transparent 1px),linear-gradient(90deg,#83b8c40b 1px,transparent 1px);background-size:56px 56px;mask-image:radial-gradient(ellipse at 60% 50%,black,transparent 85%)}
+.app{height:100svh;min-height:560px;display:grid;grid-template-rows:66px 1fr 36px;position:relative;isolation:isolate}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:0 clamp(1rem,3vw,3rem);border-bottom:1px solid var(--line);background:#080e18cc;backdrop-filter:blur(18px);z-index:3}
+.brand{display:flex;align-items:center;gap:.8rem;text-decoration:none}.mark{width:32px;height:32px;display:grid;place-items:center;border:1px solid #7ce5e377;border-radius:10px 3px 10px 3px;color:var(--cyan);font-size:1.05rem;box-shadow:0 0 24px #7ce5e41b}.brand strong{display:block;font-size:.72rem;letter-spacing:.18em;text-transform:uppercase}.brand small{display:block;margin-top:.2rem;color:var(--dim);font:600 .53rem ui-monospace,monospace;letter-spacing:.17em}
+.top-status{display:flex;align-items:center;gap:1.2rem;color:var(--dim);font:600 .57rem ui-monospace,monospace;letter-spacing:.13em;text-transform:uppercase}.signal{display:inline-block;width:6px;height:6px;margin-right:.45rem;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.workspace{min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr)}
+.rail{display:flex;flex-direction:column;padding:1.5rem 1rem;border-right:1px solid var(--line);background:#0a111c99;z-index:2}
+.rail-label{padding:.25rem .75rem .8rem;color:var(--dim);font:700 .55rem ui-monospace,monospace;letter-spacing:.2em;text-transform:uppercase}
+.nav{display:grid;gap:.35rem}.nav button{width:100%;display:flex;align-items:center;gap:.85rem;padding:.85rem .8rem;border:1px solid transparent;background:transparent;color:var(--muted);text-align:left;font:650 .72rem ui-monospace,monospace;letter-spacing:.05em;cursor:pointer;transition:.2s}.nav button:hover{background:#ffffff08;color:var(--text)}.nav button[aria-selected=true]{border-color:#7ce5e344;background:linear-gradient(100deg,#7ce5e414,transparent);color:var(--ice);box-shadow:inset 2px 0 var(--cyan)}.nav .num{color:var(--dim);font-size:.58rem}
+.rail-bottom{margin-top:auto;padding:.9rem .7rem;border-top:1px solid var(--line);color:var(--dim);font:600 .55rem/1.8 ui-monospace,monospace;letter-spacing:.06em}.rail-bottom a{color:var(--muted);text-decoration:none}.rail-bottom a:hover{color:var(--ice)}
+.deck{position:relative;min-width:0;min-height:0;overflow:hidden}.ambient{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 78% 48%,#3a9ca51a,transparent 45%)}.panel{position:absolute;inset:0;display:none;min-height:0;overflow:auto;padding:clamp(1.3rem,3.4vw,3.5rem) clamp(1.3rem,4.5vw,5rem);scrollbar-color:#456174 transparent;scrollbar-width:thin}.panel.active{display:block;animation:enter .45s ease both}@keyframes enter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+.panel-inner{max-width:1250px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}.eyebrow{color:var(--cyan);font:700 .59rem ui-monospace,monospace;letter-spacing:.2em;text-transform:uppercase}.eyebrow:before{content:"";display:inline-block;width:28px;height:1px;margin:0 .65rem .2rem 0;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+h1{margin:1.3rem 0 .9rem;font-size:clamp(3.8rem,8vw,7.6rem);line-height:.83;letter-spacing:-.09em}h1 span{display:block;margin-top:.2em;color:transparent;-webkit-text-stroke:1px #dceaf0b3;font-weight:320}
+h2{margin:.65rem 0 0;font-size:clamp(2.1rem,4.8vw,4.8rem);line-height:.95;letter-spacing:-.07em}h3{margin:0 0 .5rem;font-size:.95rem;letter-spacing:-.02em}
+.lede{max-width:650px;color:#bfccda;font-size:clamp(.9rem,1.2vw,1.08rem);line-height:1.8}.actions{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.6rem}.action{display:inline-flex;align-items:center;gap:.6rem;min-height:43px;padding:.7rem 1rem;border:1px solid #b5d7e544;background:#ffffff08;color:var(--text);text-decoration:none;font-size:.72rem;font-weight:750;letter-spacing:.05em;transition:.2s}.action.primary{border-color:#c6f4e9;background:linear-gradient(110deg,var(--ice),#86d0d5);color:#07131a}.action:hover{transform:translateY(-2px);border-color:var(--cyan)}
+.gateway{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.9fr);align-items:center;gap:1rem;flex:1}.gateway-copy{position:relative;z-index:1}.micro{margin-top:1.1rem;color:var(--dim);font:600 .56rem ui-monospace,monospace;letter-spacing:.13em;text-transform:uppercase}
+.portal{position:relative;min-height:430px;display:grid;place-items:center;perspective:900px}.portal-glow{position:absolute;width:95%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#52c7c42a,transparent 65%);filter:blur(15px)}.portal-floor{position:absolute;width:112%;height:38%;bottom:5%;transform:rotateX(72deg);border:1px solid #7ce5e34a;border-radius:50%;background:repeating-radial-gradient(ellipse,transparent 0 22px,#7ce5e319 23px 24px)}.portal-ring{position:absolute;width:min(72%,350px);height:82%;border:1px solid #9df6e58a;border-radius:50% 50% 7% 7%/46% 46% 7% 7%;box-shadow:0 0 24px #7ce5e42e,inset 0 0 28px #7ce5e416,0 0 100px #52b7c51c;transform:rotateY(-12deg)}.portal-ring:before,.portal-ring:after{content:"";position:absolute;inset:5% -8%;border:1px solid #a5d9ee55;border-radius:inherit;transform:translateZ(-20px)}.portal-ring:after{inset:13% -16%;border-style:dashed;opacity:.6;transform:translateZ(-40px)}.portal-core{position:absolute;inset:13% 20% 8%;border-radius:48% 48% 4% 4%/45% 45% 4% 4%;background:radial-gradient(ellipse at 50% 30%,#c9f6e8 0,#4b9da8 8%,#193b5c 30%,#10172f 62%,#080d18 85%);box-shadow:inset 0 0 48px #020711;animation:breath 8s ease-in-out infinite}.portal-core:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 25%,#e2ffff28 48%,transparent 68%)}@keyframes breath{50%{filter:brightness(1.2);transform:scale(1.02)}}.portal-beacon{position:absolute;width:8px;height:8px;top:27%;left:19%;border-radius:50%;background:var(--amber);box-shadow:0 0 18px 5px #edc77f70}.portal-tag{position:absolute;right:0;top:13%;padding:.65rem .8rem;border:1px solid var(--line);background:#0b1420e8;color:var(--ice);font:700 .58rem ui-monospace,monospace;letter-spacing:.12em}.portal-caption{position:absolute;left:0;bottom:10%;color:var(--dim);font:600 .53rem ui-monospace,monospace;letter-spacing:.14em}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:1rem}.readout div{padding:.9rem 1rem}.readout div+div{border-left:1px solid var(--line)}.readout small{display:block;color:var(--dim);font:650 .53rem ui-monospace,monospace;letter-spacing:.15em;text-transform:uppercase}.readout strong{display:block;margin-top:.4rem;font-size:.72rem}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;border:1px solid var(--line);background:var(--line);margin-top:2rem}.tile{min-height:185px;padding:1.3rem;background:linear-gradient(145deg,#142438,#0d1623)}.tile .index{color:var(--cyan);font:700 .57rem ui-monospace,monospace;letter-spacing:.16em}.tile h3{margin-top:1.7rem}.tile p,.copy{color:var(--muted);font-size:.76rem;line-height:1.7}.tile a{display:inline-block;margin-top:.8rem;color:var(--ice);font-size:.68rem;text-decoration:none}
+.flow{display:grid;gap:0;margin-top:2rem;border-top:1px solid var(--line)}.flow-item{display:grid;grid-template-columns:65px minmax(0,1fr);gap:1rem;padding:1.05rem 0;border-bottom:1px solid var(--line)}.flow-item .n{color:var(--cyan);font:700 .7rem ui-monospace,monospace}.flow-item p{margin:.25rem 0 0;color:var(--muted);font-size:.75rem;line-height:1.65}
+.storybox{max-width:850px;margin:auto;padding:clamp(1.5rem,4vw,3rem);border:1px solid #a8a4ff55;background:radial-gradient(ellipse at 100% 0,#817bd51f,transparent 55%),#11182a}.storybox .eyebrow{color:var(--violet)}.storybox p{color:var(--muted);font-size:.86rem;line-height:1.8}.storybox .action{margin-top:1rem}
+.evidence-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;margin-top:1.8rem}.evidence{padding:1.2rem;border:1px solid var(--line);background:#101b29}.evidence strong{display:block;font-size:.82rem}.evidence p{color:var(--muted);font-size:.73rem;line-height:1.7}.evidence a{color:var(--ice);font-size:.68rem;text-decoration:none}
+.buildline{margin-top:auto;padding:1rem 0 .2rem;border-top:1px solid var(--line);color:var(--dim);font:600 .57rem ui-monospace,monospace;letter-spacing:.06em;display:flex;flex-wrap:wrap;gap:.7rem 1.5rem}.buildline a{color:var(--ice);text-decoration:none}
+.bottom{display:flex;align-items:center;justify-content:space-between;padding:0 1.5rem;border-top:1px solid var(--line);background:#080e18;color:var(--dim);font:600 .52rem ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase}.bottom a{color:var(--muted);text-decoration:none}
+@media(max-width:850px){.workspace{grid-template-columns:76px minmax(0,1fr)}.rail{padding:1rem .5rem}.rail-label,.nav .label,.rail-bottom{display:none}.nav button{justify-content:center;padding:.9rem .2rem}.nav .num{font-size:.66rem}.gateway{grid-template-columns:1fr}.portal{min-height:260px;max-height:300px}.portal-ring{height:86%}.gateway-copy{padding-top:.5rem}.panel{padding:1.5rem}.grid3{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.app{min-height:520px;grid-template-rows:58px 1fr 30px}.topbar{padding:0 .8rem}.top-status span:last-child{display:none}.workspace{grid-template-columns:1fr;grid-template-rows:56px minmax(0,1fr)}.rail{grid-row:1;flex-direction:row;padding:.25rem .45rem;border-right:0;border-bottom:1px solid var(--line)}.nav{width:100%;display:flex;justify-content:space-around;gap:.2rem}.nav button{flex:1;padding:.4rem .15rem;font-size:.56rem}.nav .num{display:none}.deck{grid-row:2}.panel{padding:1.2rem}.gateway{gap:0}.portal{min-height:190px;max-height:210px}.portal-tag{right:2%;top:4%}.portal-caption{left:2%;bottom:3%}h1{font-size:clamp(3.6rem,17vw,5.3rem)}.grid3,.evidence-grid{grid-template-columns:1fr}.tile{min-height:145px}.tile h3{margin-top:1rem}.readout div{padding:.65rem .45rem}.readout strong{font-size:.61rem}.bottom{padding:0 .7rem;font-size:.45rem}.bottom span:last-child{display:none}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+</style>
 </head>
 <body>
-  <div class="grain" aria-hidden="true"></div><div class="gridwash" aria-hidden="true"></div>
-  <div class="frame">
-    <header class="topbar">
-      <a class="brand" href="https://github.com/TrentBest/AnyApp" aria-label="AnyApp source repository">
-        <span class="brand-mark" aria-hidden="true">✳</span>
-        <span><span class="brand-name">AnyApp / Workshop Host</span><span class="brand-sub">ONE HOST · MANY EXPERIENCES</span></span>
-      </a>
-      <nav class="topnav" aria-label="Primary navigation">
-        <a href="#host">The host</a>
-        <a href="#journey">How it works</a>
-        <a href="https://trentbest.github.io/StoryBuilder/">StoryBuilder</a>
-        <a class="nav-cta" href="https://github.com/TrentBest/AnyApp">Explore source ↗</a>
-      </nav>
-    </header>
-
-    <main>
-      <section class="hero" aria-labelledby="hero-title">
-        <div class="hero-copy">
-          <div class="kicker reveal">The native gateway to the Workshop</div>
-          <h1 id="hero-title" class="reveal delay">One host.<span>Infinite rooms.</span></h1>
-          <p class="lede reveal later">AnyApp is the persistent native desktop host for The Singularity Workshop. It discovers Experiences, composes them through FSM_COS, and presents them inside one host that remains yours as you move from one world of work or play to another.</p>
-          <div class="hero-actions reveal later">
-            <a class="action primary" href="#host">Explore the host <span aria-hidden="true">↓</span></a>
-            <a class="action secondary" href="https://github.com/TrentBest/AnyApp/tree/development/docs">Read the architecture ↗</a>
-          </div>
-          <p class="hero-note">Windows desktop · .NET 10 · host-owned navigation · source-backed</p>
-        </div>
-        <div class="stage" role="img" aria-label="Conceptual visualization of a luminous gateway representing a persistent host connecting many independently composed Experiences.">
-          <div class="stage-glow"></div><div class="stage-grid"></div>
-          <div class="gate">
-            <div class="gate-ring"></div><div class="gate-core"></div><div class="gate-beam"></div><div class="gate-floor"></div>
-            <span class="gate-node one"></span><span class="gate-node two"></span>
-          </div>
-          <div class="stage-label label-top"><small>Host boundary</small><strong>ANYAPP / NATIVE</strong></div>
-          <div class="stage-label label-bottom"><small>Composition authority</small><strong>FSM_COS → RuntimeAssembly</strong></div>
-          <div class="stage-coordinate">FIG 01 · CONCEPTUAL HOST GATEWAY</div>
-        </div>
-      </section>
-
-      <section class="telemetry" aria-label="Build provenance">
-        <div class="telemetry-item"><span class="telemetry-label">Artifact identity</span><span class="telemetry-value" id="build-sha"><span class="dot"></span>Loading Pages build record…</span></div>
-        <div class="telemetry-item"><span class="telemetry-label">Source revision</span><span class="telemetry-value" id="build-ref">Development · provenance pending</span></div>
-        <div class="telemetry-item"><span class="telemetry-label">Evidence</span><span class="telemetry-value" id="build-run">Build record is authoritative for this page</span></div>
-      </section>
-
-      <section class="section" id="host">
-        <div class="section-inner">
-          <div class="section-head">
-            <div><div class="section-index">01 / What the host actually does</div><h2>A home that stays<br>when worlds change.</h2></div>
-            <p class="section-intro">An Experience should not own the only way out of itself. AnyApp keeps the desktop shell, navigation, startup policy, and presentation boundary under host control.</p>
-          </div>
-          <div class="capabilities">
-            <a class="capability" href="https://github.com/TrentBest/AnyApp/blob/development/docs/EXPERIENCE-NAVIGATION.md"><span class="capability-number">01 — NAVIGATION</span><h3>Move between Experiences</h3><p>The persistent host strip exposes Experiences, Resume, and Workshop Home while an Experience is active.</p><span class="arrow">Inspect navigation contract ↗</span></a>
-            <a class="capability" href="https://github.com/TrentBest/AnyApp/blob/development/docs/EXPERIENCE-STARTUP-AND-OFFLINE-RECOVERY.md"><span class="capability-number">02 — CONTINUITY</span><h3>Resume with care</h3><p>A crash-safe local cache preserves the last successful non-Forge Experience and reconciles it with publication state.</p><span class="arrow">Inspect recovery model ↗</span></a>
-            <a class="capability" href="https://github.com/TrentBest/AnyApp/blob/development/docs/PORTABLE-MICROBUNDLE-COMPOSITION.md"><span class="capability-number">03 — COMPOSITION</span><h3>Compose, don't duplicate</h3><p>AnyApp adapts verified MicroBundle artifacts into FSM_COS composition; it does not implement a competing scheduler.</p><span class="arrow">Inspect portable composition ↗</span></a>
-            <a class="capability" href="https://github.com/TrentBest/AnyApp/blob/development/docs/EXPERIENCE_HOST_ADAPTER_CONTRACT.md"><span class="capability-number">04 — PRESENTATION</span><h3>Give the host its lane</h3><p>WPF presents semantic GUI surfaces while Experience rules and runtime composition remain with their owning systems.</p><span class="arrow">Inspect host adapter ↗</span></a>
-            <a class="capability" href="https://github.com/TrentBest/AnyApp/issues/32"><span class="capability-number">05 — STORYBUILDER</span><h3>Host authored worlds</h3><p>The native authoring surface exists; validated composition-package dispatch through the ordinary host path remains an explicit integration gate.</p><span class="arrow">Track package integration ↗</span></a>
-            <a class="capability" href="https://github.com/TrentBest/AnyApp/actions/workflows/dotnet.yml"><span class="capability-number">06 — PROOF</span><h3>Show the evidence</h3><p>Follow exact-revision Windows build and test runs. A green build is not a claim of deployment, GPU production, or package release.</p><span class="arrow">Open CI evidence ↗</span></a>
-          </div>
-        </div>
-      </section>
-
-      <section class="section" id="journey">
-        <div class="section-inner journey">
-          <div class="journey-copy">
-            <div class="section-index">02 / The journey</div>
-            <h2>From selection<br>to a living runtime.</h2>
-            <p>AnyApp is the stable doorway. The Experience supplies the activity; FSM_COS owns composition; the host turns the resulting semantic surface into a native desktop experience.</p>
-            <a class="action secondary" href="https://github.com/TrentBest/AnyApp/blob/development/docs/EXPERIENCE_HOST_ADAPTER_CONTRACT.md">Read the host contract ↗</a>
-          </div>
-          <div class="steps">
-            <article class="step"><span class="step-no">01</span><div><h3>Discover</h3><p>Resolve an Experience from the published catalogue or an explicit local/launch request.</p></div></article>
-            <article class="step"><span class="step-no">02</span><div><h3>Verify</h3><p>Validate identity, manifest, immutable artifact references, and the required dependency closure.</p></div></article>
-            <article class="step"><span class="step-no">03</span><div><h3>Compose</h3><p>Pass the composition request to FSM_COS and consume its typed RuntimeAssembly.</p></div></article>
-            <article class="step"><span class="step-no">04</span><div><h3>Present</h3><p>Adapt the composed semantic surface to the native host without taking ownership of Experience rules.</p></div></article>
-            <article class="step"><span class="step-no">05</span><div><h3>Return / Resume</h3><p>Keep host navigation available, return to Workshop Home, or resume the last successful destination.</p></div></article>
-          </div>
-        </div>
-      </section>
-
-      <section class="section">
-        <div class="section-inner story-bridge">
-          <div>
-            <div class="section-index">03 / Narrative coordination</div>
-            <h2>Every room belongs<br>to one Workshop.</h2>
-            <p>StoryBuilder is the Workshop's narrative coordinator: it connects places, institutions, stories, and journeys. AnyApp remains the native host that can present authored Experiences. The bridge is deliberate, not a claim that StoryBuilder packages already launch through the ordinary AnyApp composition path.</p>
-          </div>
-          <a class="action primary" href="https://trentbest.github.io/StoryBuilder/">Enter StoryBuilder ↗</a>
-        </div>
-      </section>
-
-      <section class="section">
-        <div class="section-inner">
-          <div class="section-head"><div><div class="section-index">04 / Engineering truth</div><h2>Ambition, with<br>receipts.</h2></div><p class="section-intro">The showcase distinguishes current implementation from integration work still underway. No concept art, mock card, or Pages animation is presented as a running native capability.</p></div>
-          <div class="truth">
-            <div class="truth-card"><strong>Implemented in the native host</strong><p>Persistent navigation, catalogue entry, Resume, Workshop Home, manifest composition paths, and crash-safe last-manifest storage.</p></div>
-            <div class="truth-card"><strong>Integration in progress</strong><p>StoryBuilder composition-package dispatch through the ordinary AnyApp composition path, including host-level acceptance tests.</p></div>
-            <div class="truth-card"><strong>Not claimed by this Pages site</strong><p>Browser-hosted FSM_COS, a live web Experience catalogue, GPU production rendering, or a published Windows download.</p></div>
-          </div>
-        </div>
-      </section>
-
-      <footer class="footer">
-        <span>ANYAPP · THE SINGULARITY WORKSHOP · A NATIVE HOST, NOT A SECOND ENGINE</span>
-        <div class="footer-links"><a href="https://github.com/TrentBest/AnyApp">Source</a><a href="https://github.com/TrentBest/AnyApp/issues">Development</a><a href="https://github.com/TrentBest/AnyApp/actions">Evidence</a><a href="https://github.com/TrentBest/StoryBuilder">StoryBuilder</a></div>
-      </footer>
-    </main>
-  </div>
-  <script>
-    (async () => {
-      const sha = document.getElementById("build-sha");
-      const ref = document.getElementById("build-ref");
-      const run = document.getElementById("build-run");
-      try {
-        const response = await fetch("./build.json", { cache: "no-store" });
-        if (!response.ok) throw new Error("Build record unavailable");
-        const record = await response.json();
-        if (record.schema !== "anyapp.pages-build.v1" || !/^[0-9a-f]{40}$/i.test(record.sourceSha || "") || !record.runUrl) throw new Error("Build record invalid");
-        sha.innerHTML = '<span class="dot"></span><a href="https://github.com/TrentBest/AnyApp/commit/' + record.sourceSha + '">' + record.sourceSha.slice(0, 12) + '</a>';
-        ref.textContent = record.sourceRef || "Source ref not recorded";
-        run.innerHTML = '<a href="' + record.runUrl + '">Build run #' + record.runId + ' ↗</a>';
-      } catch {
-        sha.textContent = "No verified build record";
-        ref.textContent = "Source identity unavailable";
-        run.textContent = "Build provenance not available";
-      }
-    })();
-  </script>
+<div class="app">
+<header class="topbar">
+<a class="brand" href="https://github.com/TrentBest/AnyApp" aria-label="AnyApp source"><span class="mark" aria-hidden="true">✳</span><span><strong>AnyApp / Host Deck</strong><small>THE SINGULARITY WORKSHOP</small></span></a>
+<div class="top-status"><span><i class="signal"></i>Native host</span><span>Windows · .NET 10</span></div>
+</header>
+<div class="workspace">
+<aside class="rail" aria-label="Host deck navigation">
+<div class="rail-label">Navigation</div>
+<nav class="nav" role="tablist" aria-label="AnyApp sections">
+<button type="button" role="tab" id="tab-gateway" aria-controls="panel-gateway" aria-selected="true" data-panel="gateway"><span class="num">00</span><span class="label">Gateway</span></button>
+<button type="button" role="tab" id="tab-host" aria-controls="panel-host" aria-selected="false" data-panel="host"><span class="num">01</span><span class="label">The host</span></button>
+<button type="button" role="tab" id="tab-journey" aria-controls="panel-journey" aria-selected="false" data-panel="journey"><span class="num">02</span><span class="label">Journey</span></button>
+<button type="button" role="tab" id="tab-story" aria-controls="panel-story" aria-selected="false" data-panel="story"><span class="num">03</span><span class="label">StoryBuilder</span></button>
+<button type="button" role="tab" id="tab-evidence" aria-controls="panel-evidence" aria-selected="false" data-panel="evidence"><span class="num">04</span><span class="label">Evidence</span></button>
+</nav>
+<div class="rail-bottom">HOST POLICY / ACTIVE<br><a href="https://github.com/TrentBest/AnyApp/issues/32">STORYBUILDER BRIDGE ↗</a></div>
+</aside>
+<main class="deck">
+<div class="ambient" aria-hidden="true"></div>
+<section class="panel active" id="panel-gateway" role="tabpanel" aria-labelledby="tab-gateway">
+<div class="panel-inner">
+<div class="gateway">
+<div class="gateway-copy">
+<div class="eyebrow">The native gateway to the Workshop</div>
+<h1>One host.<span>Many worlds.</span></h1>
+<p class="lede">AnyApp is the persistent native desktop host for The Singularity Workshop. It discovers Experiences, composes them through FSM_COS, and presents them inside one host that stays yours as you move from one world of work or play to another.</p>
+<div class="actions"><button class="action primary" type="button" data-go="host">Explore the host <span aria-hidden="true">→</span></button><a class="action" href="https://github.com/TrentBest/AnyApp/tree/development/docs">Architecture files ↗</a></div>
+<div class="micro">Windows desktop · .NET 10 · host-owned navigation · source-backed</div>
+</div>
+<div class="portal" role="img" aria-label="Conceptual gateway representing a persistent native host connecting independently composed Experiences"><div class="portal-glow"></div><div class="portal-floor"></div><div class="portal-ring"><div class="portal-core"></div></div><span class="portal-beacon"></span><div class="portal-tag">ANYAPP / NATIVE HOST</div><div class="portal-caption">FIG 01 · CONCEPTUAL HOST GATEWAY</div></div>
+</div>
+<div class="readout"><div><small>Composition authority</small><strong>FSM_COS → RuntimeAssembly</strong></div><div><small>Host continuity</small><strong>Persistent navigation</strong></div><div><small>Current surface</small><strong>Native Windows</strong></div></div>
+<div class="buildline"><span>BUILD ID <a id="build-sha" href="https://github.com/TrentBest/AnyApp">Awaiting verified record</a></span><span id="build-ref">SOURCE REF / pending</span><span id="build-run">PROVENANCE / pending</span></div>
+</div>
+</section>
+<section class="panel" id="panel-host" role="tabpanel" aria-labelledby="tab-host" hidden>
+<div class="panel-inner"><div class="eyebrow">01 / Host responsibilities</div><h2>A home that stays<br>when worlds change.</h2><p class="lede">An Experience should not own the only way out of itself. AnyApp keeps desktop lifecycle, host navigation, startup policy, and presentation under host control.</p>
+<div class="grid3">
+<article class="tile"><span class="index">01 / NAVIGATION</span><h3>Move between Experiences</h3><p>Experiences, Resume, and Workshop Home remain in the host shell while a destination is active.</p><a href="https://github.com/TrentBest/AnyApp/blob/development/docs/EXPERIENCE-NAVIGATION.md">Navigation contract ↗</a></article>
+<article class="tile"><span class="index">02 / CONTINUITY</span><h3>Resume with care</h3><p>Crash-safe local generations preserve the last successful non-Forge destination and reconcile publication identity.</p><a href="https://github.com/TrentBest/AnyApp/blob/development/docs/EXPERIENCE-STARTUP-AND-OFFLINE-RECOVERY.md">Recovery model ↗</a></article>
+<article class="tile"><span class="index">03 / COMPOSITION</span><h3>Compose, don't duplicate</h3><p>AnyApp adapts verified MicroBundle artifacts into FSM_COS composition; it does not implement a competing scheduler.</p><a href="https://github.com/TrentBest/AnyApp/blob/development/docs/PORTABLE-MICROBUNDLE-COMPOSITION.md">Portable composition ↗</a></article>
+<article class="tile"><span class="index">04 / PRESENTATION</span><h3>Give the host its lane</h3><p>WPF presents semantic GUI surfaces while Experience rules and composition remain with their owners.</p><a href="https://github.com/TrentBest/AnyApp/blob/development/docs/EXPERIENCE_HOST_ADAPTER_CONTRACT.md">Host adapter ↗</a></article>
+<article class="tile"><span class="index">05 / STORYBUILDER</span><h3>Host authored worlds</h3><p>The native authoring surface exists; ordinary composition-package launch remains an explicit integration gate.</p><a href="https://github.com/TrentBest/AnyApp/issues/32">Package integration #32 ↗</a></article>
+<article class="tile"><span class="index">06 / PROOF</span><h3>Show the evidence</h3><p>Follow exact-revision Windows builds and tests. A green build is not a release or a GPU-production claim.</p><a href="https://github.com/TrentBest/AnyApp/actions/workflows/dotnet.yml">Windows CI ↗</a></article>
+</div></div>
+</section>
+<section class="panel" id="panel-journey" role="tabpanel" aria-labelledby="tab-journey" hidden>
+<div class="panel-inner"><div class="eyebrow">02 / The native Experience journey</div><h2>Discover. Verify.<br>Compose. Enter.</h2><p class="lede">AnyApp is the stable doorway. The Experience supplies the activity; FSM_COS owns composition; the host turns the resulting semantic surface into a native desktop experience.</p>
+<div class="flow">
+<div class="flow-item"><span class="n">01</span><div><h3>Discover</h3><p>Resolve an Experience from the published catalogue or an explicit local/launch request.</p></div></div>
+<div class="flow-item"><span class="n">02</span><div><h3>Verify</h3><p>Validate identity, manifest, immutable artifact references, and the required dependency closure.</p></div></div>
+<div class="flow-item"><span class="n">03</span><div><h3>Compose</h3><p>Pass the composition request to FSM_COS and consume its typed RuntimeAssembly.</p></div></div>
+<div class="flow-item"><span class="n">04</span><div><h3>Present</h3><p>Adapt the composed semantic surface to the native host without taking ownership of Experience rules.</p></div></div>
+<div class="flow-item"><span class="n">05</span><div><h3>Return / Resume</h3><p>Keep host navigation available, return to Workshop Home, or resume the last successful destination.</p></div></div>
+</div><div class="actions"><a class="action" href="https://github.com/TrentBest/AnyApp/blob/development/docs/EXPERIENCE_HOST_ADAPTER_CONTRACT.md">Read the host contract ↗</a><a class="action" href="https://github.com/TrentBest/AnyApp/blob/development/docs/EXPERIENCE-NAVIGATION.md">Read navigation ↗</a></div></div>
+</section>
+<section class="panel" id="panel-story" role="tabpanel" aria-labelledby="tab-story" hidden>
+<div class="panel-inner"><div class="storybox"><div class="eyebrow">03 / Narrative coordination</div><h2>Every room belongs<br>to one Workshop.</h2><p>StoryBuilder is the Workshop's narrative coordinator: it connects places, institutions, stories, and journeys. AnyApp remains the native host that can present authored Experiences. Crossing into StoryBuilder should feel like entering the Workshop's archive and story studio—not leaving the universe for another unrelated website.</p><p>The native StoryBuilder authoring surface and local workspace persistence are implemented. Validated composition-package dispatch through the ordinary AnyApp/FSM_COS Experience path remains in progress and is tracked separately. We keep that distinction visible rather than claiming an integration that has not passed its host-level acceptance tests.</p><a class="action primary" href="https://trentbest.github.io/StoryBuilder/">Enter StoryBuilder ↗</a><a class="action" href="https://github.com/TrentBest/StoryBuilder/issues/17">Shared Pages narrative ↗</a><a class="action" href="https://github.com/TrentBest/AnyApp/issues/32">AnyApp host integration #32 ↗</a></div></div>
+</section>
+<section class="panel" id="panel-evidence" role="tabpanel" aria-labelledby="tab-evidence" hidden>
+<div class="panel-inner"><div class="eyebrow">04 / Engineering truth</div><h2>Ambition, with<br>receipts.</h2><p class="lede">This deck distinguishes implemented native-host behavior from integration work still underway. The portal illustration is conceptual—not a renderer capture, GPU output, or runtime screenshot.</p>
+<div class="evidence-grid">
+<article class="evidence"><strong>Implemented in the native host</strong><p>Persistent navigation, catalogue entry, Resume, Workshop Home, manifest composition paths, and crash-safe last-manifest storage.</p><a href="https://github.com/TrentBest/AnyApp/tree/development">Inspect source ↗</a></article>
+<article class="evidence"><strong>Integration in progress</strong><p>StoryBuilder composition-package dispatch through the ordinary Experience composition path, including Windows host-level acceptance tests.</p><a href="https://github.com/TrentBest/AnyApp/issues/32">Track #32 ↗</a></article>
+<article class="evidence"><strong>Not claimed by this Pages site</strong><p>Browser-hosted FSM_COS, a live browser Experience catalogue, production GPU rendering, or a published Windows executable.</p><a href="https://github.com/TrentBest/AnyApp/blob/development/docs/PAGES-PLAYGROUND.md">Pages scope ↗</a></article>
+<article class="evidence"><strong>Build and policy evidence</strong><p>Current exact-revision Pages build provenance appears in the gateway readout. CI runs validate source; publication remains a separate authorized action.</p><a href="https://github.com/TrentBest/AnyApp/actions">All workflows ↗</a></article>
+</div></div>
+</section>
+</main>
+</div>
+<footer class="bottom"><span>ANYAPP · THE SINGULARITY WORKSHOP · NATIVE HOST</span><span><a href="https://github.com/TrentBest/AnyApp">SOURCE</a> · <a href="https://github.com/TrentBest/StoryBuilder">STORYBUILDER</a></span></footer>
+</div>
+<script>
+(() => {
+ const tabs=[...document.querySelectorAll('[role="tab"][data-panel]')];
+ const panels=[...document.querySelectorAll('[role="tabpanel"]')];
+ function activate(name,focus=false){
+  for(const tab of tabs){const active=tab.dataset.panel===name;tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;if(active&&focus)tab.focus();}
+  for(const panel of panels){const active=panel.id==='panel-'+name;panel.hidden=!active;panel.classList.toggle('active',active);}
+  if(history.replaceState)history.replaceState(null,'','#'+name);
+ }
+ for(const tab of tabs){tab.addEventListener('click',()=>activate(tab.dataset.panel));tab.addEventListener('keydown',e=>{const i=tabs.indexOf(tab);let next=null;if(e.key==='ArrowDown'||e.key==='ArrowRight')next=(i+1)%tabs.length;if(e.key==='ArrowUp'||e.key==='ArrowLeft')next=(i+tabs.length-1)%tabs.length;if(e.key==='Home')next=0;if(e.key==='End')next=tabs.length-1;if(next!==null){e.preventDefault();activate(tabs[next].dataset.panel,true);}});}
+ document.querySelectorAll('[data-go]').forEach(button=>button.addEventListener('click',()=>activate(button.dataset.go)));
+ const initial=location.hash.slice(1);if(tabs.some(t=>t.dataset.panel===initial))activate(initial);
+})();
+(async()=>{
+ const sha=document.getElementById('build-sha'),ref=document.getElementById('build-ref'),run=document.getElementById('build-run');
+ try{
+  const response=await fetch('./build.json',{cache:'no-store'});if(!response.ok)throw new Error('missing');
+  const record=await response.json();if(record.schema!=='anyapp.pages-build.v1'||!/^[0-9a-f]{40}$/i.test(record.sourceSha||'')||!record.runUrl)throw new Error('invalid');
+  sha.href='https://github.com/TrentBest/AnyApp/commit/'+record.sourceSha;sha.textContent=record.sourceSha.slice(0,12);
+  ref.textContent=(record.sourceRef||'ref unavailable').replace('refs/heads/','');
+  run.textContent='RUN #'+record.runId;run.href=record.runUrl;run.target='_blank';run.rel='noopener noreferrer';
+ }catch{sha.textContent='NO VERIFIED BUILD';ref.textContent='SOURCE / unavailable';run.textContent='PROVENANCE / unavailable';}
+})();
+</script>
 </body>
 </html>
