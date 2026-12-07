@@ -123,7 +123,7 @@ h2{margin:.65rem 0 0;font-size:clamp(2.1rem,4.8vw,4.8rem);line-height:.95;letter
  }
  for(const tab of tabs){tab.addEventListener('click',()=>activate(tab.dataset.panel));tab.addEventListener('keydown',e=>{const i=tabs.indexOf(tab);let next=null;if(e.key==='ArrowDown'||e.key==='ArrowRight')next=(i+1)%tabs.length;if(e.key==='ArrowUp'||e.key==='ArrowLeft')next=(i+tabs.length-1)%tabs.length;if(e.key==='Home')next=0;if(e.key==='End')next=tabs.length-1;if(next!==null){e.preventDefault();activate(tabs[next].dataset.panel,true);}});}
  document.querySelectorAll('[data-go]').forEach(button=>button.addEventListener('click',()=>activate(button.dataset.go)));
- const initial=location.hash.slice(1);if(tabs.some(t=>t.dataset.panel===initial))activate(initial);
+ const initial=location.hash.slice(1);activate(tabs.some(t=>t.dataset.panel===initial)?initial:'gateway');
 })();
 (async()=>{
  const sha=document.getElementById('build-sha'),ref=document.getElementById('build-ref'),run=document.getElementById('build-run');
