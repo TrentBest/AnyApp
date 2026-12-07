@@ -7,10 +7,12 @@ The root `index.html` is now the **AnyApp Host Deck**: a single-viewport, tab-dr
 The current static artifact provides:
 
 - a distinctive native-host identity and conceptual gateway illustration (explicitly conceptual, not a live renderer capture);
-- a responsive, reduced-motion-aware opening composition;
+- a 20-second, five-beat arrival cinematic: Threshold → Reveal → Demonstration → Identity → Invitation, with visible Skip and Replay controls; reduced-motion visitors advance manually rather than being forced through timed movement;
 - a persistent information hierarchy for host capabilities, the native Experience journey, StoryBuilder coordination, and engineering truth;
 - source-linked explanations for navigation, startup recovery, composition, host presentation, StoryBuilder package integration, and exact CI evidence;
 - a build-provenance strip that reads the workflow-generated `build.json` and links the displayed source SHA and run. If the record is absent or invalid, the page reports that honestly.
+
+The arrival sequence is text-captioned and intentionally silent: it does not autoplay audio. Its gateway/orbit visual is conceptual, while the Demonstration beat explains the real Discover → Verify → Compose → Present boundary without pretending to run FSM_COS in the browser. Visitors can skip immediately, progress manually, or replay the sequence from the Gateway panel.
 
 The page deliberately has **no Windows download CTA**: the latest-release endpoint currently returns 404, so advertising a download would be misleading. The page links to source and documentation instead.
 
@@ -29,7 +31,7 @@ Implementation references:
 - [StoryBuilder coordination issue #17](https://github.com/TrentBest/StoryBuilder/issues/17)
 - [Shared Workshop narrative coordination #21](https://github.com/TrentBest/StoryBuilder/issues/21)
 
-**Status:** design direction; not an implementation claim.  
+**Status:** the five-beat arrival and tabbed Host Deck are implemented in the static Pages source; browser-hosted composition/playground capabilities remain design direction, not implementation claims.  
 **Target:** the AnyApp GitHub Pages experience, developed alongside the native AnyApp host.  
 **Primary objective:** teach the Workshop ecosystem by letting visitors observe, change, and experiment with real Experiences.
 
