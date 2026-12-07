@@ -1,6 +1,6 @@
 # StoryBuilder composition package host adapter
 
-**Status:** implemented and CI-validated source-mode adapter; not yet wired into the ordinary Experience launch path  
+**Status:** source-mode validation adapter implemented; latest exact-head validation pending; not wired into the ordinary Experience launch path  
 **Owner:** AnyApp host boundary; StoryBuilder remains authoritative for package format and restoration
 
 ## Contract
@@ -40,5 +40,17 @@ This adapter is a validated host-side package boundary, not yet an ordinary Expe
 - consume the captured arbitration result as a real launch request through FSM_COS;
 - render a deterministic book artifact through a consuming Experience;
 - prove a complete Windows interactive launch from a package handoff.
+
+## Integration gates before a real launch path
+
+The remaining gap is contractual, not merely a missing button or URI parser:
+
+1. **Captured execution plan:** `CompositionPackageManifest` preserves `ArbitrationRecordId`, but does not carry FSM_COS's complete resolved execution plan (including load plan, schedule, and published arbitration-round metadata). AnyApp must not synthesize those values or rerun arbitration while claiming to consume the captured decision.
+2. **Configuration translation:** StoryBuilder's `MicroBundleRuntimeConfiguration` contains provider-defined typed settings, while FSM_COS consumes `IMicroBundleConfigurationSource` configuration bytes. There is no shared deterministic codec/provider translation contract yet.
+3. **Supported bundle closure:** the current `StoryBuilderExperienceHost` composes a fixed authoring + StoryBuilder Experience pair. The package can declare other bundle requirements, so AnyApp must validate the exact supported closure and versions before asking FSM_COS to compose it; it cannot treat a generic valid package as a valid host launch.
+4. **One FSM_COS assembly identity:** AnyApp's repository-source build references FSM_COS from the shared source checkout. StoryBuilder.FSM_COS currently references the published FSM_COS package. Adding that project directly without reconciling its dependency mode risks loading competing FSM_COS assembly identities.
+5. **Three-payload transport:** StoryBuilder emits separate manifest, configuration, and content byte arrays. A launch request needs a deterministic, integrity-preserving artifact-set contract; a package file/archive format must not be invented inside AnyApp.
+
+The next cross-repository change should establish these StoryBuilder-owned package/host contracts first. Only then should AnyApp add an explicit package launch request and a Windows integration test that exercises the resulting FSM_COS `RuntimeAssembly` path. Until then, the existing `--storybuilder` local-workspace authoring path remains distinct and unchanged.
 
 Those steps remain tracked by [AnyApp #32](https://github.com/TrentBest/AnyApp/issues/32). StoryBuilder owns story/package semantics; AnyApp owns host availability and presentation; FSM_COS owns composition.
