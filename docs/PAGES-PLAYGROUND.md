@@ -16,7 +16,7 @@ The arrival sequence is text-captioned and intentionally silent: it does not aut
 
 The page deliberately has **no Windows download CTA**: the latest-release endpoint currently returns 404, so advertising a download would be misleading. The page links to source and documentation instead.
 
-The Pages workflow assembles the static entry point, validates required product/architecture claims, and emits `build.json` with source SHA, ref, workflow, and run identity. Publication remains a separate, owner-authorized workflow-dispatch action; ordinary pushes and pull requests build and validate but do not deploy.
+The Pages workflow assembles the static entry point, validates required product/architecture claims and cinematic controls, extracts each inline interaction script for a Node syntax check, and emits `build.json` with source SHA, ref, workflow, and run identity. Publication remains a separate, owner-authorized workflow-dispatch action; ordinary pushes and pull requests build and validate but do not deploy.
 
 **Not implemented by this Pages artifact:** browser-hosted FSM_COS composition, live browser Experience-catalog retrieval, a runnable web playground, synchronized Renderer/Visualize frame inspection, or native WPF/GPU execution in the browser. The conceptual gateway artwork is not a renderer screenshot. The native AnyApp catalogue/navigation and the browser showcase are separate capabilities.
 
