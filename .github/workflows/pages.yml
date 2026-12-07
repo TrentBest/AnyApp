@@ -53,8 +53,8 @@ jobs:
 
           page = Path("_site/index.html").read_text(encoding="utf-8")
           required = {
-              "document title": "<title>AnyApp — The Workshop, hosted</title>",
-              "host experience identity": "ONE HOST · MANY EXPERIENCES",
+              "document title": "<title>AnyApp — Workshop Host Deck</title>",
+              "host experience identity": "AnyApp / Host Deck",
               "host capability section": "A home that stays",
               "build provenance": "build.json",
               "StoryBuilder Pages handoff": "https://trentbest.github.io/StoryBuilder/",
