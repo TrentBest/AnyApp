@@ -69,12 +69,12 @@
       "capability": "runtime composition contract"
     },
     {
-      "repository": "TrentBest/TheSingularityWorkshop.GrammarAi",
-      "capability": "host semantic-intent grammar validation"
-    },
-    {
       "repository": "TrentBest/TheSingularityWorkshop.GUI",
       "capability": "semantic GUI and WPF presentation adapter"
+    },
+    {
+      "repository": "TrentBest/TheSingularityWorkshop.GrammarAi",
+      "capability": "host semantic-intent grammar validation"
     },
     {
       "repository": "TrentBest/TheSingularityWorkshop.MicroBundleRepository",
