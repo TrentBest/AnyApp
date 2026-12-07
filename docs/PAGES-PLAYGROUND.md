@@ -2,7 +2,7 @@
 
 ## 0. Current Pages implementation — verified scope
 
-The root `index.html` is now the **AnyApp Host Experience**: a dark, spatially layered command-deck presentation of AnyApp's actual native-host responsibilities. It is designed as the Workshop gateway, not a generic product landing template.
+The root `index.html` is now the **AnyApp Host Deck**: a single-viewport, tab-driven, dark spatial command environment for exploring AnyApp's actual native-host responsibilities. Its Gateway, The host, Journey, StoryBuilder, and Evidence panels switch in place rather than presenting a conventional long landing-page scroll. The design makes the Workshop gateway feel like a host console, not a generic product template.
 
 The current static artifact provides:
 
