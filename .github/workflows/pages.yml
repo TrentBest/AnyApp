@@ -60,6 +60,10 @@ jobs:
               "StoryBuilder Pages handoff": "https://trentbest.github.io/StoryBuilder/",
               "StoryBuilder handoff": 'href="https://trentbest.github.io/StoryBuilder/"',
               "reduced-motion support": "prefers-reduced-motion",
+              "arrival cinematic": "FIVE BEATS",
+              "arrival skip control": "SKIP INTRO",
+              "arrival replay control": "Replay arrival",
+              "silent captioned introduction": "NO AUDIO",
               "composition explanation": "composes them through FSM_COS",
           }
           missing = [name for name, marker in required.items() if marker not in page]
