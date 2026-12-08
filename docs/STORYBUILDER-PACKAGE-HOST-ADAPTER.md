@@ -1,6 +1,6 @@
 # StoryBuilder composition package host adapter
 
-**Status:** source-mode validation adapter implemented; latest exact-head validation pending; not wired into the ordinary Experience launch path  
+**Status:** source-mode validation adapter implemented and exact-head CI verified; not wired into the ordinary Experience launch path  
 **Owner:** AnyApp host boundary; StoryBuilder remains authoritative for package format and restoration
 
 ## Contract
@@ -19,7 +19,7 @@ On success, the adapter exposes the restored StoryBuilder session through `Story
 
 ## Evidence
 
-The exact-head .NET workflow [47474828899](https://github.com/TrentBest/AnyApp/actions/runs/47474828899) passed 112/112 tests and completed the Windows x64 self-contained publish. The adapter tests cover:
+The exact-head [.NET workflow 47937606739](https://github.com/TrentBest/AnyApp/actions/runs/47937606739) for source commit [`9bc244c43507df27b8aa71196110dd57e6531442`](https://github.com/TrentBest/AnyApp/commit/9bc244c43507df27b8aa71196110dd57e6531442) passed **115/115 tests** and completed the Windows x64 self-contained publish. The adapter tests cover:
 - a valid package restores the workspace and exposes its native semantic surface;
 - repeated consumption of the same captured package preserves its arbitration record identity and produces byte-identical Markdown through StoryBuilder's `BookProductRenderer`;
 - an unregistered required bundle is rejected;
@@ -29,7 +29,7 @@ The exact-head .NET workflow [47474828899](https://github.com/TrentBest/AnyApp/a
 - tampered configuration bytes are rejected;
 - malformed manifest bytes are rejected.
 
-The first five adapter tests were validated by run 47474828899. The later malformed/configuration tests and deterministic-consumption test are committed afterward and require their own exact-head CI run before being called validated.
+All listed adapter tests, including malformed manifest, tampered configuration/content, and deterministic repeated consumption, were present in and passed by the exact-head run 47937606739. The optional private Workshop 2111 source checkout was skipped because its credential was not configured; this does not affect the reported AnyApp test count but leaves that separate integration proof unavailable.
 
 ## Explicitly not claimed
 
@@ -38,7 +38,7 @@ This adapter is a validated host-side package boundary, not yet an ordinary Expe
 - create a second Experience runtime or duplicate FSM_COS orchestration;
 - dispatch a package into the normal `AnyAppRuntime.Compose/ComposeAsync` path;
 - consume the captured arbitration result as a real launch request through FSM_COS;
-- render a deterministic book artifact through a consuming Experience;
+- route the deterministic book artifact through a consuming Experience's ordinary launch path;
 - prove a complete Windows interactive launch from a package handoff.
 
 ## Integration gates before a real launch path
@@ -53,4 +53,4 @@ The remaining gap is contractual, not merely a missing button or URI parser:
 
 The next cross-repository change should establish these StoryBuilder-owned package/host contracts first. Only then should AnyApp add an explicit package launch request and a Windows integration test that exercises the resulting FSM_COS `RuntimeAssembly` path. Until then, the existing `--storybuilder` local-workspace authoring path remains distinct and unchanged.
 
-Those steps remain tracked by [AnyApp #32](https://github.com/TrentBest/AnyApp/issues/32). StoryBuilder owns story/package semantics; AnyApp owns host availability and presentation; FSM_COS owns composition.
+Those steps remain tracked by [AnyApp #32](https://github.com/TrentBest/AnyApp/issues/32) and the bounded adapter milestone by [AnyApp #57](https://github.com/TrentBest/AnyApp/issues/57). StoryBuilder owns story/package semantics; AnyApp owns host availability and presentation; FSM_COS owns composition.
