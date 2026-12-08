@@ -41,17 +41,17 @@ The additive integration is tracked by [AnyApp #65](https://github.com/TrentBest
 
 ## Current evidence
 
-On 2026-12-05, the exact `development` head `b6544d04ac56657729c64b9c1eddc05d2604c4c4` passed [Windows .NET workflow #741](https://github.com/TrentBest/AnyApp/actions/runs/47492867269):
+On 2026-12-07, the exact source commit [`9bc244c43507df27b8aa71196110dd57e6531442`](https://github.com/TrentBest/AnyApp/commit/9bc244c43507df27b8aa71196110dd57e6531442) passed [Windows .NET workflow 47937606739](https://github.com/TrentBest/AnyApp/actions/runs/47937606739):
 
 - source dependency graph restored and built;
 - AnyApp built in repository-source mode;
 - **115/115 tests passed**;
 - Windows x64 self-contained single-file publish completed;
-- measured `AnyApp.exe`: **174,990,516 bytes (166.88 MiB)**; publish directory: **176,460,597 bytes (168.29 MiB)**.
+- measured `AnyApp.exe`: **175,060,673 bytes (166.95 MiB)**; publish directory: **176,587,343 bytes (168.41 MiB)**.
 
 The executable measurement is evidence, not a release-size acceptance decision. It is larger than the 134.70 MB measurement from the preceding documented run; investigate this delta under [AnyApp #42](https://github.com/TrentBest/AnyApp/issues/42).
 
-The new portable-composition tests currently prove that digestless roots and duplicate roots are rejected before repository access. The CI job did not check out the optional private `The` repository, so its separate 2111 integration test was skipped. This run is not yet a positive live-repository portable closure test.
+The portable-composition tests still prove only that digestless roots and duplicate roots are rejected before repository access; the 115/115 total includes the rest of the AnyApp suite and is not a positive portable-closure count. The CI job did not check out the optional private `The` repository, so its separate 2111 integration test was skipped. This run is not yet a positive live-repository portable closure test.
 
 ## Remaining acceptance work
 
