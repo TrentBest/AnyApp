@@ -81,4 +81,24 @@ public sealed class AnyAppWebBridgeTests
             null));
         Assert.False(AnyAppWebBridge.IsAllowedOrigin("http://localhost:5173", null));
     }
+
+    [Fact]
+    public async Task CommandBodyReaderAcceptsExactlyTheConfiguredLimit()
+    {
+        var bytes = new byte[AnyAppWebBridge.MaxCommandBodyBytes];
+
+        var result = await AnyAppWebBridge.ReadBoundedCommandBodyAsync(
+            new MemoryStream(bytes));
+
+        Assert.Equal(bytes, result);
+    }
+
+    [Fact]
+    public async Task CommandBodyReaderRejectsOversizedChunkedBodies()
+    {
+        var bytes = new byte[AnyAppWebBridge.MaxCommandBodyBytes + 1];
+
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            AnyAppWebBridge.ReadBoundedCommandBodyAsync(new MemoryStream(bytes)));
+    }
 }
