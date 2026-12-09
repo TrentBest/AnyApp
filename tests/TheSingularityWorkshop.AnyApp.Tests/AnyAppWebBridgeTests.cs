@@ -129,4 +129,27 @@ public sealed class AnyAppWebBridgeTests
         Assert.Equal("Content-Type", headers["Access-Control-Allow-Headers"]);
         Assert.DoesNotContain("*", headers["Access-Control-Allow-Origin"]);
     }
+
+    [Theory]
+    [InlineData("{")]
+    [InlineData("")]
+    [InlineData("null")]
+    [InlineData("{}")]
+    [InlineData("{\"command\":\"   \"}")]
+    public void CommandParserRejectsMalformedOrEmptyCommands(string json)
+    {
+        Assert.False(AnyAppWebBridge.TryParseCommand(
+            System.Text.Encoding.UTF8.GetBytes(json),
+            out var command));
+        Assert.Null(command);
+    }
+
+    [Fact]
+    public void CommandParserReturnsKnownCommandPayload()
+    {
+        Assert.True(AnyAppWebBridge.TryParseCommand(
+            System.Text.Encoding.UTF8.GetBytes("{\"command\":\"return-hub\"}"),
+            out var command));
+        Assert.Equal("return-hub", command);
+    }
 }
