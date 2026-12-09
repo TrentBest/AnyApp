@@ -16,7 +16,7 @@ A separate `fps.html` Native Host Bay is an opt-in first-person teaching experie
 
 The arrival sequence is text-captioned and intentionally silent: it does not autoplay audio. Its gateway/orbit visual is conceptual, while the Demonstration beat explains the real Discover → Verify → Compose → Present boundary without pretending to run FSM_COS in the browser. Visitors can skip immediately, progress manually, or replay the sequence from the Gateway panel.
 
-The page deliberately has **no Windows download CTA**: the latest-release endpoint currently returns 404, so advertising a download would be misleading. The page links to source and documentation instead.
+The Host Deck includes a **Download AnyApp** control that remains disabled unless the Pages artifact contains a successful Windows x64 build for the exact same source revision. The Pages workflow packages that build with a SHA-256 checksum and provenance record; it does not imply a signed installer or GitHub Release. This candidate download path is part of private staging and is not a public release.
 
 The Pages workflow assembles the static entry point, validates required product/architecture claims and cinematic controls, extracts each inline interaction script for a Node syntax check, and emits `build.json` with source SHA, ref, workflow, and run identity. Publication remains a separate, owner-authorized workflow-dispatch action; ordinary pushes and pull requests build and validate but do not deploy.
 
