@@ -6,7 +6,7 @@
 [![Sith Policy](assets/sith-policy.svg)](https://github.com/TrentBest/AnyApp/actions/workflows/sith-policy.yml)
 AnyApp is the desktop proof of the composition architecture.
 
-**[Enter the AnyApp Host Experience](https://trentbest.github.io/AnyApp/)** — the public-facing native-host showcase, with source-linked architecture and exact Pages build provenance. The site is a static showcase; it does not claim browser-hosted FSM_COS or a public Windows download.
+**[Enter the AnyApp Host Experience](https://trentbest.github.io/AnyApp/)** — the public-facing native-host showcase, with source-linked architecture and exact Pages build provenance. Its **Download AnyApp** control is enabled only when the published Pages artifact contains a successful Windows x64 build for that exact source revision; the ZIP includes a SHA-256 checksum and build provenance. The site does not claim browser-hosted FSM_COS.
 
 It is the Windows desktop counterpart to the browser-facing WebPage/WebForge host: the desktop of the Workshop, not another application-specific framework.
 

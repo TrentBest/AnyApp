@@ -14,6 +14,7 @@ on:
         type: boolean
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -25,6 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      actions: read
       contents: read
     steps:
       - name: Check out AnyApp source
@@ -100,6 +102,80 @@ jobs:
           touch _site/.nojekyll
           test -s _site/index.html
           test -s _site/build.json
+
+      - name: Resolve the successful Windows build for this exact revision
+        id: windows-build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DOWNLOAD_REQUIRED: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy == true }}
+        run: |
+          set -euo pipefail
+          runs="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${GITHUB_SHA}&per_page=100")"
+          run_id="$(jq -r --arg sha "${GITHUB_SHA}" '[.workflow_runs[] | select(.name == ".NET" and .head_sha == $sha and .status == "completed" and .conclusion == "success")] | sort_by(.run_number) | last | .id // empty' <<< "$runs")"
+          artifact_id=""
+          if [ -n "$run_id" ]; then
+            artifacts="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}/artifacts?per_page=100")"
+            artifact_id="$(jq -r --arg name "AnyApp-win-x64-${GITHUB_SHA}" '[.artifacts[] | select(.name == $name and .expired == false)] | sort_by(.created_at) | last | .id // empty' <<< "$artifacts")"
+          fi
+          if [ -z "$run_id" ] || [ -z "$artifact_id" ]; then
+            if [ "$DOWNLOAD_REQUIRED" = "true" ]; then
+              echo "::error::No successful Windows x64 build artifact exists for this exact source revision; refusing to publish a broken download button."
+              exit 1
+            fi
+            printf '%s\n' '{"schema":"anyapp.windows-download.v1","available":false}' > _site/download.json
+            echo "No exact-revision Windows artifact yet; the public download control will remain disabled."
+            exit 0
+          fi
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+          echo "artifact_id=$artifact_id" >> "$GITHUB_OUTPUT"
+          echo "Found exact-revision Windows artifact $artifact_id from run $run_id."
+
+      - name: Download the exact-revision Windows build artifact
+        if: steps.windows-build.outputs.artifact_id != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: AnyApp-win-x64-${{ github.sha }}
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ steps.windows-build.outputs.run_id }}
+          path: ${{ runner.temp }}/anyapp-windows-build
+
+      - name: Package the public Windows download with provenance and checksum
+        if: steps.windows-build.outputs.artifact_id != ''
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+          SOURCE_REF: ${{ github.ref }}
+          RUN_ID: ${{ steps.windows-build.outputs.run_id }}
+          SERVER_URL: ${{ github.server_url }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          exe="$(find "${RUNNER_TEMP}/anyapp-windows-build" -type f -name AnyApp.exe -print -quit)"
+          if [ -z "$exe" ] || [ ! -s "$exe" ]; then
+            echo "::error::The matching CI artifact did not contain a non-empty AnyApp.exe."
+            exit 1
+          fi
+          mkdir -p _site/downloads
+          cp "$exe" _site/downloads/AnyApp.exe
+          provenance="$(find "${RUNNER_TEMP}/anyapp-windows-build" -type f -name build-provenance.json -print -quit)"
+          if [ -n "$provenance" ]; then cp "$provenance" _site/downloads/build-provenance.json; fi
+          cat > _site/downloads/README.txt <<EOF
+          AnyApp for Windows x64
+          ======================
+          Self-contained single-file executable built from AnyApp source revision ${SOURCE_SHA}.
+          Build workflow: ${SERVER_URL}/${REPOSITORY}/actions/runs/${RUN_ID}
+          Runtime: win-x64
+          Configuration: Release
+          Deployment: self-contained single-file
+          Verify the executable with SHA256SUMS.txt before running it.
+          This development distribution is not code-signed. Windows may display a SmartScreen warning.
+          EOF
+          (cd _site/downloads && sha256sum AnyApp.exe > SHA256SUMS.txt && zip -9 -j AnyApp-win-x64.zip AnyApp.exe README.txt SHA256SUMS.txt)
+          bytes="$(stat -c '%s' _site/downloads/AnyApp-win-x64.zip)"
+          digest="$(sha256sum _site/downloads/AnyApp-win-x64.zip | cut -d ' ' -f 1)"
+          jq -n --arg sha "$SOURCE_SHA" --arg ref "$SOURCE_REF" --arg run "$RUN_ID" --arg url "${SERVER_URL}/${REPOSITORY}/actions/runs/${RUN_ID}" --arg file "downloads/AnyApp-win-x64.zip" --arg digest "$digest" --argjson bytes "$bytes" '{schema:"anyapp.windows-download.v1",available:true,sourceSha:$sha,sourceRef:$ref,runId:$run,runUrl:$url,file:$file,bytes:$bytes,sha256:$digest}' > _site/download.json
+          test -s _site/downloads/AnyApp-win-x64.zip
+          echo "Packaged exact-revision AnyApp Windows download ($bytes bytes, SHA-256 $digest)."
 
       - name: Upload the validated Pages artifact
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # pinned action commit

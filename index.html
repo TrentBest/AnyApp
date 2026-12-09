@@ -85,7 +85,7 @@ h2{margin:.65rem 0 0;font-size:clamp(2.1rem,4.8vw,4.8rem);line-height:.95;letter
 <div class="eyebrow">The native gateway to the Workshop</div>
 <h1>One host.<span>Many worlds.</span></h1>
 <p class="lede">AnyApp is the persistent native desktop host for The Singularity Workshop. It discovers Experiences, composes them through FSM_COS, and presents them inside one host that stays yours as you move from one world of work or play to another.</p>
-<div class="actions"><button class="action primary" type="button" data-go="host">Explore the host <span aria-hidden="true">→</span></button><button class="action replay" type="button" id="replay-intro">Replay arrival ↻</button><a class="action" href="https://github.com/TrentBest/AnyApp/tree/development/docs">Architecture files ↗</a></div>
+<div class="actions"><a class="action primary" id="download-anyapp" href="#" aria-disabled="true" tabindex="-1">Download AnyApp <span aria-hidden="true">↓</span></a><button class="action" type="button" data-go="host">Explore the host <span aria-hidden="true">→</span></button><button class="action replay" type="button" id="replay-intro">Replay arrival ↻</button><a class="action" href="https://github.com/TrentBest/AnyApp/tree/development/docs">Architecture files ↗</a></div><p class="micro" id="download-status" role="status" aria-live="polite">Windows x64 download is being verified against a successful build.</p>
 <div class="micro">Windows desktop · .NET 10 · host-owned navigation · source-backed</div>
 </div>
 <div class="portal" role="img" aria-label="Conceptual gateway representing a persistent native host connecting independently composed Experiences"><div class="portal-glow"></div><div class="portal-floor"></div><div class="portal-ring"><div class="portal-core"></div></div><span class="portal-beacon"></span><div class="portal-tag">ANYAPP / NATIVE HOST</div><div class="portal-caption">FIG 01 · CONCEPTUAL HOST GATEWAY</div></div>
@@ -160,6 +160,20 @@ h2{margin:.65rem 0 0;font-size:clamp(2.1rem,4.8vw,4.8rem);line-height:.95;letter
  document.getElementById('arrival-skip').addEventListener('click',closeArrival);document.getElementById('arrival-enter').addEventListener('click',closeArrival);arrivalNext.addEventListener('click',nextBeat);document.getElementById('replay-intro').addEventListener('click',()=>startArrival(tabs.find(tab=>tab.getAttribute('aria-selected')==='true')?.dataset.panel||'gateway'));
  arrival.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();closeArrival();}});
  startArrival(initialPanel);
+})();
+(async()=>{
+ const button=document.getElementById('download-anyapp'),status=document.getElementById('download-status');
+ try{
+  const [response,buildResponse]=await Promise.all([fetch('./download.json',{cache:'no-store'}),fetch('./build.json',{cache:'no-store'})]);
+  if(!response.ok||!buildResponse.ok)throw new Error('download metadata unavailable');
+  const record=await response.json(),build=await buildResponse.json();
+  if(record.schema!=='anyapp.windows-download.v1'||record.available!==true||!/^[0-9a-f]{40}$/i.test(record.sourceSha||'')||record.sourceSha!==build.sourceSha||record.file!=='downloads/AnyApp-win-x64.zip'||!/^[0-9a-f]{64}$/i.test(record.sha256||'')||!record.runUrl)throw new Error('no matching verified Windows build');
+  button.href='./'+record.file;button.download='AnyApp-win-x64.zip';button.removeAttribute('aria-disabled');button.removeAttribute('tabindex');
+  status.textContent='Windows x64 · self-contained · build '+record.sourceSha.slice(0,12)+' · SHA-256 '+record.sha256.slice(0,12)+'…';
+ }catch{
+  button.addEventListener('click',event=>event.preventDefault());
+  status.textContent='Download is temporarily unavailable until a successful Windows build for this exact Pages revision is included.';
+ }
 })();
 (async()=>{
  const sha=document.getElementById('build-sha'),ref=document.getElementById('build-ref'),run=document.getElementById('build-run');

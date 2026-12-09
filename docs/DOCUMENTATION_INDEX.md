@@ -15,6 +15,7 @@ This is the navigation map for AnyApp, the native Windows host in The Singularit
 ## 02 — Architecture and domain guides
 
 - [Pages Host Deck and playground architecture](PAGES-PLAYGROUND.md) — implemented five-beat arrival, tabbed native-host showcase, evidence boundaries, and the phased browser-playground direction.
+- [Windows download and distribution contract](PAGES-PLAYGROUND.md#windows-download-and-provenance) — exact-revision Windows build selection, Pages packaging, checksums, and fail-closed download availability.
 - [Experience host adapter contract](EXPERIENCE_HOST_ADAPTER_CONTRACT.md) — current discovery/manifestation surface, ownership boundaries, typed interaction gap, and cross-host acceptance gates.
 - [StoryBuilder package host adapter](STORYBUILDER-PACKAGE-HOST-ADAPTER.md) — source-mode package validation, host bundle/capability checks, fail-closed handoff, evidence, and remaining Experience launch integration.
 - [Portable MicroBundle composition](PORTABLE-MICROBUNDLE-COMPOSITION.md) — digest-pinned portable roots, repository closure materialization, platform-to-Domain identity mapping, FSM_COS activation, and current evidence.

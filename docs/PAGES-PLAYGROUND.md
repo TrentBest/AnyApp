@@ -196,7 +196,15 @@ The playground should grow from working vertical slices, not a large speculative
 
 **Exit evidence:** a reviewed security and compatibility design plus tests proving the isolation and validation boundaries.
 
-## 8. Non-goals and architectural guardrails
+## 8. Windows download and provenance
+
+The public Host Deck may expose a **Download AnyApp** control only when the Pages build can resolve a completed, successful `.NET` workflow artifact for the exact same AnyApp commit SHA. The Pages build packages that executable as `downloads/AnyApp-win-x64.zip`, alongside a SHA-256 checksum, a short distribution note, and the source-dependency revision manifest captured by the Windows build.
+
+The browser reads `download.json` and enables the control only when its source SHA matches the page's own `build.json` record. Missing, expired, failed, or mismatched Windows artifacts leave the control disabled. A manually authorized Pages deployment with `deploy=true` fails closed if the exact-revision executable is unavailable; it must never publish a dead download link.
+
+This is a self-contained Windows x64 development distribution, not a signed installer or a GitHub Release. The executable is not code-signed; the download note discloses that Windows may show a SmartScreen warning. The checksum detects transfer corruption but does not establish publisher identity. Signing, installer packaging, and formal release publication remain separate gates.
+
+## 9. Non-goals and architectural guardrails
 
 - Pages is not the authority for NuGet package publication.
 - Pages deployment is not permission to create a GitHub Release or publish desktop binaries.

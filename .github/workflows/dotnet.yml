@@ -356,6 +356,31 @@ jobs:
         $guiCoreProject = Join-Path $sourceRoot "TheSingularityWorkshop.GUI/src/Core/TheSingularityWorkshop.GUI.Core.csproj"
         dotnet publish AnyApp.csproj --configuration Release --runtime win-x64 --self-contained true --no-restore -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:WorkshopUseRepositorySources=true -p:WorkshopSourceRoot="$sourceRoot" "-p:WorkshopGuiCoreProject=$guiCoreProject" --output artifacts/windows-x64
 
+    - name: Record exact source dependency revisions for the Windows distribution
+      if: success() || steps.publish-windows-exe.outcome == 'success'
+      shell: pwsh
+      run: |
+        $dependencies = @{}
+        Get-ChildItem "_dependencies" -Directory | Sort-Object Name | ForEach-Object {
+          $revision = git -C $_.FullName rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($revision)) {
+            throw "Unable to record source revision for dependency $($_.Name)."
+          }
+          $dependencies[$_.Name] = $revision.Trim().ToLowerInvariant()
+        }
+        $record = @{
+          schema = "anyapp.windows-build-provenance.v1"
+          repository = $env:GITHUB_REPOSITORY
+          sourceSha = $env:GITHUB_SHA
+          runId = [long]$env:GITHUB_RUN_ID
+          runUrl = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+          runtime = "win-x64"
+          configuration = "Release"
+          deployment = "self-contained single-file"
+          sourceDependencies = $dependencies
+        }
+        $record | ConvertTo-Json -Depth 8 | Set-Content -Encoding utf8 "artifacts/windows-x64/build-provenance.json"
+
     - name: Measure Windows executable
       id: measure-windows-exe
       if: success() || (steps.test-anyapp.outcome == 'failure' && steps.publish-windows-exe.outcome == 'success')
@@ -388,6 +413,7 @@ jobs:
         name: AnyApp-win-x64-${{ github.sha }}
         path: |
           artifacts/windows-x64/AnyApp.exe
+          artifacts/windows-x64/build-provenance.json
           anyapp-artifact-size.md
         if-no-files-found: error
         retention-days: 30
