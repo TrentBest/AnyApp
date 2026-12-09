@@ -12,6 +12,8 @@ The current static artifact provides:
 - source-linked explanations for navigation, startup recovery, composition, host presentation, StoryBuilder package integration, and exact CI evidence;
 - a build-provenance strip that reads the workflow-generated `build.json` and links the displayed source SHA and run. If the record is absent or invalid, the page reports that honestly.
 
+A separate `fps.html` Native Host Bay is an opt-in first-person teaching experience. It uses a local ray-cast scene, WASD/arrow movement, optional pointer-lock mouse look, click/E interaction, and three relays (Discovery, Permission, Lifecycle) before the Host Bay gate opens. It is explicitly an illustrative local model: it makes no network calls, does not execute native AnyApp/FSM_COS/WPF/GPU code, and does not claim live host telemetry. The Pages workflow copies it into the artifact, validates its interaction and ownership markers, and syntax-checks its script.
+
 The arrival sequence is text-captioned and intentionally silent: it does not autoplay audio. Its gateway/orbit visual is conceptual, while the Demonstration beat explains the real Discover → Verify → Compose → Present boundary without pretending to run FSM_COS in the browser. Visitors can skip immediately, progress manually, or replay the sequence from the Gateway panel.
 
 The page deliberately has **no Windows download CTA**: the latest-release endpoint currently returns 404, so advertising a download would be misleading. The page links to source and documentation instead.
@@ -22,6 +24,7 @@ The Pages workflow assembles the static entry point, validates required product/
 
 Implementation references:
 - [Current landing experience](../index.html)
+- [Native Host Bay FPS experience](../fps.html)
 - [Pages build and authorized deployment workflow](../.github/workflows/pages.yml)
 - [Native Experience navigation](EXPERIENCE-NAVIGATION.md)
 - [Startup and offline recovery](EXPERIENCE-STARTUP-AND-OFFLINE-RECOVERY.md)
