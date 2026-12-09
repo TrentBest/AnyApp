@@ -24,7 +24,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     permissions:
       actions: read
       contents: read
@@ -112,13 +112,22 @@ jobs:
           DOWNLOAD_REQUIRED: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy == true }}
         run: |
           set -euo pipefail
-          runs="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${GITHUB_SHA}&per_page=100")"
-          run_id="$(jq -r --arg sha "${GITHUB_SHA}" '[.workflow_runs[] | select(.name == ".NET" and .head_sha == $sha and .status == "completed" and .conclusion == "success")] | sort_by(.run_number) | last | .id // empty' <<< "$runs")"
+          run_id=""
           artifact_id=""
-          if [ -n "$run_id" ]; then
-            artifacts="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}/artifacts?per_page=100")"
-            artifact_id="$(jq -r --arg name "AnyApp-win-x64-${GITHUB_SHA}" '[.artifacts[] | select(.name == $name and .expired == false)] | sort_by(.created_at) | last | .id // empty' <<< "$artifacts")"
-          fi
+          for attempt in $(seq 1 40); do
+            runs="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${GITHUB_SHA}&per_page=100")"
+            run_id="$(jq -r --arg sha "${GITHUB_SHA}" '[.workflow_runs[] | select(.name == ".NET" and .head_sha == $sha and .status == "completed" and .conclusion == "success")] | sort_by(.run_number) | last | .id // empty' <<< "$runs")"
+            if [ -n "$run_id" ]; then
+              artifacts="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}/artifacts?per_page=100")"
+              artifact_id="$(jq -r --arg name "AnyApp-win-x64-${GITHUB_SHA}" '[.artifacts[] | select(.name == $name and .expired == false)] | sort_by(.created_at) | last | .id // empty' <<< "$artifacts")"
+              if [ -n "$artifact_id" ]; then break; fi
+            fi
+            latest_status="$(jq -r --arg sha "${GITHUB_SHA}" '[.workflow_runs[] | select(.name == ".NET" and .head_sha == $sha)] | sort_by(.run_number) | last | .status // empty' <<< "$runs")"
+            latest_conclusion="$(jq -r --arg sha "${GITHUB_SHA}" '[.workflow_runs[] | select(.name == ".NET" and .head_sha == $sha)] | sort_by(.run_number) | last | .conclusion // empty' <<< "$runs")"
+            if [ "$latest_status" = "completed" ] && [ "$latest_conclusion" != "success" ]; then break; fi
+            echo "Waiting for the exact-revision Windows build (attempt $attempt/40; status: ${latest_status:-not started})."
+            sleep 15
+          done
           if [ -z "$run_id" ] || [ -z "$artifact_id" ]; then
             if [ "$DOWNLOAD_REQUIRED" = "true" ]; then
               echo "::error::No successful Windows x64 build artifact exists for this exact source revision; refusing to publish a broken download button."
