@@ -101,4 +101,32 @@ public sealed class AnyAppWebBridgeTests
         await Assert.ThrowsAsync<InvalidDataException>(() =>
             AnyAppWebBridge.ReadBoundedCommandBodyAsync(new MemoryStream(bytes)));
     }
+
+    [Fact]
+    public void OriginPolicyReturnsOnlyTheNormalizedAllowedOriginForCors()
+    {
+        Assert.True(AnyAppWebBridge.TryGetAllowedOrigin(
+            "http://localhost:5173",
+            "http://localhost:5173;https://example.com",
+            out var allowedOrigin));
+        Assert.Equal("http://localhost:5173", allowedOrigin);
+
+        Assert.False(AnyAppWebBridge.TryGetAllowedOrigin(
+            "http://localhost:5174",
+            "http://localhost:5173",
+            out allowedOrigin));
+        Assert.Equal(string.Empty, allowedOrigin);
+    }
+
+    [Fact]
+    public void CorsHeadersEchoTheValidatedOriginAndDeclareVary()
+    {
+        var headers = AnyAppWebBridge.CreateCorsHeaders("http://localhost:5173");
+
+        Assert.Equal("http://localhost:5173", headers["Access-Control-Allow-Origin"]);
+        Assert.Equal("Origin", headers["Vary"]);
+        Assert.Equal("GET,POST,OPTIONS", headers["Access-Control-Allow-Methods"]);
+        Assert.Equal("Content-Type", headers["Access-Control-Allow-Headers"]);
+        Assert.DoesNotContain("*", headers["Access-Control-Allow-Origin"]);
+    }
 }
