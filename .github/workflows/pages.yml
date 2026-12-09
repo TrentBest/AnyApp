@@ -59,6 +59,8 @@ jobs:
               "host experience identity": "AnyApp / Host Deck",
               "host capability section": "A home that stays",
               "build provenance": "build.json",
+              "download control": "Download AnyApp",
+              "download manifest": "download.json",
               "StoryBuilder Pages handoff": "https://trentbest.github.io/StoryBuilder/",
               "StoryBuilder handoff": 'href="https://trentbest.github.io/StoryBuilder/"',
               "reduced-motion support": "prefers-reduced-motion",
@@ -171,6 +173,7 @@ jobs:
           This development distribution is not code-signed. Windows may display a SmartScreen warning.
           EOF
           (cd _site/downloads && sha256sum AnyApp.exe > SHA256SUMS.txt && zip -9 -j AnyApp-win-x64.zip AnyApp.exe README.txt SHA256SUMS.txt)
+          if [ -f _site/downloads/build-provenance.json ]; then (cd _site/downloads && zip -9 -j AnyApp-win-x64.zip build-provenance.json); fi
           bytes="$(stat -c '%s' _site/downloads/AnyApp-win-x64.zip)"
           digest="$(sha256sum _site/downloads/AnyApp-win-x64.zip | cut -d ' ' -f 1)"
           jq -n --arg sha "$SOURCE_SHA" --arg ref "$SOURCE_REF" --arg run "$RUN_ID" --arg url "${SERVER_URL}/${REPOSITORY}/actions/runs/${RUN_ID}" --arg file "downloads/AnyApp-win-x64.zip" --arg digest "$digest" --argjson bytes "$bytes" '{schema:"anyapp.windows-download.v1",available:true,sourceSha:$sha,sourceRef:$ref,runId:$run,runUrl:$url,file:$file,bytes:$bytes,sha256:$digest}' > _site/download.json
