@@ -161,7 +161,7 @@ jobs:
           run-id: ${{ steps.windows-build.outputs.run_id }}
           path: ${{ runner.temp }}/anyapp-windows-build
 
-      - name: Package the public Windows download with provenance and checksum
+      - name: Package the exact-revision Windows download candidate with provenance and checksum
         if: steps.windows-build.outputs.artifact_id != ''
         env:
           SOURCE_SHA: ${{ github.sha }}
