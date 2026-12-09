@@ -51,7 +51,7 @@ Browser origins are matched against an explicit allowlist. Allowed origins are s
 Existing browser integrations may use:
 
 - `GET /state?token=...`
-- `POST /command?token=...`
+- `POST /command?token=...` (JSON request body limited to 64 KiB; oversized bodies are rejected with HTTP 413, including chunked requests)
 
 Supported commands remain:
 
