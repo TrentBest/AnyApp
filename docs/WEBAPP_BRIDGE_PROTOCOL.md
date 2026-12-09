@@ -52,6 +52,7 @@ Existing browser integrations may use:
 
 - `GET /state?token=...`
 - `POST /command?token=...` (JSON request body limited to 64 KiB; oversized bodies are rejected with HTTP 413, including chunked requests)
+  Invalid JSON, missing/blank command values, and unknown commands receive HTTP 400.
 
 Supported commands remain:
 
