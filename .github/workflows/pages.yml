@@ -48,6 +48,7 @@ jobs:
           rm -rf _site
           mkdir -p _site
           cp index.html _site/index.html
+          cp fps.html _site/fps.html
           python - <<'PY'
           import json
           import os
@@ -56,6 +57,7 @@ jobs:
           page = Path("_site/index.html").read_text(encoding="utf-8")
           required = {
               "document title": "<title>AnyApp — Workshop Host Deck</title>",
+              "FPS experience link": "fps.html",
               "host experience identity": "AnyApp / Host Deck",
               "host capability section": "A home that stays",
               "build provenance": "build.json",
@@ -93,6 +95,14 @@ jobs:
           import re
           from pathlib import Path
 
+          fps = Path("_site/fps.html").read_text(encoding="utf-8")
+          for marker in ("WASD", "ARROWS", "E OR CLICK", "DISCOVERY RELAY", "PERMISSION RELAY", "LIFECYCLE RELAY", "HOST BAY OPEN", "LOCAL TEACHING MODEL"):
+              if marker not in fps:
+                  raise SystemExit("FPS experience validation failed; missing: " + marker)
+          fps_scripts = re.findall(r"<script>(.*?)</script>", fps, flags=re.DOTALL)
+          if len(fps_scripts) != 1:
+              raise SystemExit("FPS experience validation failed; expected one inline script")
+          Path("_site/fps-inline.js").write_text(fps_scripts[0], encoding="utf-8")
           page = Path("_site/index.html").read_text(encoding="utf-8")
           scripts = re.findall(r"<script>(.*?)</script>", page, flags=re.DOTALL)
           if not scripts:
@@ -100,7 +110,7 @@ jobs:
           for index, script in enumerate(scripts):
               Path(f"_site/inline-{index}.js").write_text(script, encoding="utf-8")
           PY
-          for script in _site/inline-*.js; do node --check "$script"; done
+          for script in _site/inline-*.js _site/fps-inline.js; do node --check "$script"; done
           touch _site/.nojekyll
           test -s _site/index.html
           test -s _site/build.json
@@ -200,9 +210,30 @@ jobs:
     with:
       ciai-ref: e46c2b22676fcf0f04e6b832931d4f5ae4d92509
 
+  sith-publication-gate:
+    name: Require the canonical branch pair before deployment
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy == true }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Verify exactly development and master exist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t branches < <(gh api --paginate "repos/$GH_REPO/branches?per_page=100" --jq '.[].name' | sort -u)
+          if [[ "${#branches[@]}" -ne 2 || "${branches[0]}" != "development" || "${branches[1]}" != "master" ]]; then
+            printf '::error::Deployment requires exactly development and master; found: %s\\n' "${branches[*]:-none}"
+            exit 1
+          fi
+          echo "PASS: publication branch policy is satisfied."
+
   deploy:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/development' && inputs.deploy == true
-    needs: [build, ciai-repository-contract]
+    needs: [build, ciai-repository-contract, sith-publication-gate]
     permissions:
       pages: write
       id-token: write
