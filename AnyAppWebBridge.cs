@@ -18,6 +18,7 @@ namespace TheSingularityWorkshop.AnyApp;
 public sealed class AnyAppWebBridge : IDisposable
 {
     public const int ProtocolVersion = 1;
+    internal const int MaxCommandBodyBytes = 64 * 1024;
 
     private readonly object _gate = new();
     private readonly ConcurrentDictionary<Guid, WebSocket> _clients = new();
@@ -202,11 +203,20 @@ public sealed class AnyAppWebBridge : IDisposable
             if (context.Request.HttpMethod.Equals("POST", StringComparison.OrdinalIgnoreCase) &&
                 context.Request.Url?.AbsolutePath.Equals("/command", StringComparison.OrdinalIgnoreCase) == true)
             {
-                using var reader = new StreamReader(
-                    context.Request.InputStream,
-                    context.Request.ContentEncoding ?? Encoding.UTF8);
+                byte[] body;
+                try
+                {
+                    body = await ReadBoundedCommandBodyAsync(
+                        context.Request.InputStream,
+                        cancellationToken);
+                }
+                catch (InvalidDataException)
+                {
+                    context.Response.StatusCode = (int)HttpStatusCode.RequestEntityTooLarge;
+                    context.Response.Close();
+                    return;
+                }
 
-                var body = await reader.ReadToEndAsync(cancellationToken);
                 var command = JsonSerializer.Deserialize<BridgeCommand>(body);
 
                 if (!TryExecuteCommand(command?.Command))
@@ -402,6 +412,29 @@ public sealed class AnyAppWebBridge : IDisposable
                         new { sessionId }),
                     cancellationToken);
             }
+        }
+    }
+
+    internal static async Task<byte[]> ReadBoundedCommandBodyAsync(
+        Stream input,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        using var body = new MemoryStream();
+        var buffer = new byte[8192];
+
+        while (true)
+        {
+            var read = await input.ReadAsync(buffer, cancellationToken);
+            if (read == 0)
+                return body.ToArray();
+
+            if (body.Length + read > MaxCommandBodyBytes)
+                throw new InvalidDataException(
+                    $"The AnyApp bridge command body exceeds the {MaxCommandBodyBytes}-byte limit.");
+
+            body.Write(buffer, 0, read);
         }
     }
 
