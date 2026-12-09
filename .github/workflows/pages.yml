@@ -226,7 +226,7 @@ jobs:
           set -euo pipefail
           mapfile -t branches < <(gh api --paginate "repos/$GH_REPO/branches?per_page=100" --jq '.[].name' | sort -u)
           if [[ "${#branches[@]}" -ne 2 || "${branches[0]}" != "development" || "${branches[1]}" != "master" ]]; then
-            printf '::error::Deployment requires exactly development and master; found: %s\\n' "${branches[*]:-none}"
+            printf '::error::Deployment requires exactly development and master; found: %s\n' "${branches[*]:-none}"
             exit 1
           fi
           echo "PASS: publication branch policy is satisfied."
