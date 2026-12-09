@@ -43,6 +43,8 @@ AnyApp can enter an Experience through:
 - a local JSON manifest loaded by `ExperienceManifest.LoadFile`;
 - the repository catalogue, through `ExperienceCatalogClient.ListAsync` and `GetManifestAsync`;
 - a published Experience deep link, identified by Experience ID, version, and content hash;
+
+Published deep links are parsed as host launch requests before the host grants the launch token to its local bridge: the Experience ID must be non-zero, URL-decoded version/content-hash segments must be nonblank, and the query must contain exactly one nonblank `token` value (case-insensitive key matching). Duplicate token parameters are rejected rather than choosing one ambiguously. See [AnyAppLaunchRequest](../AnyAppLaunchRequest.cs) and its [focused parser tests](../tests/TheSingularityWorkshop.AnyApp.Tests/AnyAppLaunchRequestTests.cs).
 - startup reconciliation of the last local manifest/publication with the available catalogue.
 
 The manifest is the composition request. Its ordered bundle roots, immutable artifact identities, resolved configuration identities, optional semantic intent, and resolved dependency plan are converted into an FSM_COS `RuntimeManifest`. Artifact closure is preloaded before repository-backed composition.
