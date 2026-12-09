@@ -6,7 +6,7 @@
 [![Sith Policy](assets/sith-policy.svg)](https://github.com/TrentBest/AnyApp/actions/workflows/sith-policy.yml)
 AnyApp is the desktop proof of the composition architecture.
 
-**[Enter the AnyApp Host Experience](https://trentbest.github.io/AnyApp/)** — the public-facing native-host showcase, with source-linked architecture and exact Pages build provenance. Its **Download AnyApp** control is enabled only when the published Pages artifact contains a successful Windows x64 build for that exact source revision; the ZIP includes a SHA-256 checksum and build provenance. The site does not claim browser-hosted FSM_COS.
+**Private staging preview:** the Host Deck and [Native Host Bay FPS source](fps.html) are being developed and validated on `development`. The FPS scene is an explicitly local teaching model, not a native runtime or live telemetry surface. Pages builds assemble and validate the candidate artifact, including exact-revision Windows x64 packaging when the matching build is available; publication is intentionally withheld until the repository is ready and you authorize the public transition.
 
 It is the Windows desktop counterpart to the browser-facing WebPage/WebForge host: the desktop of the Workshop, not another application-specific framework.
 
