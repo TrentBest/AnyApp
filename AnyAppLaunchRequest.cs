@@ -21,26 +21,45 @@ public sealed record AnyAppLaunchRequest(
 
         if (segments.Length != 3 ||
             !ulong.TryParse(segments[0], out var experienceId) ||
-            string.IsNullOrWhiteSpace(segments[1]) ||
-            string.IsNullOrWhiteSpace(segments[2]))
+            experienceId == 0)
         {
             return null;
         }
 
-        var token = GetQueryValue(uri, "token");
+        string version;
+        string contentHash;
+        try
+        {
+            version = Uri.UnescapeDataString(segments[1]);
+            contentHash = Uri.UnescapeDataString(segments[2]);
+        }
+        catch (UriFormatException)
+        {
+            return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(version) ||
+            string.IsNullOrWhiteSpace(contentHash))
+        {
+            return null;
+        }
+
+        var token = GetUniqueQueryValue(uri, "token");
 
         return string.IsNullOrWhiteSpace(token)
             ? null
             : new AnyAppLaunchRequest(
                 experienceId,
-                Uri.UnescapeDataString(segments[1]),
-                segments[2],
+                version,
+                contentHash,
                 token);
     }
 
-    private static string? GetQueryValue(Uri uri, string name)
+    private static string? GetUniqueQueryValue(Uri uri, string name)
     {
         var query = uri.Query.TrimStart('?');
+        string? value = null;
+        var found = false;
 
         foreach (var pair in query.Split('&', StringSplitOptions.RemoveEmptyEntries))
         {
@@ -48,14 +67,29 @@ public sealed record AnyAppLaunchRequest(
             if (separator <= 0)
                 continue;
 
-            var key = Uri.UnescapeDataString(pair[..separator]);
+            string key;
+            string candidate;
+            try
+            {
+                key = Uri.UnescapeDataString(pair[..separator]);
+                if (!string.Equals(key, name, StringComparison.OrdinalIgnoreCase))
+                    continue;
 
-            if (!string.Equals(key, name, StringComparison.OrdinalIgnoreCase))
-                continue;
+                candidate = Uri.UnescapeDataString(pair[(separator + 1)..]);
+            }
+            catch (UriFormatException)
+            {
+                return null;
+            }
 
-            return Uri.UnescapeDataString(pair[(separator + 1)..]);
+            // A launch credential must have one unambiguous value.
+            if (found)
+                return null;
+
+            found = true;
+            value = candidate;
         }
 
-        return null;
+        return value;
     }
 }
