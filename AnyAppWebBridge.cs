@@ -220,14 +220,13 @@ public sealed class AnyAppWebBridge : IDisposable
                     return;
                 }
 
-                var command = JsonSerializer.Deserialize<BridgeCommand>(body);
-
-                if (!TryExecuteCommand(command?.Command))
+                if (!TryParseCommand(body, out var requestedCommand) ||
+                    !TryExecuteCommand(requestedCommand))
                 {
                     await WriteJsonAsync(
                         context,
                         HttpStatusCode.BadRequest,
-                        new { accepted = false, error = "Unknown command." },
+                        new { accepted = false, error = "Invalid or unknown command." },
                         allowedOrigin,
                         cancellationToken);
                     return;
@@ -236,7 +235,7 @@ public sealed class AnyAppWebBridge : IDisposable
                 await WriteJsonAsync(
                     context,
                     HttpStatusCode.OK,
-                    new { accepted = true, command = command!.Command },
+                    new { accepted = true, command = requestedCommand },
                     allowedOrigin,
                     cancellationToken);
                 return;
@@ -441,6 +440,23 @@ public sealed class AnyAppWebBridge : IDisposable
                     $"The AnyApp bridge command body exceeds the {MaxCommandBodyBytes}-byte limit.");
 
             body.Write(buffer, 0, read);
+        }
+    }
+
+    internal static bool TryParseCommand(
+        ReadOnlySpan<byte> body,
+        out string? command)
+    {
+        command = null;
+
+        try
+        {
+            command = JsonSerializer.Deserialize<BridgeCommand>(body)?.Command;
+            return !string.IsNullOrWhiteSpace(command);
+        }
+        catch (JsonException)
+        {
+            return false;
         }
     }
 
