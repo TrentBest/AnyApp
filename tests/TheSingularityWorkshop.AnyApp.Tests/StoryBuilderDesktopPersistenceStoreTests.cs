@@ -1,6 +1,7 @@
 #if WORKSHOP_STORYBUILDER
 using System.Diagnostics;
 using StoryBuilder.MicroBundle;
+using StoryBuilder.StoryForge;
 using Xunit;
 
 namespace TheSingularityWorkshop.AnyApp.Tests;
@@ -8,50 +9,54 @@ namespace TheSingularityWorkshop.AnyApp.Tests;
 public sealed class StoryBuilderDesktopPersistenceStoreTests
 {
     [Fact]
-    public void SaveAndLoad_RestoresWorkspaceRecordsWithStableIds()
+    public void SaveAndLoad_RestoresWorkspaceAndStoryForgeAggregateWithStableIdentity()
     {
         var directory = CreateTemporaryDirectory();
         try
         {
-            var path = Path.Combine(directory, "workspace.bin");
             var original = new StoryBuilderAuthoringBundle().CreateSession("Persistence test");
             var surface = new StoryBuilderAuthoringSurface(original);
-
             Assert.True(surface.Execute(StoryBuilderAuthoringCommands.CreateEvent, "Opening incident").Succeeded);
             Assert.True(surface.Execute(StoryBuilderAuthoringCommands.CreateManuscriptSection, "Chapter one").Succeeded);
             Assert.True(surface.Execute(StoryBuilderAuthoringCommands.LinkLatestEventToLatestSection).Succeeded);
 
             var expectedEventIds = original.Workspace.Events.Select(item => item.Id).ToArray();
             var expectedManuscriptIds = original.Workspace.Manuscripts.Select(item => item.Id).ToArray();
-            var expectedSections = original.Workspace.Manuscripts
-                .SelectMany(item => item.Sections)
-                .ToArray();
-            var expectedSectionIds = expectedSections.Select(item => item.Id).ToArray();
-            var expectedSectionEventIds = expectedSections.ToDictionary(
-                item => item.Id,
-                item => item.EventIds.ToArray());
+            var timeline = new StoryTimeline("main", "Main timeline", "years", 1m);
+            var archive = new StoryForgeArchive(
+                timelines: [timeline],
+                events: [new StoryBuilder.StoryForge.StoryEvent(
+                    "event-1", "Opening incident", timeline.At(12m), ["entity-1"],
+                    StoryCertainty.Inferred, [new StoryProvenance("source-1", "Test source", "chapter-1")])],
+                stateFacts: [new EntityStateFact(
+                    "fact-1", "entity-1", "status", "active",
+                    new StoryTimeRange(timeline.At(10m), timeline.At(20m)),
+                    StoryCertainty.Contested,
+                    [new StoryProvenance("source-2", "Fact source", "note-2")])]);
 
-            StoryBuilderDesktopPersistenceStore.Save(original, path);
+            var store = new StoryBuilderDesktopPersistenceStore(directory);
+            store.Save(original, archive);
+            var aggregateBytes = File.ReadAllBytes(store.GetAuthoringPath());
 
             var restored = new StoryBuilderAuthoringBundle().CreateSession("Fresh session");
-            Assert.True(StoryBuilderDesktopPersistenceStore.LoadIfPresent(restored, path));
-
+            Assert.True(store.LoadIfPresent(restored, out var restoredArchive));
             Assert.Equal("Persistence test", restored.Workspace.Name);
             Assert.Equal(expectedEventIds, restored.Workspace.Events.Select(item => item.Id).ToArray());
             Assert.Equal(expectedManuscriptIds, restored.Workspace.Manuscripts.Select(item => item.Id).ToArray());
-            var restoredSections = restored.Workspace.Manuscripts
-                .SelectMany(item => item.Sections)
-                .ToArray();
-            Assert.Equal(expectedSectionIds, restoredSections.Select(item => item.Id).ToArray());
-            foreach (var section in restoredSections)
-            {
-                Assert.Equal(expectedSectionEventIds[section.Id], section.EventIds.ToArray());
-            }
-            var roundTripPath = Path.Combine(directory, "round-trip.bin");
-            StoryBuilderDesktopPersistenceStore.Save(restored, roundTripPath);
-            Assert.Equal(File.ReadAllBytes(path), File.ReadAllBytes(roundTripPath));
-            Assert.False(File.Exists(path + ".tmp"));
-            Assert.False(File.Exists(roundTripPath + ".tmp"));
+
+            var query = new TemporalQueryEngine(restoredArchive.Events, restoredArchive.StateFacts)
+                .QueryAt(new TemporalQuery(new StoryTime("main", 12m), "entity-1"));
+            var restoredEvent = Assert.Single(query.Events);
+            var restoredFact = Assert.Single(query.StateFacts);
+            Assert.Equal("event-1", restoredEvent.Id);
+            Assert.Equal(StoryCertainty.Inferred, restoredEvent.Certainty);
+            Assert.Equal("source-1", Assert.Single(restoredEvent.Provenance).SourceId);
+            Assert.Equal("fact-1", restoredFact.Id);
+            Assert.Equal(StoryCertainty.Contested, restoredFact.Certainty);
+            Assert.Equal("source-2", Assert.Single(restoredFact.Provenance).SourceId);
+
+            store.Save(restored, restoredArchive);
+            Assert.Equal(aggregateBytes, File.ReadAllBytes(store.GetAuthoringPath()));
         }
         finally
         {
@@ -60,7 +65,7 @@ public sealed class StoryBuilderDesktopPersistenceStoreTests
     }
 
     [Fact]
-    public void NativeApplication_RestoresEventToManuscriptLinkAcrossProcessRestart()
+    public void NativeApplication_RestoresWorkspaceAndTemporalArchiveAcrossProcessRestart()
     {
         var assemblyPath = typeof(MainWindow).Assembly.Location;
         var applicationPath = Path.ChangeExtension(assemblyPath, ".exe");
@@ -69,10 +74,34 @@ public sealed class StoryBuilderDesktopPersistenceStoreTests
         var directory = CreateTemporaryDirectory();
         try
         {
-            var path = Path.Combine(directory, "process-restart.workspace.bin");
-            RunPersistenceProbe(applicationPath, "write", path);
-            Assert.True(File.Exists(path), "The first application process did not write a workspace.");
-            RunPersistenceProbe(applicationPath, "verify", path);
+            RunPersistenceProbe(applicationPath, "write", directory);
+            Assert.True(File.Exists(Path.Combine(directory, $"bundle-{StoryBuilderAuthoringBundle.BundleId:X16}.sbwa")),
+                "The first application process did not write an SBA1 aggregate.");
+            RunPersistenceProbe(applicationPath, "verify", directory);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void LoadIfPresent_WhenPreferredAggregateIsUnreadable_FailsClosedAndPreservesIt()
+    {
+        var directory = CreateTemporaryDirectory();
+        try
+        {
+            var store = new StoryBuilderDesktopPersistenceStore(directory);
+            var path = store.GetAuthoringPath();
+            var invalidBytes = new byte[] { 0x53, 0x42, 0x41, 0x31, 0xFF, 0x19 };
+            File.WriteAllBytes(path, invalidBytes);
+
+            var session = new StoryBuilderAuthoringBundle().CreateSession("Must remain empty");
+            Assert.ThrowsAny<Exception>(() => store.LoadIfPresent(session, out _));
+
+            Assert.Equal(invalidBytes, File.ReadAllBytes(path));
+            Assert.Empty(session.Workspace.Events);
+            Assert.Empty(session.Workspace.Manuscripts);
         }
         finally
         {
@@ -101,29 +130,6 @@ public sealed class StoryBuilderDesktopPersistenceStoreTests
         }
 
         Assert.True(process.ExitCode == 0, $"The native AnyApp '{mode}' persistence probe exited with code {process.ExitCode}.");
-    }
-
-    [Fact]
-    public void LoadIfPresent_WhenSaveIsUnreadable_DoesNotModifyTheExistingFile()
-    {
-        var directory = CreateTemporaryDirectory();
-        try
-        {
-            var path = Path.Combine(directory, "workspace.bin");
-            var invalidBytes = new byte[] { 0x53, 0x42, 0x00, 0xFF, 0x19 };
-            File.WriteAllBytes(path, invalidBytes);
-
-            var session = new StoryBuilderAuthoringBundle().CreateSession("Must remain empty");
-            Assert.ThrowsAny<Exception>(() => StoryBuilderDesktopPersistenceStore.LoadIfPresent(session, path));
-
-            Assert.Equal(invalidBytes, File.ReadAllBytes(path));
-            Assert.Empty(session.Workspace.Events);
-            Assert.Empty(session.Workspace.Manuscripts);
-        }
-        finally
-        {
-            Directory.Delete(directory, recursive: true);
-        }
     }
 
     private static string CreateTemporaryDirectory()
