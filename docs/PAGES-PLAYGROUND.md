@@ -2,29 +2,34 @@
 
 ## 0. Current Pages implementation — verified scope
 
-The root `index.html` is now the **AnyApp Host Deck**: a single-viewport, tab-driven, dark spatial command environment for exploring AnyApp's actual native-host responsibilities. Its Gateway, The host, Journey, StoryBuilder, and Evidence panels switch in place rather than presenting a conventional long landing-page scroll. The design makes the Workshop gateway feel like a host console, not a generic product template.
+The **root Pages destination is the Native Host Bay FPS**, not the information deck. The Pages workflow copies the first-person scene to `index.html` and `fps.html`; the companion [Host Deck](../index.html) is published as `deck.html`. This makes the first visitor action entering a place and taking a mission, while keeping an accessible technical explanation and evidence route available.
 
-The current static artifact provides:
+The Native Host Bay is a local ray-cast first-person teaching model with:
 
-- a distinctive native-host identity and conceptual gateway illustration (explicitly conceptual, not a live renderer capture);
-- a 20-second, five-beat arrival cinematic: Threshold → Reveal → Demonstration → Identity → Invitation, with visible Skip and Replay controls; reduced-motion visitors advance manually rather than being forced through timed movement;
-- a persistent information hierarchy for host capabilities, the native Experience journey, StoryBuilder coordination, and engineering truth;
-- source-linked explanations for navigation, startup recovery, composition, host presentation, StoryBuilder package integration, and exact CI evidence;
-- a build-provenance strip that reads the workflow-generated `build.json` and links the displayed source SHA and run. If the record is absent or invalid, the page reports that honestly.
+- a four-beat, captioned cinematic arrival that reveals the Workshop's purpose, AnyApp's host role, the composition boundary, and the visitor's three-relay mission;
+- a slowly moving first-person establishing view behind the cinematic, with manual progression, skip, Enter, and reduced-motion behavior;
+- WASD movement, arrow-key turning, optional pointer-lock mouse look, click/E interaction, and mobile touch controls for movement and turning;
+- three interactive relays—Discovery, Permission, and Lifecycle—followed by a gated Host Bay entrance;
+- explicit source-linked exhibits for host discovery, admission/permission, native lifecycle, composition, and the execution boundary;
+- keyboard-accessible controls, a labelled scene and relay dialog, and no network calls or autoplay audio.
 
-A separate `fps.html` Native Host Bay is an opt-in first-person teaching experience. It uses a local ray-cast scene, WASD/arrow movement, optional pointer-lock mouse look, click/E interaction, and mobile touch controls for forward/back movement, strafing, and left/right turning; visitors activate three relays (Discovery, Permission, Lifecycle) before the Host Bay gate opens. It is explicitly an illustrative local model: it makes no network calls, does not execute native AnyApp/FSM_COS/WPF/GPU code, and does not claim live host telemetry. The Pages workflow copies it into the artifact, validates its interaction and ownership markers, and syntax-checks its script. Keyboard users can focus the scene, the relay panel is exposed as a labelled non-modal dialog, focus moves to its close control when opened and returns to the scene when closed, and interaction is ignored until the visitor enters the bay.
+The FPS is an **illustrative browser teaching model**. It does not execute native AnyApp/WPF, FSM_COS, FSM_Execution, a live Experience catalogue, GPU workloads, or native host telemetry. The scene is not represented as a live desktop runtime. The opening film is silent and captioned; users can skip it, advance manually, or let it progress automatically when reduced motion is not requested.
 
-The arrival sequence is text-captioned and intentionally silent: it does not autoplay audio. Its gateway/orbit visual is conceptual, while the Demonstration beat explains the real Discover → Verify → Compose → Present boundary without pretending to run FSM_COS in the browser. Visitors can skip immediately, progress manually, or replay the sequence from the Gateway panel.
+The companion Host Deck explains what AnyApp actually is: a Windows x64 WPF desktop host targeting .NET 10. It selects and validates Experience manifests, resolves MicroBundle dependencies, delegates composition to FSM_COS, and owns native presentation, desktop lifecycle, host navigation, local resource policy, and diagnostics. FSM_Execution remains the execution authority; AnyApp does not invent a competing scheduler. General-purpose GPU compute is a distinct host capability and is not claimed as a production backend by the Pages teaching model.
 
-The Host Deck includes a **Download AnyApp** control that remains disabled unless the Pages artifact contains a successful Windows x64 build for the exact same source revision. The Pages workflow packages that build with a SHA-256 checksum and provenance record; it does not imply a signed installer or GitHub Release. This candidate download path is part of development staging and is not a public release.
+### Windows executable and measured footprint
 
-The Pages workflow assembles the static entry point, validates required product/architecture claims and cinematic controls, extracts each inline interaction script for a Node syntax check, and emits `build.json` with source SHA, ref, workflow, and run identity. Publication remains a separate, owner-authorized workflow-dispatch action; ordinary pushes and pull requests build and validate but do not deploy.
+The Host Deck exposes a direct `AnyApp.exe` download only when the Pages build finds a successful Windows x64 self-contained single-file artifact from the **exact same source SHA** as the Pages build. The workflow copies that executable to `downloads/AnyApp.exe`, emits `download.json` with the exact byte count, MiB size, SHA-256, source revision, and build run, and places a checksum plus build/readme provenance alongside it. The page refuses to enable the download if the manifest, source SHA, file path, size, or digest is missing or invalid.
 
-**Not implemented by this Pages artifact:** browser-hosted FSM_COS composition, live browser Experience-catalog retrieval, a runnable web playground, synchronized Renderer/Visualize frame inspection, or native WPF/GPU execution in the browser. The conceptual gateway artwork is not a renderer screenshot. The native AnyApp catalogue/navigation and the browser showcase are separate capabilities.
+The size displayed to visitors is the measured size of that actual packaged executable, not the source tree, framework-dependent application stub, or publish directory. It will remain unavailable until the matching Windows build passes. The development distribution is self-contained but **not code-signed**; it is not a trusted installer, public GitHub Release, or production release.
+
+The Pages workflow validates the Host Deck's architecture/claim markers, validates the FPS mission and cinematic controls, extracts both pages' inline scripts for Node syntax checks, and emits `build.json` with source SHA, ref, workflow, and run identity. It assembles a static artifact on ordinary pushes and pull requests. Public deployment remains a separate owner-authorized workflow-dispatch action; no ordinary push publishes the site.
+
+**Not implemented by this Pages artifact:** browser-hosted FSM_COS composition, live browser Experience-catalog retrieval, a runnable web playground, synchronized Renderer/Visualize frame inspection, native WPF/GPU execution in the browser, a production GPU compute backend, or a live native-host session. The ray-cast scene is a teaching projection, not a Renderer/Visualize capture.
 
 Implementation references:
-- [Current landing experience](../index.html)
-- [Native Host Bay FPS experience](../fps.html)
+- [Native Host Bay FPS source](../fps.html)
+- [Host Deck source](../index.html)
 - [Pages build and authorized deployment workflow](../.github/workflows/pages.yml)
 - [Native Experience navigation](EXPERIENCE-NAVIGATION.md)
 - [Startup and offline recovery](EXPERIENCE-STARTUP-AND-OFFLINE-RECOVERY.md)
@@ -34,9 +39,9 @@ Implementation references:
 - [StoryBuilder coordination issue #17](https://github.com/TrentBest/StoryBuilder/issues/17)
 - [Shared Workshop narrative coordination #21](https://github.com/TrentBest/StoryBuilder/issues/21)
 
-**Status:** the five-beat arrival and tabbed Host Deck are implemented in the static Pages source; browser-hosted composition/playground capabilities remain design direction, not implementation claims.  
+**Status:** the root FPS experience, cinematic arrival, Host Deck companion, and exact-revision direct-EXE packaging are implemented in source; the current source revision still requires exact-head Windows/Pages workflow verification before a download is available. No public deployment is claimed.  
 **Target:** the AnyApp GitHub Pages experience, developed alongside the native AnyApp host.  
-**Primary objective:** teach the Workshop ecosystem by letting visitors observe, change, and experiment with real Experiences.
+**Primary objective:** teach the Workshop ecosystem by letting visitors explore a place, interact with real domain boundaries, and inspect the source/evidence behind every claim.
 
 ## 1. The product idea
 
@@ -201,7 +206,7 @@ The playground should grow from working vertical slices, not a large speculative
 
 ## 8. Windows download and provenance
 
-When the Host Deck is published, it may expose a **Download AnyApp** control only when the Pages build can resolve a completed, successful `.NET` workflow artifact for the exact same AnyApp commit SHA. The Pages build packages that executable as `downloads/AnyApp-win-x64.zip`, alongside a SHA-256 checksum, a short distribution note, and the source-dependency revision manifest captured by the Windows build.
+When the Host Deck is published, it may expose a **Download AnyApp** control only when the Pages build can resolve a completed, successful `.NET` workflow artifact for the exact same AnyApp commit SHA. The Pages build packages that executable as `downloads/AnyApp.exe`, alongside a SHA-256 checksum, a short distribution note, and the source-dependency revision manifest captured by the Windows build.
 
 The browser reads `download.json` and enables the control only when its source SHA matches the page's own `build.json` record. Missing, expired, failed, or mismatched Windows artifacts leave the control disabled. A manually authorized Pages deployment with `deploy=true` fails closed if the exact-revision executable is unavailable; it must never publish a dead download link.
 
