@@ -480,6 +480,7 @@ public sealed class AnyAppWebBridge : IDisposable
                     string.IsNullOrWhiteSpace(command = commandElement.GetString()))
                 {
                     type = null;
+                    command = null;
                     errorCode = "invalid-command";
                     errorMessage = "A command message requires a non-empty payload.command value.";
                     return false;
