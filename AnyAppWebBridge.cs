@@ -451,7 +451,9 @@ public sealed class AnyAppWebBridge : IDisposable
 
         try
         {
-            command = JsonSerializer.Deserialize<BridgeCommand>(body)?.Command;
+            command = JsonSerializer.Deserialize<BridgeCommand>(
+                body,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true })?.Command;
             return !string.IsNullOrWhiteSpace(command);
         }
         catch (JsonException)
