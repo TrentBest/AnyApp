@@ -18,6 +18,7 @@ This is the navigation map for AnyApp, the native Windows host in The Singularit
 - [Windows download and distribution contract](PAGES-PLAYGROUND.md#windows-download-and-provenance) — exact-revision Windows build selection, Pages packaging, checksums, and fail-closed download availability.
 - [Experience host adapter contract](EXPERIENCE_HOST_ADAPTER_CONTRACT.md) — current discovery/manifestation surface, ownership boundaries, typed interaction gap, and cross-host acceptance gates.
 - [StoryBuilder package host adapter](STORYBUILDER-PACKAGE-HOST-ADAPTER.md) — source-mode package validation, host bundle/capability checks, fail-closed handoff, evidence, and remaining Experience launch integration.
+- [StoryBuilder native persistence](STORYBUILDER-NATIVE-PERSISTENCE.md) — SBA1 aggregate storage, Story Forge archive preservation, legacy SBW1 migration, and fail-closed recovery.
 - [Portable MicroBundle composition](PORTABLE-MICROBUNDLE-COMPOSITION.md) — digest-pinned portable roots, repository closure materialization, platform-to-Domain identity mapping, FSM_COS activation, and current evidence.
 - [Windows audio loopback diagnostic](WINDOWS_AUDIO_LOOPBACK_DIAGNOSTIC.md) — opt-in system-playback capture lifecycle, privacy boundary, and manual hardware verification procedure.
 
