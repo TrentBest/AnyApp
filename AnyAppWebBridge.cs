@@ -355,28 +355,21 @@ public sealed class AnyAppWebBridge : IDisposable
             }
             while (!result.EndOfMessage);
 
-            using var document = JsonDocument.Parse(message.ToArray());
-            var root = document.RootElement;
-
-            if (!root.TryGetProperty("protocol", out var protocol) ||
-                protocol.GetInt32() != ProtocolVersion)
+            if (!TryParseWebSocketEnvelope(
+                    message.GetBuffer().AsSpan(0, checked((int)message.Length)),
+                    out var type,
+                    out var command,
+                    out var errorCode,
+                    out var errorMessage))
             {
                 await SendAsync(
                     socket,
                     CreateEnvelope(
                         "error",
-                        new
-                        {
-                            code = "protocol-version",
-                            message = $"Unsupported bridge protocol. Expected {ProtocolVersion}."
-                        }),
+                        new { code = errorCode, message = errorMessage }),
                     cancellationToken);
                 continue;
             }
-
-            var type = root.TryGetProperty("type", out var typeElement)
-                ? typeElement.GetString()
-                : null;
 
             if (string.Equals(type, "hello", StringComparison.Ordinal))
             {
@@ -396,11 +389,19 @@ public sealed class AnyAppWebBridge : IDisposable
                         new { sessionId, utc = DateTimeOffset.UtcNow }),
                     cancellationToken);
             }
-            else if (string.Equals(type, "command", StringComparison.Ordinal) &&
-                     root.TryGetProperty("payload", out var payload) &&
-                     payload.TryGetProperty("command", out var commandElement) &&
-                     TryExecuteCommand(commandElement.GetString()))
+            else if (string.Equals(type, "command", StringComparison.Ordinal))
             {
+                if (!TryExecuteCommand(command))
+                {
+                    await SendAsync(
+                        socket,
+                        CreateEnvelope(
+                            "error",
+                            new { code = "unknown-command", message = "The requested command is not supported." }),
+                        cancellationToken);
+                    continue;
+                }
+
                 await SendAsync(
                     socket,
                     CreateEnvelope(
@@ -417,6 +418,79 @@ public sealed class AnyAppWebBridge : IDisposable
                         new { sessionId }),
                     cancellationToken);
             }
+        }
+    }
+
+    internal static bool TryParseWebSocketEnvelope(
+        ReadOnlySpan<byte> message,
+        out string? type,
+        out string? command,
+        out string? errorCode,
+        out string? errorMessage)
+    {
+        type = null;
+        command = null;
+        errorCode = null;
+        errorMessage = null;
+
+        try
+        {
+            using var document = JsonDocument.Parse(message);
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                errorCode = "invalid-envelope";
+                errorMessage = "The bridge message must be a JSON object.";
+                return false;
+            }
+
+            if (!root.TryGetProperty("protocol", out var protocol) ||
+                protocol.ValueKind != JsonValueKind.Number ||
+                !protocol.TryGetInt32(out var version) ||
+                version != ProtocolVersion)
+            {
+                errorCode = "protocol-version";
+                errorMessage = $"Unsupported bridge protocol. Expected {ProtocolVersion}.";
+                return false;
+            }
+
+            if (!root.TryGetProperty("type", out var typeElement) ||
+                typeElement.ValueKind != JsonValueKind.String ||
+                string.IsNullOrWhiteSpace(type = typeElement.GetString()))
+            {
+                errorCode = "invalid-envelope";
+                errorMessage = "The bridge message requires a non-empty type.";
+                return false;
+            }
+
+            if (type is not ("hello" or "heartbeat" or "command" or "event"))
+            {
+                errorCode = "unsupported-message-type";
+                errorMessage = "The bridge message type is not supported.";
+                return false;
+            }
+
+            if (type == "command")
+            {
+                if (!root.TryGetProperty("payload", out var payload) ||
+                    payload.ValueKind != JsonValueKind.Object ||
+                    !payload.TryGetProperty("command", out var commandElement) ||
+                    commandElement.ValueKind != JsonValueKind.String ||
+                    string.IsNullOrWhiteSpace(command = commandElement.GetString()))
+                {
+                    errorCode = "invalid-command";
+                    errorMessage = "A command message requires a non-empty payload.command value.";
+                    return false;
+                }
+            }
+
+            return true;
+        }
+        catch (JsonException)
+        {
+            errorCode = "malformed-json";
+            errorMessage = "The bridge message is not valid JSON.";
+            return false;
         }
     }
 
