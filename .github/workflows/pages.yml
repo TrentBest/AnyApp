@@ -101,7 +101,7 @@ jobs:
           from pathlib import Path
 
           fps = Path("_site/index.html").read_text(encoding="utf-8")
-          for marker in ("WASD", "ARROWS", "E OR CLICK", "DISCOVERY RELAY", "PERMISSION RELAY", "LIFECYCLE RELAY", "HOST BAY OPEN", "LOCAL TEACHING MODEL", "ARRIVAL FILM", "SKIP INTRO", "NEXT BEAT", "aria-labelledby=\"panel-title\"", "data-turn=\"left\"", "data-turn=\"right\""):
+          for marker in ("WASD", "ARROWS", "E OR CLICK", "DISCOVERY RELAY", "PERMISSION RELAY", "LIFECYCLE RELAY", "HOST BAY OPEN", "LOCAL TEACHING MODEL", "ARRIVAL FILM", "SKIP INTRO", "NEXT BEAT", "REPLAY ARRIVAL", "aria-labelledby=\"panel-title\"", "data-turn=\"left\"", "data-turn=\"right\""):
               if marker not in fps:
                   raise SystemExit("FPS experience validation failed; missing: " + marker)
           fps_scripts = re.findall(r"<script>(.*?)</script>", fps, flags=re.DOTALL)
