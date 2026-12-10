@@ -20,6 +20,7 @@ using TheSingularityWorkshop.GUI.WPF;
 using TheSingularityWorkshop.Workshop.Gui;
 #if WORKSHOP_STORYBUILDER
 using StoryBuilder.MicroBundle;
+using StoryBuilder.StoryForge;
 #endif
 
 namespace TheSingularityWorkshop.AnyApp;
@@ -36,6 +37,8 @@ public partial class MainWindow : Window
     private bool _monikerMotionEnabled;
 #if WORKSHOP_STORYBUILDER
     private StoryBuilderAuthoringSurface? _storyBuilderSurface;
+    private readonly StoryBuilderDesktopPersistenceStore _storyBuilderPersistenceStore = new();
+    private StoryForgeArchive _storyForgeArchive = new();
     private bool _storyBuilderPersistenceAvailable = true;
 #endif
 
@@ -169,12 +172,37 @@ public partial class MainWindow : Window
                     !surface.Execute(StoryBuilderAuthoringCommands.SavePassage).Succeeded)
                     throw new InvalidOperationException("Could not create, edit, and link the persistence probe records.");
 
-                StoryBuilderDesktopPersistenceStore.Save(session, path);
+                var timeline = new StoryTimeline("probe-timeline", "Process restart timeline", "years", 1m);
+                var archive = new StoryForgeArchive(
+                    timelines: [timeline],
+                    events:
+                    [
+                        new StoryBuilder.StoryForge.StoryEvent(
+                            "probe-event",
+                            "Restart-surviving temporal event",
+                            timeline.At(42m),
+                            ["probe-entity"],
+                            StoryCertainty.Inferred,
+                            [new StoryProvenance("probe-source", "AnyApp process restart acceptance evidence", "issue-69")])
+                    ],
+                    stateFacts:
+                    [
+                        new EntityStateFact(
+                            "probe-fact",
+                            "probe-entity",
+                            "status",
+                            "active",
+                            new StoryTimeRange(timeline.At(40m), timeline.At(50m)),
+                            StoryCertainty.Contested,
+                            [new StoryProvenance("probe-fact-source", "Temporal fact provenance survives restart", "issue-69")])
+                    ]);
+                new StoryBuilderDesktopPersistenceStore(path).Save(session, archive);
             }
             else if (string.Equals(mode, "verify", StringComparison.OrdinalIgnoreCase))
             {
                 var session = new StoryBuilderAuthoringBundle().CreateSession("Fresh process");
-                if (!StoryBuilderDesktopPersistenceStore.LoadIfPresent(session, path))
+                var store = new StoryBuilderDesktopPersistenceStore(path);
+                if (!store.LoadIfPresent(session, out var archive))
                     throw new InvalidDataException("The previous process did not create a workspace save.");
 
                 var storyEvent = session.Workspace.Events.SingleOrDefault(item => item.Title == "Restart-surviving event")
@@ -187,6 +215,18 @@ public partial class MainWindow : Window
                     throw new InvalidDataException("The event-to-manuscript link did not survive process restart.");
                 if (!string.Equals(section.Body, "This authored passage survived a complete AnyApp process restart.", StringComparison.Ordinal))
                     throw new InvalidDataException("The edited passage body did not survive process restart.");
+
+                var temporal = new TemporalQueryEngine(archive.Events, archive.StateFacts)
+                    .QueryAt(new TemporalQuery(new StoryTime("probe-timeline", 42m), "probe-entity"));
+                var restoredEvent = temporal.Events.SingleOrDefault(item => item.Id == "probe-event")
+                    ?? throw new InvalidDataException("The Story Forge event was not restored at its timeline coordinate.");
+                var restoredFact = temporal.StateFacts.SingleOrDefault(item => item.Id == "probe-fact")
+                    ?? throw new InvalidDataException("The time-bounded Story Forge fact was not restored.");
+                if (restoredEvent.Certainty != StoryCertainty.Inferred ||
+                    restoredEvent.Provenance.Single().SourceId != "probe-source" ||
+                    restoredFact.Certainty != StoryCertainty.Contested ||
+                    restoredFact.Provenance.Single().SourceId != "probe-fact-source")
+                    throw new InvalidDataException("Story Forge certainty or provenance did not survive process restart.");
             }
             else
             {
@@ -214,7 +254,7 @@ public partial class MainWindow : Window
 
         try
         {
-            StoryBuilderDesktopPersistenceStore.LoadIfPresent(session);
+            _storyBuilderPersistenceStore.LoadIfPresent(session, out _storyForgeArchive);
         }
         catch (Exception exception) when (
             exception is IOException
@@ -275,7 +315,7 @@ public partial class MainWindow : Window
             {
                 try
                 {
-                    StoryBuilderDesktopPersistenceStore.Save(_storyBuilderSurface.Session);
+                    _storyBuilderPersistenceStore.Save(_storyBuilderSurface.Session, _storyForgeArchive);
                     Title = $"AnyApp — StoryBuilder — {result.Message} Saved.";
                 }
                 catch (Exception exception) when (
