@@ -45,7 +45,51 @@ jobs:
           -p:WorkshopSourceRoot="${{ github.workspace }}\_dependencies"
           --output artifacts/windows-x64
 
-      - name: Attach AnyApp.exe to the GitHub Release
+      - name: Record exact-source provenance and executable checksum
+        shell: pwsh
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+          SOURCE_REF: ${{ github.ref }}
+          REPOSITORY: ${{ github.repository }}
+          SERVER_URL: ${{ github.server_url }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $output = "artifacts/windows-x64"
+          $exe = Join-Path $output "AnyApp.exe"
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+            throw "The Windows release executable was not produced."
+          }
+
+          $provenance = [ordered]@{
+            schema = "anyapp.release-build.v1"
+            repository = $env:REPOSITORY
+            sourceRef = $env:SOURCE_REF
+            sourceSha = $env:SOURCE_SHA
+            rendererRepository = "TrentBest/TheSingularityWorkshop.Renderer"
+            rendererSourceSha = "50cde5e9b723c085bf77c62c7767150a8ed50fe3"
+            workflowRunId = $env:RUN_ID
+            workflowRunUrl = "$($env:SERVER_URL)/$($env:REPOSITORY)/actions/runs/$($env:RUN_ID)"
+            runtime = "win-x64"
+            configuration = "Release"
+            selfContained = $true
+            singleFile = $true
+            signed = $false
+          }
+          $provenancePath = Join-Path $output "build-provenance.json"
+          $provenance | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $provenancePath -Encoding utf8
+
+          $files = @($exe, $provenancePath)
+          $checksums = foreach ($file in $files) {
+            $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+            "{0}  {1}" -f $hash, (Split-Path $file -Leaf)
+          }
+          $checksums | Set-Content -LiteralPath (Join-Path $output "SHA256SUMS.txt") -Encoding ascii
+
+      - name: Attach release executable, checksum, and provenance
         uses: softprops/action-gh-release@v2
         with:
-          files: artifacts/windows-x64/AnyApp.exe
+          files: |
+            artifacts/windows-x64/AnyApp.exe
+            artifacts/windows-x64/SHA256SUMS.txt
+            artifacts/windows-x64/build-provenance.json
