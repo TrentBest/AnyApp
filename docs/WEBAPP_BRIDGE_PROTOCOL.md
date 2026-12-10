@@ -69,7 +69,7 @@ WebSocket connections use the same endpoint and token:
 
 `ws://127.0.0.1:{port}/?token={launchToken}`
 
-Every message carries protocol versioning and an envelope type. Initial protocol messages include:
+Every message carries protocol versioning and an envelope type. Text messages are limited to 64 KiB. Malformed JSON, non-object envelopes, unsupported protocol versions/types, and malformed command payloads receive a structured `error` envelope and do not terminate an otherwise healthy socket session. Unknown commands receive an `unknown-command` error rather than a success acknowledgement. Initial protocol messages include:
 
 - `hello`
 - `welcome`
