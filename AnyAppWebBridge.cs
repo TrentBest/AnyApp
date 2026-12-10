@@ -528,10 +528,14 @@ public sealed class AnyAppWebBridge : IDisposable
 
         try
         {
-            command = JsonSerializer.Deserialize<BridgeCommand>(
+            var parsedCommand = JsonSerializer.Deserialize<BridgeCommand>(
                 body,
                 new JsonSerializerOptions { PropertyNameCaseInsensitive = true })?.Command;
-            return !string.IsNullOrWhiteSpace(command);
+            if (string.IsNullOrWhiteSpace(parsedCommand))
+                return false;
+
+            command = parsedCommand;
+            return true;
         }
         catch (JsonException)
         {
