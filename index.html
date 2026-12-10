@@ -102,7 +102,7 @@ h2{margin:.65rem 0 0;font-size:clamp(2.1rem,4.8vw,4.8rem);line-height:.95;letter
 <article class="tile"><span class="index">03 / COMPOSITION</span><h3>Compose, don't duplicate</h3><p>AnyApp adapts verified MicroBundle artifacts into FSM_COS composition; it does not implement a competing scheduler.</p><a href="https://github.com/TrentBest/AnyApp/blob/development/docs/PORTABLE-MICROBUNDLE-COMPOSITION.md">Portable composition ↗</a></article>
 <article class="tile"><span class="index">04 / PRESENTATION</span><h3>Give the host its lane</h3><p>WPF presents semantic GUI surfaces while Experience rules and composition remain with their owners.</p><a href="https://github.com/TrentBest/AnyApp/blob/development/docs/EXPERIENCE_HOST_ADAPTER_CONTRACT.md">Host adapter ↗</a></article>
 <article class="tile"><span class="index">05 / STORYBUILDER</span><h3>Host authored worlds</h3><p>The native authoring surface exists; ordinary composition-package launch remains an explicit integration gate.</p><a href="https://github.com/TrentBest/AnyApp/issues/32">Package integration #32 ↗</a></article>
-<article class="tile"><span class="index">06 / PROOF</span><h3>Show the evidence</h3><p>Follow exact-revision Windows builds and tests. A green build is not a release or a GPU-production claim.</p><a href="https://github.com/TrentBest/AnyApp/actions/workflows/dotnet.yml">Windows CI ↗</a></article>
+<article class="tile"><span class="index">06 / PROOF</span><h3>Show the evidence</h3><p>Follow exact-revision Windows builds and tests. A green build is not a release or a GPU-production claim.</p><a href="https://github.com/TrentBest/AnyApp/actions/workflows/dotnet.yml">Windows CI ↗</a></article><article class="tile"><span class="index">07 / IDENTITY & FOOTPRINT</span><h3>What AnyApp is—and how large it is</h3><p>AnyApp is a Windows x64 WPF desktop host targeting .NET 10. Its self-contained single-file distribution carries the .NET runtime, so visitors do not need to install that runtime separately. The exact executable size is measured from the packaged build—not guessed from source or a framework-dependent stub.</p><p id="distribution-footprint">Waiting for an exact-revision Windows build measurement.</p><a href="https://github.com/TrentBest/AnyApp/actions/workflows/dotnet.yml">Inspect distribution build ↗</a></article>
 </div></div>
 </section>
 <section class="panel" id="panel-journey" role="tabpanel" aria-labelledby="tab-journey" hidden>
@@ -172,6 +172,7 @@ h2{margin:.65rem 0 0;font-size:clamp(2.1rem,4.8vw,4.8rem);line-height:.95;letter
   button.href='./'+record.file;button.download='AnyApp.exe';button.removeAttribute('aria-disabled');button.removeAttribute('tabindex');
   const mib=(record.bytes/1048576).toFixed(2);
   status.textContent='Windows x64 · self-contained single-file · '+mib+' MiB · build '+record.sourceSha.slice(0,12)+' · SHA-256 '+record.sha256.slice(0,12)+'…';
+  document.getElementById('distribution-footprint').textContent='Verified packaged EXE: '+record.bytes.toLocaleString()+' bytes ('+mib+' MiB). SHA-256: '+record.sha256+'.';
  }catch{
   button.addEventListener('click',event=>event.preventDefault());
   status.textContent='Download is temporarily unavailable until a successful Windows build for this exact Pages revision is included.';
