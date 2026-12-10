@@ -3,7 +3,7 @@
 
 # AnyApp — Native GPU Host Integration
 
-**Status:** host-integration plan; no graphics API selected and no GPU pixels claimed  
+**Status:** native host-integration plan; Visualize's optional Vulkan backend has offscreen software-Vulkan pixel proofs, while AnyApp surface presentation and physical-GPU evidence remain unimplemented  
 **Active branch:** `development`  
 **Scope:** integrate Visualize GPU presentation into the existing AnyApp/WPF host without moving WPF or native graphics types into the portable composition contracts.
 
@@ -31,10 +31,10 @@ RuntimeAssembly
                               Visualize frame/resource contracts
                                       |
                                       v
-                         Visualize.GPU backend (future)
+                         Visualize.GPU backend (Vulkan offscreen proof exists)
                                       |
                                       v
-                         AnyApp-owned WPF surface adapter
+                         AnyApp-owned WPF surface adapter (pending)
                                       |
                                       v
                            existing WPF window / pixels
@@ -58,7 +58,7 @@ Windows/WPF is the first implementation target because AnyApp currently targets 
 - `AnyAppRuntime.ComposeAsync` routes composition through `FsmCos`, using the local catalog for local bundles and a repository-backed catalog for manifests declaring published artifacts.
 - `MainWindow.LaunchManifestAsync` validates host semantic intent, calls the runtime composition path, and passes the resulting `RuntimeAssembly` to presentation selection.
 - `RendererDesktopProofView` consumes the Renderer diagnostic workload and the Renderer-to-Visualize frame adapter, then draws a WPF `DrawingContext` projection. It is a CPU/WPF diagnostic, **not** a GPU rendering proof.
-- The current Visualize GPU project defines API-neutral device/buffer contracts and workload encoding, but no selected native API backend or real surface presentation is available yet.
+- Visualize now has an optional Vulkan adapter with explicit device selection, native buffer upload/readback, offscreen indexed-instanced/depth-tested pixel proofs, and a same-queue compute-to-render pixel proof. The current CI proof uses Mesa lavapipe software Vulkan. This establishes offscreen correctness, not physical-GPU performance or AnyApp host presentation. See [Visualize native Vulkan proof](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/blob/development/docs/GPU_NATIVE_VULKAN_DEVICE_PROOF.md).
 
 These facts are the baseline for the next integration; they are not claims that a GPU backend has been implemented.
 
