@@ -66,6 +66,7 @@ jobs:
               "download manifest": "download.json",
               "direct executable download": "downloads/AnyApp.exe",
               "measured executable footprint": "distribution-footprint",
+              "Power locally capability explanation": "POWER LOCALLY",
               "StoryBuilder Pages handoff": "https://trentbest.github.io/StoryBuilder/",
               "StoryBuilder handoff": 'href="https://trentbest.github.io/StoryBuilder/"',
               "reduced-motion support": "prefers-reduced-motion",
