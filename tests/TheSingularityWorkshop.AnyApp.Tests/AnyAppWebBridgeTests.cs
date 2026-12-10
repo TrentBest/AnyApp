@@ -159,12 +159,16 @@ public sealed class AnyAppWebBridgeTests
     [InlineData("[]", "invalid-envelope")]
     [InlineData("{\"type\":\"hello\"}", "protocol-version")]
     [InlineData("{\"protocol\":2,\"type\":\"hello\"}", "protocol-version")]
+    [InlineData("{\"protocol\":\"1\",\"type\":\"hello\"}", "protocol-version")]
+    [InlineData("{\"protocol\":1.5,\"type\":\"hello\"}", "protocol-version")]
     [InlineData("{\"protocol\":1}", "invalid-envelope")]
     [InlineData("{\"protocol\":1,\"type\":7}", "invalid-envelope")]
     [InlineData("{\"protocol\":1,\"type\":\"unknown\"}", "unsupported-message-type")]
     [InlineData("{\"protocol\":1,\"type\":\"command\"}", "invalid-command")]
     [InlineData("{\"protocol\":1,\"type\":\"command\",\"payload\":[]}", "invalid-command")]
     [InlineData("{\"protocol\":1,\"type\":\"command\",\"payload\":{\"command\":\" \"}}", "invalid-command")]
+    [InlineData("{\"protocol\":1,\"type\":\"command\",\"payload\":{\"command\":7}}", "invalid-command")]
+    [InlineData("{\"protocol\":1,\"type\":\"command\",\"payload\":{\"command\":null}}", "invalid-command")]
     public void WebSocketParserRejectsMalformedOrUnsupportedEnvelopes(
         string json,
         string expectedErrorCode)
