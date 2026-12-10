@@ -16,7 +16,7 @@ A separate `fps.html` Native Host Bay is an opt-in first-person teaching experie
 
 The arrival sequence is text-captioned and intentionally silent: it does not autoplay audio. Its gateway/orbit visual is conceptual, while the Demonstration beat explains the real Discover → Verify → Compose → Present boundary without pretending to run FSM_COS in the browser. Visitors can skip immediately, progress manually, or replay the sequence from the Gateway panel.
 
-The Host Deck includes a **Download AnyApp** control that remains disabled unless the Pages artifact contains a successful Windows x64 build for the exact same source revision. The Pages workflow packages that build with a SHA-256 checksum and provenance record; it does not imply a signed installer or GitHub Release. This candidate download path is part of private staging and is not a public release.
+The Host Deck includes a **Download AnyApp** control that remains disabled unless the Pages artifact contains a successful Windows x64 build for the exact same source revision. The Pages workflow packages that build with a SHA-256 checksum and provenance record; it does not imply a signed installer or GitHub Release. This candidate download path is part of development staging and is not a public release.
 
 The Pages workflow assembles the static entry point, validates required product/architecture claims and cinematic controls, extracts each inline interaction script for a Node syntax check, and emits `build.json` with source SHA, ref, workflow, and run identity. Publication remains a separate, owner-authorized workflow-dispatch action; ordinary pushes and pull requests build and validate but do not deploy.
 
@@ -201,7 +201,7 @@ The playground should grow from working vertical slices, not a large speculative
 
 ## 8. Windows download and provenance
 
-The public Host Deck may expose a **Download AnyApp** control only when the Pages build can resolve a completed, successful `.NET` workflow artifact for the exact same AnyApp commit SHA. The Pages build packages that executable as `downloads/AnyApp-win-x64.zip`, alongside a SHA-256 checksum, a short distribution note, and the source-dependency revision manifest captured by the Windows build.
+When the Host Deck is published, it may expose a **Download AnyApp** control only when the Pages build can resolve a completed, successful `.NET` workflow artifact for the exact same AnyApp commit SHA. The Pages build packages that executable as `downloads/AnyApp-win-x64.zip`, alongside a SHA-256 checksum, a short distribution note, and the source-dependency revision manifest captured by the Windows build.
 
 The browser reads `download.json` and enables the control only when its source SHA matches the page's own `build.json` record. Missing, expired, failed, or mismatched Windows artifacts leave the control disabled. A manually authorized Pages deployment with `deploy=true` fails closed if the exact-revision executable is unavailable; it must never publish a dead download link.
 
@@ -221,7 +221,7 @@ This is a self-contained Windows x64 development distribution, not a signed inst
 
 Before building the first browser demo, inventory:
 
-- the current Pages deployment workflow and published artifact;
+- the current Pages build workflow and validated artifact;
 - the browser host's actual composition path;
 - which Experience manifests and MicroBundles are browser-compatible;
 - the current Renderer frame/command contract and its Visualize adapter;
