@@ -152,4 +152,56 @@ public sealed class AnyAppWebBridgeTests
             out var command));
         Assert.Equal("return-hub", command);
     }
+
+    [Theory]
+    [InlineData("{", "malformed-json")]
+    [InlineData("null", "invalid-envelope")]
+    [InlineData("[]", "invalid-envelope")]
+    [InlineData("{\"type\":\"hello\"}", "protocol-version")]
+    [InlineData("{\"protocol\":2,\"type\":\"hello\"}", "protocol-version")]
+    [InlineData("{\"protocol\":1}", "invalid-envelope")]
+    [InlineData("{\"protocol\":1,\"type\":7}", "invalid-envelope")]
+    [InlineData("{\"protocol\":1,\"type\":\"unknown\"}", "unsupported-message-type")]
+    [InlineData("{\"protocol\":1,\"type\":\"command\"}", "invalid-command")]
+    [InlineData("{\"protocol\":1,\"type\":\"command\",\"payload\":[]}", "invalid-command")]
+    [InlineData("{\"protocol\":1,\"type\":\"command\",\"payload\":{\"command\":\" \"}}", "invalid-command")]
+    public void WebSocketParserRejectsMalformedOrUnsupportedEnvelopes(
+        string json,
+        string expectedErrorCode)
+    {
+        Assert.False(AnyAppWebBridge.TryParseWebSocketEnvelope(
+            System.Text.Encoding.UTF8.GetBytes(json),
+            out var type,
+            out var command,
+            out var errorCode,
+            out var errorMessage));
+
+        Assert.Null(type);
+        Assert.Null(command);
+        Assert.Equal(expectedErrorCode, errorCode);
+        Assert.False(string.IsNullOrWhiteSpace(errorMessage));
+    }
+
+    [Theory]
+    [InlineData("{\"protocol\":1,\"type\":\"hello\"}", "hello", null)]
+    [InlineData("{\"protocol\":1,\"type\":\"heartbeat\"}", "heartbeat", null)]
+    [InlineData("{\"protocol\":1,\"type\":\"event\"}", "event", null)]
+    [InlineData("{\"protocol\":1,\"type\":\"command\",\"payload\":{\"command\":\"return-hub\"}}", "command", "return-hub")]
+    public void WebSocketParserAcceptsSupportedEnvelopes(
+        string json,
+        string expectedType,
+        string? expectedCommand)
+    {
+        Assert.True(AnyAppWebBridge.TryParseWebSocketEnvelope(
+            System.Text.Encoding.UTF8.GetBytes(json),
+            out var type,
+            out var command,
+            out var errorCode,
+            out var errorMessage));
+
+        Assert.Equal(expectedType, type);
+        Assert.Equal(expectedCommand, command);
+        Assert.Null(errorCode);
+        Assert.Null(errorMessage);
+    }
 }
