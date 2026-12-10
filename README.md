@@ -6,7 +6,7 @@
 [![Sith Policy](assets/sith-policy.svg)](https://github.com/TrentBest/AnyApp/actions/workflows/sith-policy.yml)
 AnyApp is the desktop proof of the composition architecture.
 
-**Development staging preview (not a published Pages deployment):** the Host Deck and [Native Host Bay FPS source](fps.html) are being developed and validated on `development`. The FPS scene is an explicitly local teaching model, not a native runtime or live telemetry surface. Pages builds assemble and validate the candidate artifact, including exact-revision Windows x64 packaging when the matching build is available; publication is intentionally withheld until the repository is ready and you authorize the public transition.
+**Development staging preview (not a published Pages deployment):** the Host Deck and [Native Host Bay FPS source](fps.html) are being developed and validated on `development`. The FPS scene is an explicitly local teaching model, not a native runtime or live telemetry surface. Pages builds assemble and validate the candidate artifact, including exact-revision Windows x64 packaging when the matching build is available; the Pages deployment is intentionally withheld until the showcase is ready and you authorize publication.
 
 It is the Windows desktop counterpart to the browser-facing WebPage/WebForge host: the desktop of the Workshop, not another application-specific framework.
 
