@@ -16,6 +16,8 @@ Open `AnyApp.sln` in Visual Studio and select `Release | Any CPU`; restore/build
 
 To deliberately evaluate the published-package compatibility graph, pass `-p:WorkshopUseRepositorySources=false` to restore and subsequent build/test/publish commands. CI baseline does this explicitly.
 
+The release executable workflow also forces `WorkshopUseRepositorySources=false` for both restore and publish. This is required because `Directory.Build.props` defaults local/CI builds to source mode; a release checkout must not accidentally attempt to resolve a missing sibling-source workspace. The workflow uses the public NuGet feed and therefore remains blocked until the package-mode dependencies listed below are actually available.
+
 ## Development source integration
 
 The `.github/workflows/dotnet.yml` workflow runs for pushes to `development` and pull requests targeting `development`. It checks out the dependent repositories' `development` branches under `_dependencies/` and builds the source graph with:
