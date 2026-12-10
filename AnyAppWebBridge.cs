@@ -435,7 +435,7 @@ public sealed class AnyAppWebBridge : IDisposable
 
         try
         {
-            using var document = JsonDocument.Parse(message);
+            using var document = JsonDocument.Parse(message.ToArray());
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
@@ -465,6 +465,7 @@ public sealed class AnyAppWebBridge : IDisposable
 
             if (type is not ("hello" or "heartbeat" or "command" or "event"))
             {
+                type = null;
                 errorCode = "unsupported-message-type";
                 errorMessage = "The bridge message type is not supported.";
                 return false;
@@ -478,6 +479,7 @@ public sealed class AnyAppWebBridge : IDisposable
                     commandElement.ValueKind != JsonValueKind.String ||
                     string.IsNullOrWhiteSpace(command = commandElement.GetString()))
                 {
+                    type = null;
                     errorCode = "invalid-command";
                     errorMessage = "A command message requires a non-empty payload.command value.";
                     return false;
