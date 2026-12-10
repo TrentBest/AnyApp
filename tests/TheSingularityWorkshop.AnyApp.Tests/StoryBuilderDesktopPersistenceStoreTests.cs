@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using StoryBuilder.MicroBundle;
 using StoryBuilder.Core.Services;
+using StoryBuilder.Persistence;
 using TheSingularityWorkshop.FSM_Serialization;
 using StoryBuilder.StoryForge;
 using Xunit;
