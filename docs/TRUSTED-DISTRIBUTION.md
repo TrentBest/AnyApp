@@ -122,7 +122,7 @@ That lets us start with the least expensive legitimate path available to us and 
 
 The current AnyApp development line is **not yet a publicly trusted release**.
 
-It builds the desktop host and exercises the composition architecture, but there is currently no production signing identity attached to the repository's release process.
+It builds the desktop host and exercises the composition architecture, but there is currently no production signing identity attached to the repository's release process. The development release workflow now records the exact AnyApp source SHA, pinned Renderer source SHA, workflow run identity, runtime/build settings, and SHA-256 hashes for the executable and provenance file. These artifacts improve traceability and integrity checking; they do **not** provide Authenticode signing, a trusted publisher identity, or SmartScreen reputation. The release workflow remains gated by an actual owner-published GitHub Release event and is not run by ordinary development pushes.
 
 Therefore:
 
