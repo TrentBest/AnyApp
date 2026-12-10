@@ -20,6 +20,7 @@ using TheSingularityWorkshop.GUI.WPF;
 using TheSingularityWorkshop.Workshop.Gui;
 #if WORKSHOP_STORYBUILDER
 using StoryBuilder.MicroBundle;
+using StoryBuilder.Persistence;
 using StoryBuilder.StoryForge;
 #endif
 
