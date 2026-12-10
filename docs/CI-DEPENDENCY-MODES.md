@@ -16,7 +16,7 @@ Open `AnyApp.sln` in Visual Studio and select `Release | Any CPU`; restore/build
 
 To deliberately evaluate the published-package compatibility graph, pass `-p:WorkshopUseRepositorySources=false` to restore and subsequent build/test/publish commands. CI baseline does this explicitly.
 
-The release executable workflow also forces `WorkshopUseRepositorySources=false` for both restore and publish. This is required because `Directory.Build.props` defaults local/CI builds to source mode; a release checkout must not accidentally attempt to resolve a missing sibling-source workspace. The workflow uses the public NuGet feed and therefore remains blocked until the package-mode dependencies listed below are actually available.
+The release executable workflow forces `WorkshopUseRepositorySources=false` for both restore and publish, and supplies an explicit shared source root containing the pinned Renderer commit `50cde5e9b723c085bf77c62c7767150a8ed50fe3`. Renderer is the intentional source/MicroBundle exception in both dependency modes; the remaining dependencies restore from the public NuGet feed. This is required because `Directory.Build.props` defaults local/CI builds to source mode and AnyApp validates the Renderer source checkout even in package mode. The workflow therefore does not accidentally resolve an absent sibling workspace, but it remains blocked until the package-mode dependencies listed below are actually available.
 
 ## Development source integration
 
