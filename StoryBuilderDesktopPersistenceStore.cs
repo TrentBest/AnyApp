@@ -1,6 +1,7 @@
 #if WORKSHOP_STORYBUILDER
 using System.IO;
 using StoryBuilder.Core.Services;
+using StoryBuilder.MicroBundle;
 using StoryBuilder.Persistence;
 using StoryBuilder.StoryForge;
 using TheSingularityWorkshop.FSM_Serialization;
