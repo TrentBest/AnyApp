@@ -1,6 +1,8 @@
 #if WORKSHOP_STORYBUILDER
 using System.Diagnostics;
 using StoryBuilder.MicroBundle;
+using StoryBuilder.Core.Services;
+using TheSingularityWorkshop.FSM_Serialization;
 using StoryBuilder.StoryForge;
 using Xunit;
 
@@ -57,6 +59,36 @@ public sealed class StoryBuilderDesktopPersistenceStoreTests
 
             store.Save(restored, restoredArchive);
             Assert.Equal(aggregateBytes, File.ReadAllBytes(store.GetAuthoringPath()));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void LoadIfPresent_UpgradesLegacyWorkspaceOnlySaveAfterAggregateWrite()
+    {
+        var directory = CreateTemporaryDirectory();
+        try
+        {
+            var original = new StoryBuilderAuthoringBundle().CreateSession("Legacy workspace");
+            var surface = new StoryBuilderAuthoringSurface(original);
+            Assert.True(surface.Execute(StoryBuilderAuthoringCommands.CreateEvent, "Legacy event").Succeeded);
+            using var memory = new MemoryBinaryStream();
+            StoryWorkspaceBinaryDocument.FromSession(original).Pack(memory);
+            var legacyPath = Path.Combine(directory, "StoryBuilder.workspace.bin");
+            File.WriteAllBytes(legacyPath, memory.ToArray());
+
+            var store = new StoryBuilderDesktopPersistenceStore(directory);
+            var restored = new StoryBuilderAuthoringBundle().CreateSession("Fresh session");
+            Assert.True(store.LoadIfPresent(restored, out var archive));
+
+            Assert.Contains(restored.Workspace.Events, item => item.Title == "Legacy event");
+            Assert.Empty(archive.Events);
+            Assert.True(File.Exists(store.GetAuthoringPath()));
+            Assert.True(File.Exists(legacyPath + ".migrated"));
+            Assert.False(File.Exists(legacyPath));
         }
         finally
         {
