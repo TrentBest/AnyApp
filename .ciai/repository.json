@@ -73,12 +73,12 @@
       "capability": "HTTP transport used by native audio and repository adapters"
     },
     {
-      "repository": "TrentBest/TheSingularityWorkshop.GrammarAi",
-      "capability": "host semantic-intent grammar validation"
-    },
-    {
       "repository": "TrentBest/TheSingularityWorkshop.GUI",
       "capability": "semantic GUI and WPF presentation adapter"
+    },
+    {
+      "repository": "TrentBest/TheSingularityWorkshop.GrammarAi",
+      "capability": "host semantic-intent grammar validation"
     },
     {
       "repository": "TrentBest/TheSingularityWorkshop.MicroBundleDomain",
