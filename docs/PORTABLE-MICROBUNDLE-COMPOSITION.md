@@ -61,3 +61,12 @@ The portable-composition tests still prove only that digestless roots and duplic
 - Keep StoryBuilder composition-package dispatch separate from `ExperienceManifest`; the package adapter and the portable MicroBundle path are related host boundaries, not interchangeable payload formats.
 
 No release, package publication, signing, or deployment is implied by this source-mode implementation.
+
+
+## Persistent slot-allocation limitation
+
+The current FSM_COS slot-index API provides `ResolveOrAssignMany`, which reserves a complete ontology set through one durable compare-and-swap snapshot write. The current Repository portable catalog still calls `ResolveOrAssign` once per ontology after closure validation. The catalog does not publish its in-memory binding set until all entries are staged, but a cancellation or storage failure between those individual writes can leave a prefix of new platform-local slots persisted.
+
+This is an upstream catalog-consumer correction, not an AnyApp-owned allocator. It is tracked in [MicroBundleRepository #24](https://github.com/TrentBest/TheSingularityWorkshop.MicroBundleRepository/issues/24), with the source finding recorded by the AnyApp consumer audit. The intended correction is one `ResolveOrAssignMany` call after complete closure/dependency validation, followed by construction of the final binding set from that single returned snapshot. AnyApp will consume the corrected owner implementation rather than fork slot persistence.
+
+Until that correction and the positive repository-backed fixture are verified, describe portable composition as a source-mode capability with a validated implementation path and an outstanding end-to-end proof—not as a fully proven Renderer → Visualize Experience publication flow.
