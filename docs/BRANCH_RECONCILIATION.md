@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-11  
 **Active source branch:** `development`  
-**Development head audited:** `0adba5c19c238dbdea6eb552230d70e222f41e64`  
+**Development head used for the latest branch comparisons:** `ced0207bd3e9de25466e4f24bd9e6d50dde6a724`  
 **Canonical branch policy:** exactly `master` and `development`.
 
 ## Live inventory
@@ -12,11 +12,11 @@ The live remote inventory contains four branches:
 | Branch | Comparison with `development` | Related work | Current disposition |
 |---|---:|---|---|
 | `development` | baseline | Active implementation | Canonical active-work branch |
-| `master` | 66 ahead / 774 behind; diverged | Released baseline, release workflow, Sith policy and historical host/branding assets | Canonical immutable baseline; preserve without merge/reset |
-| `fix/bridge-origin-allowlist` | 8 ahead / 228 behind; diverged | Draft PR [#61](https://github.com/TrentBest/AnyApp/pull/61) | **READY FOR OWNER DELETION** — implementation, protocol documentation, and tests are superseded by the more complete current `development` implementation |
-| `integration/ciai-repository-contract` | 3 ahead / 200 behind; diverged | Draft PR [#63](https://github.com/TrentBest/AnyApp/pull/63) | **READY FOR OWNER DELETION** — its v1 manifest and caller workflow are superseded by the current v2 repository contract and Pages-integrated CiAi contract; optional badge-only edits were not adopted |
+| `master` | 66 ahead / 782 behind; diverged | Released baseline, release workflow, Sith policy and historical host/branding assets | Canonical immutable baseline; preserve without merge/reset |
+| `fix/bridge-origin-allowlist` | 8 ahead / 236 behind; diverged | Draft PR [#61](https://github.com/TrentBest/AnyApp/pull/61) | **READY FOR OWNER DELETION** — implementation, protocol documentation, and tests are superseded by the more complete current `development` implementation |
+| `integration/ciai-repository-contract` | 3 ahead / 208 behind; diverged | Draft PR [#63](https://github.com/TrentBest/AnyApp/pull/63) | **READY FOR OWNER DELETION** — its v1 manifest and caller workflow are superseded by the current v2 repository contract and Pages-integrated CiAi contract; optional badge-only edits were not adopted |
 
-Comparisons use the audited `development` head above. The two noncanonical branches remain open draft PR heads; no automated deletion or PR closure has been performed.
+Comparisons use the development head above. The two noncanonical branches remain open draft PR heads; no automated deletion or PR closure has been performed. The latest source/CI evidence below is tied to the earlier verified documentation baseline; the later changes in this audit are documentation-only.
 
 ## Full delta review
 
@@ -43,7 +43,7 @@ No unique functional contract from this branch is required by the current develo
 
 ### Master preservation
 
-`master` remains substantially divergent (66 commits ahead and 774 behind). Its unique history includes the Windows release workflow, Sith policy workflow/assets, semantic exchange, and earlier README/landing-page material. This is not a candidate for wholesale merge or reset. Keep the released baseline untouched.
+`master` remains substantially divergent (66 commits ahead and 782 behind). Its unique history includes the Windows release workflow, Sith policy workflow/assets, semantic exchange, and earlier README/landing-page material. This is not a candidate for wholesale merge or reset. Keep the released baseline untouched.
 
 ## Exact-head evidence
 
