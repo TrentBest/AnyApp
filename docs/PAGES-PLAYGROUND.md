@@ -6,7 +6,7 @@ The **root Pages destination is the Native Host Bay FPS**, not the information d
 
 The Native Host Bay is a local ray-cast first-person teaching model with:
 
-- a five-beat, captioned cinematic arrival that reveals the Workshop's purpose, AnyApp's host role, the composition boundary, and the visitor's three-relay mission;
+- a four-beat, captioned cinematic arrival that reveals the Workshop's purpose, AnyApp's host role, the composition boundary, and the visitor's three-relay mission;
 - a slowly moving first-person establishing view behind the cinematic, with manual progression, skip, Enter, and reduced-motion behavior;
 - WASD movement, arrow-key turning, optional pointer-lock mouse look, click/E interaction, and mobile touch controls for movement and turning;
 - three interactive relays—Discovery, Permission, and Lifecycle—followed by a gated Host Bay entrance;
