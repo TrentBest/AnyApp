@@ -8,7 +8,7 @@
 
 AnyApp is a native desktop application host. It is analogous to a web-app host or server-app host in that it hosts Experiences, but it owns Windows process lifecycle, local installation, host policy, local persistence boundaries, manifest discovery, native presentation, and consent. It does not own each Experience's domain behavior or the Forge's authoring semantics.
 
-A supplied Experience manifest/deep link remains an explicit launch request. When no launch request is supplied, AnyApp enters its default Workshop experience. The Workshop Garden is the intended diegetic landing domain; the Workshop Moniker is the existing startup identity/presentation Experience. The Forge is an ordinary authoring/navigation Experience entered from the Workshop, not a host-specific startup mode.
+A supplied Experience manifest/deep link remains an explicit launch request. When no launch request is supplied, the intended destination is the Workshop Garden, but the current source does not yet implement that no-manifest journey: it returns the Experience Browser decision when no cached manifest exists, and can launch the Forge Experience when the catalogue is empty. The Workshop Moniker is the shared identity/presentation Experience used in the development composition path and handoff. The Forge is an ordinary authoring/navigation Experience entered from the Workshop, not a host-specific startup mode.
 
 ## 2. First-run arrival
 
@@ -109,12 +109,12 @@ Verified on AnyApp `development` during this audit:
 
 - `MainWindow.OnLoaded` checks published deep-link requests and local manifest-file arguments before the default Experience path.
 - `StartDefaultExperienceAsync` uses `ExperienceStartupCoordinator.ReconcileAsync`, loading the last manifest/publication and checking repository availability; it can browse Experiences, launch the Forge fallback, or launch the selected manifest.
-- The README documents the Workshop Moniker as the default development startup Experience.
+- The README documents a direct development CLI launch of the Moniker manifest. That is not the same as the no-manifest startup path: the current coordinator returns Browse Experiences when no cached manifest exists, and the host can fall back to the Forge Experience when no publications are listed.
 - The Workshop Garden is already tracked as the intended manifest-driven, diegetic default landing environment in issue #34.
 - The Forge is already specified as an Experience, not a host-specific application mode, in issue #6.
 - `LastManifestStore` currently writes host recovery generations under `%LOCALAPPDATA%/TheSingularityWorkshop/AnyApp`.
 - `StoryBuilderDesktopPersistenceStore` is currently a separate native authoring persistence path; it must not become the guest staging root.
-- `AnyAppProtocolRegistration.Register()` is already called during native window construction, but this alone is not proof of a production installer, signed package, or safe manifest file association.
+- `AnyAppProtocolRegistration.Register()` is called during native window construction. It currently writes the per-user `HKCU\\Software\\Classes\\anyapp` protocol command using `Environment.ProcessPath` on each launch. This is not proof of a production installer, a signed package, a manifest file association, or a managed update/uninstall lifecycle. A relocation flow must re-register the protocol against the verified destination executable and account for the stale original command.
 - The existing Profiles integration issue #33 already assigns authentication integration, principal resolution, authorization, persistence adapters, and trusted observer context to AnyApp, while Profiles owns profile/persona semantics and disclosure projections.
 - The current README/Pages docs describe a direct self-contained EXE candidate as unsigned and not a trusted installer/release.
 
