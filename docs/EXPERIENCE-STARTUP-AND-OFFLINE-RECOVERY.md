@@ -7,15 +7,16 @@ AnyApp starts by reconciling the last locally usable Experience with the current
 
 ## What happens at startup
 
-1. AnyApp loads the last cached manifest and its optional publication record.
-2. If there is no usable cached manifest, AnyApp opens the Forge/browse surface so the user can select an Experience.
-3. If the catalog is reachable, AnyApp compares the cached publication identity and version with the catalog.
-4. If the publication is unchanged, AnyApp can resume the cached manifest without fetching the immutable manifest again.
-5. If the publication changed, AnyApp fetches the current manifest and verifies that its Experience identity and version match the catalog entry before using it.
-6. If the catalog cannot be reached, AnyApp may resume the last valid cached manifest. It does not rewrite the cached publication identity based on an offline observation.
-7. If a previously published Experience is no longer present in the catalog, the host follows the Forge path rather than silently treating the old publication as current.
+1. AnyApp first handles explicit published deep-link requests and local manifest-file arguments; these take precedence over default startup.
+2. On the no-explicit-request path, AnyApp loads the last cached manifest and its optional publication record.
+3. If there is no usable cached manifest, the coordinator returns the Experience Browser decision. The host lists published Experiences; if the list is empty, the current implementation launches the Forge Experience.
+4. If the catalog is reachable, AnyApp compares the cached publication identity and version with the catalog.
+5. If the publication is unchanged, AnyApp can resume the cached manifest without fetching the immutable manifest again.
+6. If the publication changed, AnyApp fetches the current manifest and verifies that its Experience identity and version match the catalog entry before using it.
+7. If the catalog cannot be reached, AnyApp may resume the last valid cached manifest. It does not rewrite the cached publication identity based on an offline observation.
+8. If a previously published Experience is no longer present in the catalog, the host follows the Forge path rather than silently treating the old publication as current.
 
-“Forge” means the host's browse/selection surface. It does not mean that AnyApp automatically selects or executes a different Experience.
+**The Experience Browser and Forge are distinct.** The Browser is a host presentation surface for published Experience selection. The Forge is itself an Experience, composed through the normal host path; it is not merely another name for the host's browse UI. The current coordinator's `BrowseExperiences` decision is separate from its `LaunchForge` decision.
 
 ## Offline behavior
 
@@ -38,9 +39,13 @@ A save writes the candidate generation before promoting the active-generation po
 
 Legacy flat cache files remain supported for compatibility. New writes use generation-based storage.
 
+## First-run direction versus current recovery behavior
+
+The intended no-manifest first-run destination is the Workshop Garden, introduced by the Moniker and Hermit's guest/identity choice. That sequence is tracked by [Workshop Garden #34](https://github.com/TrentBest/AnyApp/issues/34) and specified in [First-run guest, identity, and installation](FIRST-RUN-GUEST-AND-INSTALLATION.md). It is **not yet the current no-manifest implementation**. The existing coordinator still returns Browse Experiences when there is no cached manifest, and the host can fall back to the Forge when no publications are listed. Do not describe the Garden, Hermit recognition, guest gating, or temporary guest staging as implemented until source and tests prove them.
+
 ## What users should do
 
-- **First launch or no valid cache:** open Forge and choose an Experience while the catalog is available.
+- **First launch or no valid cache:** the current implementation opens the Experience Browser; if the catalogue is empty it launches the Forge Experience. The intended Garden-first guest flow remains planned.
 - **Catalog temporarily unavailable:** restart or retry when the service is reachable. If a valid cached manifest exists, AnyApp can resume it without changing the recorded publication identity.
 - **A publication is missing or has changed:** use Forge to inspect/select an available Experience. Do not assume the cached version is still the catalog's current publication.
 - **Cache files appear damaged:** preserve the cache for diagnosis. Do not manually edit the manifest, publication record, generation folders, or active pointer; the digest and identity checks are intended to detect inconsistent data.
