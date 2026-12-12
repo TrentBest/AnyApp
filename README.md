@@ -62,9 +62,9 @@ This launches the local development Moniker Experience path described below. It 
 
 When AnyApp starts without an explicit Experience manifest or deep link, the intended destination is the Workshop Garden, introduced by the Workshop Moniker. Guests may enter and explore without identifying themselves; authoring and durable creation require a trusted host identity and authorization. Hermit's identify/register/remain-mysterious welcome, isolated temporary guest staging, and consented first-run executable relocation are architecture direction, not yet implemented behavior. See [First-run guest, identity, and installation](docs/FIRST-RUN-GUEST-AND-INSTALLATION.md) and [Workshop Garden #34](https://github.com/TrentBest/AnyApp/issues/34).
 
-## Startup is now the common Workshop Moniker
+## The Workshop Moniker and first-run destination
 
-AnyApp enters through the same Workshop Moniker Experience surface used to establish the Workshop identity before another Experience is entered.
+The Workshop Moniker is the shared identity/presentation Experience and is used during Experience handoff. **The complete no-manifest first-run sequence is not yet implemented.** Source inspection shows that `StartDefaultExperienceAsync` currently reconciles the last manifest; when none is available, `ExperienceStartupCoordinator` returns the Experience Browser decision, and an empty/unavailable catalogue can fall back to the Forge Experience. The Workshop Garden is the intended diegetic default destination tracked by [issue #34](https://github.com/TrentBest/AnyApp/issues/34), but must not be described as the current no-manifest startup behavior until the host path and tests prove it. The planned arrival is Moniker threshold → spatial Workshop reveal → Hermit's guest/identity choice → Garden.
 
 The native manifestation follows this boundary:
 
