@@ -11,7 +11,7 @@ The Native Host Bay is a local ray-cast first-person teaching model with:
 - WASD movement, arrow-key turning, optional pointer-lock mouse look, click/E interaction, and mobile touch controls for movement and turning;
 - three interactive relays—Discovery, Permission, and Lifecycle—followed by a gated Host Bay entrance;
 - explicit source-linked exhibits for host discovery, admission/permission, native lifecycle, composition, and the execution boundary;
-- keyboard-accessible controls, a labelled scene and relay dialog, and no network calls or autoplay audio.
+- keyboard-accessible controls, a labelled scene and relay dialog, no analytics/telemetry calls or autoplay audio, and only two read-only static metadata requests (`download.json` and `build.json`) to verify the exact-revision executable before enabling its download.
 
 The FPS is an **illustrative browser teaching model**. It does not execute native AnyApp/WPF, FSM_COS, FSM_Execution, a live Experience catalogue, GPU workloads, or native host telemetry. The scene is not represented as a live desktop runtime. The opening film is silent and captioned; users can skip it, advance manually, or let it progress automatically when reduced motion is not requested.
 
@@ -19,11 +19,11 @@ The companion Host Deck explains what AnyApp actually is: a Windows x64 WPF desk
 
 ### Windows executable and measured footprint
 
-The Host Deck exposes a direct `AnyApp.exe` download only when the Pages build finds a successful Windows x64 self-contained single-file artifact from the **exact same source SHA** as the Pages build. The workflow copies that executable to `downloads/AnyApp.exe`, emits `download.json` with the exact byte count, MiB size, SHA-256, source revision, and build run, and places a checksum plus build/readme provenance alongside it. The page refuses to enable the download if the manifest, source SHA, file path, size, or digest is missing or invalid.
+The FPS Host Bay exposes a diegetic **GET ANYAPP** action in its header, and the companion Host Deck retains its download control. Both enable a direct `AnyApp.exe` download only when the Pages build finds a successful Windows x64 self-contained single-file artifact from the **exact same source SHA** as the Pages build. The FPS action verifies `download.json` against `build.json` before becoming active; it remains disabled when metadata is absent, stale, or invalid. The workflow copies that executable to `downloads/AnyApp.exe`, emits `download.json` with the exact byte count, MiB size, SHA-256, source revision, and build run, and places a checksum plus build/readme provenance alongside it. Both entry points refuse to enable the download if the manifest, source SHA, file path, size, or digest is missing or invalid.
 
 The size displayed to visitors is the measured size of that actual packaged executable, not the source tree, framework-dependent application stub, or publish directory. It will remain unavailable until the matching Windows build passes. The development distribution is self-contained but **not code-signed**; it is not a trusted installer, public GitHub Release, or production release.
 
-The Pages workflow validates the Host Deck's architecture/claim markers, validates the FPS mission and cinematic controls, extracts both pages' inline scripts for Node syntax checks, and emits `build.json` with source SHA, ref, workflow, and run identity. It assembles a static artifact on ordinary pushes and pull requests. Public deployment remains a separate owner-authorized workflow-dispatch action; no ordinary push publishes the site.
+The Pages workflow validates the Host Deck's architecture/claim markers, validates the FPS mission, cinematic controls, and verified-download affordance, extracts both pages' inline scripts for Node syntax checks, and emits `build.json` with source SHA, ref, workflow, and run identity. It assembles a static artifact on ordinary pushes and pull requests. Public deployment remains a separate owner-authorized workflow-dispatch action; no ordinary push publishes the site.
 
 **Not implemented by this Pages artifact:** browser-hosted FSM_COS composition, live browser Experience-catalog retrieval, a runnable web playground, synchronized Renderer/Visualize frame inspection, native WPF/GPU execution in the browser, a production GPU compute backend, or a live native-host session. The ray-cast scene is a teaching projection, not a Renderer/Visualize capture.
 
