@@ -58,6 +58,10 @@ This launches the local development Moniker Experience path described below. It 
 - [Historical publish-size experiment](docs/PUBLISH-SIZE-EXPERIMENT.md) — archived publish-size/startup measurements and the bundle-manifest inspection tool.
 - [CiAi evidence integration](docs/CIAI_EVIDENCE_INTEGRATION.md) — exact-run observation, provenance/TRX production, and the remaining trusted-ingestion boundary.
 
+## First-run identity and installation
+
+When AnyApp starts without an explicit Experience manifest or deep link, the intended destination is the Workshop Garden, introduced by the Workshop Moniker. Guests may enter and explore without identifying themselves; authoring and durable creation require a trusted host identity and authorization. Hermit's identify/register/remain-mysterious welcome, isolated temporary guest staging, and consented first-run executable relocation are architecture direction, not yet implemented behavior. See [First-run guest, identity, and installation](docs/FIRST-RUN-GUEST-AND-INSTALLATION.md) and [Workshop Garden #34](https://github.com/TrentBest/AnyApp/issues/34).
+
 ## Startup is now the common Workshop Moniker
 
 AnyApp enters through the same Workshop Moniker Experience surface used to establish the Workshop identity before another Experience is entered.
