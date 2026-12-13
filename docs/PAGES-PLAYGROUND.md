@@ -39,7 +39,7 @@ Implementation references:
 - [StoryBuilder coordination issue #17](https://github.com/TrentBest/StoryBuilder/issues/17)
 - [Shared Workshop narrative coordination #21](https://github.com/TrentBest/StoryBuilder/issues/21)
 
-**Status:** the root FPS experience, cinematic arrival, Host Deck companion, and exact-revision direct-EXE packaging are implemented in source; the current source revision still requires exact-head Windows/Pages workflow verification before a download is available. No public deployment is claimed.  
+**Status (2026-12-13):** the root FPS experience, cinematic arrival, Host Deck companion, and exact-revision direct-EXE packaging are implemented in source. At source revision `f871df167c20c9cad3448a610b1dc42d890ff5c3`, the Windows x64 build and Pages artifact-validation workflows both succeeded (Windows run `49045641440`; Pages run `49045641737`). The Pages artifact is a validated candidate, not a public deployment; its download remains an unsigned development executable, not a trusted installer or production release. Public deployment remains a separate owner-authorized workflow-dispatch action. No public deployment is claimed.  
 **Target:** the AnyApp GitHub Pages experience, developed alongside the native AnyApp host.  
 **Primary objective:** teach the Workshop ecosystem by letting visitors explore a place, interact with real domain boundaries, and inspect the source/evidence behind every claim.
 
