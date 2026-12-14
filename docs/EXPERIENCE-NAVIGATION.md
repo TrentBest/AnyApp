@@ -15,6 +15,20 @@ The native window now owns a persistent navigation strip above the active presen
 
 The navigation strip is part of the host window, not the active Experience's semantic GUI tree. It therefore remains available while the user is inside any Experience that AnyApp currently renders.
 
+## External Experience handoff
+
+The per-user `anyapp` protocol registration points Windows at the current process executable. A publisher/launcher can hand AnyApp an Experience request using this URI shape:
+
+```text
+anyapp://experience/{experienceId}/{version}/{contentHash}?token={launchToken}
+```
+
+The host parses the URI before configuring the web bridge or starting composition. The parser requires the `anyapp` scheme, the `experience` authority, a nonzero numeric Experience ID, exactly two nonempty path identity fields, and exactly one nonempty `token` query field. It rejects user-info, explicit ports, fragments, extra/empty path segments, path separators hidden by percent encoding, control characters, unknown query fields, and duplicate token fields. A version containing an encoded plus sign remains valid.
+
+The launch token is passed to the native web bridge as its per-launch credential. It is not publisher authentication, a signature, or permission to execute a manifest. The requested Experience is retrieved through the configured catalog client; the returned manifest's Experience ID and version are checked against the request before the normal manifest-intent validation and FSM_COS composition path begins. The immutable content hash remains part of the catalog publication reference.
+
+**Security boundary:** URI parsing establishes only a well-formed request shape. It does not prove publisher identity, artifact provenance, capability consent, or authorization. The manifest remains declarative input; trust and capability policy must be enforced by the owning host/repository contracts. A browser must not treat a custom protocol URI as privileged authority.
+
 ## Lifecycle and persistence
 
 Selecting a published Experience follows the existing ExperienceCatalogClient and LaunchManifestAsync path. The last successfully entered non-Forge Experience remains the startup candidate through LastManifestStore. Forge remains the stable Workshop entry point and is not persisted as the last-run destination.
@@ -35,5 +49,7 @@ This is a first native navigation slice, not yet a complete Experience shell. Th
 6. Use **WORKSHOP HOME** and confirm the Forge entry Experience opens.
 7. Repeat from the Forge and from a non-Forge Experience.
 8. Confirm that the last successfully entered non-Forge Experience remains the next normal startup candidate.
+9. Parse valid Experience handoff URIs and reject malformed, ambiguous, or authority-confused variants before bridge startup.
+10. Confirm the launch token is used only as the per-launch bridge credential and does not substitute for publisher trust or capability authorization.
 
 No automatic deployment or release is part of this change.
