@@ -33,7 +33,17 @@ public sealed class AnyAppLaunchRequestTests
     [InlineData("anyapp://experience/3201/1.0.0/hash?token=first&token=second")]
     [InlineData("anyapp://experience/3201/1.0.0/hash?TOKEN=first&token=second")]
     [InlineData("anyapp://experience/3201/1.0.0/hash?token=%20%20")]
-    public void RejectsAmbiguousOrEmptyLaunchIdentity(string value)
+    [InlineData("anyapp://experience/3201/1.0.0/hash?token=x&extra=y")]
+    [InlineData("anyapp://experience/3201/1.0.0/hash?extra=y")]
+    [InlineData("anyapp://experience/3201/1.0.0/hash?token")]
+    [InlineData("anyapp://experience/3201/1.0.0/hash?token=x#fragment")]
+    [InlineData("anyapp://user@experience/3201/1.0.0/hash?token=x")]
+    [InlineData("anyapp://experience:48156/3201/1.0.0/hash?token=x")]
+    [InlineData("anyapp://experience/3201/1.0.0%2Fother/hash?token=x")]
+    [InlineData("anyapp://experience/3201/1.0.0/hash%5Cother?token=x")]
+    [InlineData("anyapp://experience//3201/1.0.0/hash?token=x")]
+    [InlineData("anyapp://experience/3201/1.0.0/hash/?token=x")]
+    public void RejectsAmbiguousOrUnsafeLaunchIdentity(string value)
     {
         Assert.Null(AnyAppLaunchRequest.TryParse(value));
     }
