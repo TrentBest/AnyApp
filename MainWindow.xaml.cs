@@ -82,9 +82,18 @@ public partial class MainWindow : Window
             return;
 #endif
 
-        var launchRequest = GetLaunchRequest();
-        if (launchRequest is not null)
+        var launchRequestArgument = GetLaunchRequestArgument();
+        if (launchRequestArgument is not null)
         {
+            var launchRequest = AnyAppLaunchRequest.TryParse(launchRequestArgument);
+            if (launchRequest is null)
+            {
+                ShowMessage(
+                    "The requested Experience link is invalid.",
+                    "AnyApp rejected the explicit launch URI before starting the bridge or composing an Experience.");
+                return;
+            }
+
             _webBridge.SetLaunchToken(launchRequest.LaunchToken);
             await LaunchPublishedExperienceAsync(launchRequest);
             return;
@@ -1216,14 +1225,9 @@ public partial class MainWindow : Window
                     .Build()));
     }
 
-    private static AnyAppLaunchRequest? GetLaunchRequest()
-    {
-        var argument = Environment.GetCommandLineArgs()
-            .FirstOrDefault(value =>
-                value.StartsWith("anyapp://", StringComparison.OrdinalIgnoreCase));
-
-        return AnyAppLaunchRequest.TryParse(argument);
-    }
+    private static string? GetLaunchRequestArgument() =>
+        Environment.GetCommandLineArgs().FirstOrDefault(value =>
+            value.StartsWith("anyapp:", StringComparison.OrdinalIgnoreCase));
 
     private static string? GetLaunchFile()
     {
