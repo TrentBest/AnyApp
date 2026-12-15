@@ -32,7 +32,8 @@ public sealed class HeadlessAiCreativeModelInvoker : IAnyAppCreativeModelInvoker
         return new AnyAppCreativeModelInvocation(
             output.Content,
             ReadMetadata(metadata, "modelRevision"),
-            ReadMetadata(metadata, "providerRequestId"));
+            ReadMetadata(metadata, "providerRequestId"),
+            output.StatusCode.ToString());
     }
 
     private static string? ReadMetadata(
