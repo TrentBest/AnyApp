@@ -28,6 +28,7 @@ public sealed class AnyAppWebBridge : IDisposable
     {
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
     };
+    private static readonly JsonSerializerOptions ResponseJsonOptions = new(JsonSerializerDefaults.Web);
     private HttpListener? _listener;
     private CancellationTokenSource? _shutdown;
     private string? _launchToken;
@@ -694,7 +695,7 @@ public sealed class AnyAppWebBridge : IDisposable
         string allowedOrigin,
         CancellationToken cancellationToken)
     {
-        var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload));
+        var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload, ResponseJsonOptions));
 
         WriteHeaders(context.Response, allowedOrigin);
         context.Response.StatusCode = (int)status;
