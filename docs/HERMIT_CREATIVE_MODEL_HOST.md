@@ -15,7 +15,7 @@ AnyApp is the trusted local creative host for the first Hermit desktop vertical 
 
 ## Not yet implemented
 
-- `HeadlessAiCreativeModelInvoker` exists, but no production `HeadlessAiAgent` is composed or registered.
+- `AnyAppCreativeModelHostFactory` can compose a production `HeadlessAiAgent`, provider adapter, request-time environment header provider, and owned transport from explicit process configuration; `MainWindow` registers it only on a trusted launch when that configuration validates. The current process has not supplied that configuration.
 - No provider profile/model or credential is currently configured in the running AnyApp process. The opt-in environment factory supports `openai-responses`, `anthropic-messages`, and `gemini-generate-content`; it requires `ANYAPP_HERMIT_ENDPOINT`, `ANYAPP_HERMIT_MODEL`, and `ANYAPP_HERMIT_API_KEY`, with provider selection in `ANYAPP_HERMIT_PROVIDER`.
 - The API key is checked for presence at startup but is not retained in the factory; `EnvironmentHeadlessAiHeaderProvider` reads it again for each invocation. Optional settings are `ANYAPP_HERMIT_PROFILE_ID` and `ANYAPP_HERMIT_MAX_OUTPUT_TOKENS`.
 - The dedicated `POST /creative/generate` route is now mounted on `AnyAppWebBridge`, guarded by the per-launch token and exact allowed Origin, with strict JSON fields, the existing 64 KiB body bound, and a two-request concurrency ceiling. It returns 503 until the host registers a configured `AnyAppCreativeModelHost`.
