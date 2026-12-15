@@ -85,6 +85,7 @@ public static class AnyAppCreativeModelHostFactory
                 return false;
         }
 
+        HttpClient? client = null;
         try
         {
             var profileId = Environment.GetEnvironmentVariable(ProfileVariable);
@@ -98,7 +99,7 @@ public static class AnyAppCreativeModelHostFactory
                 timeout: TimeSpan.FromSeconds(90),
                 settings: settings,
                 maxResponseBytes: 1_048_576);
-            var client = new HttpClient { Timeout = TimeSpan.FromSeconds(100) };
+            client = new HttpClient { Timeout = TimeSpan.FromSeconds(100) };
             var agent = new HeadlessAiAgent(
                 client,
                 profile,
@@ -116,6 +117,7 @@ public static class AnyAppCreativeModelHostFactory
                 agent.AdapterId,
                 modelId,
                 timeout: TimeSpan.FromSeconds(100));
+            client = null; // Ownership transfers to the registered host through the invoker.
             status = "Creative model host configured.";
             return true;
         }
@@ -124,6 +126,10 @@ public static class AnyAppCreativeModelHostFactory
         {
             status = "Creative model host configuration failed validation.";
             return false;
+        }
+        finally
+        {
+            client?.Dispose();
         }
     }
 }
