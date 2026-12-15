@@ -8,7 +8,8 @@ AnyApp is the trusted local creative host for the first Hermit desktop vertical 
 
 - `AnyAppCreativeModelHost` validates the versioned Hermit request schema, non-empty correlation ID, supported purpose (`topic`, `creation`, `reflection`, `revision`), and bounded prompt sizes.
 - Provider identity is supplied only through host configuration. The request has no provider, profile, model, endpoint, credential, or transport-selection fields.
-- `IAnyAppCreativeModelInvoker` is the narrow composition seam for a HeadlessAi-backed adapter.
+- `IAnyAppCreativeModelInvoker` is the narrow composition seam; `HeadlessAiCreativeModelInvoker` now implements it by calling an injected `HeadlessAiAgent` and mapping normalized content plus optional provider metadata.
+- AnyApp now references HeadlessAi 1.0.0 in package mode and the HeadlessAi development project in repository-source mode, with an explicit source-checkout validation.
 - The host applies a bounded timeout, propagates caller cancellation, rejects empty/oversized output, and returns correlation plus host-configured and provider-observed provenance.
 - Deterministic tests cover valid provenance, host-owned identity, invalid purpose, oversized input/output, and cancellation.
 
