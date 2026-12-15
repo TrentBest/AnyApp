@@ -126,7 +126,7 @@ public sealed class AnyAppWebBridgeTests
         Assert.Equal("http://localhost:5173", headers["Access-Control-Allow-Origin"]);
         Assert.Equal("Origin", headers["Vary"]);
         Assert.Equal("GET,POST,OPTIONS", headers["Access-Control-Allow-Methods"]);
-        Assert.Equal("Content-Type", headers["Access-Control-Allow-Headers"]);
+        Assert.Equal("Content-Type, X-AnyApp-Launch-Token", headers["Access-Control-Allow-Headers"]);
         Assert.DoesNotContain("*", headers["Access-Control-Allow-Origin"]);
     }
 
@@ -208,4 +208,60 @@ public sealed class AnyAppWebBridgeTests
         Assert.Null(errorCode);
         Assert.Null(errorMessage);
     }
+
+    [Fact]
+    public void CreativeModelParserAcceptsTheVersionedBoundedRequestShape()
+    {
+        const string json = """
+            {
+              "schema": "hermit.model-generation-request/1",
+              "correlationId": "8a7f34a1-bf80-4f8c-96a1-01a0cc7b5e21",
+              "purpose": "creation",
+              "systemPrompt": "You are Hermit.",
+              "prompt": "Create a field note."
+            }
+            """;
+
+        Assert.True(AnyAppWebBridge.TryParseCreativeModelRequest(
+            System.Text.Encoding.UTF8.GetBytes(json),
+            out var request));
+        Assert.NotNull(request);
+        Assert.Equal(AnyAppCreativeModelHost.RequestSchema, request.Schema);
+        Assert.Equal("creation", request.Purpose);
+    }
+
+    [Fact]
+    public void CreativeModelParserRejectsCallerSuppliedProviderConfiguration()
+    {
+        const string json = """
+            {
+              "schema": "hermit.model-generation-request/1",
+              "correlationId": "8a7f34a1-bf80-4f8c-96a1-01a0cc7b5e21",
+              "purpose": "creation",
+              "systemPrompt": "You are Hermit.",
+              "prompt": "Create a field note.",
+              "profileId": "caller-selected-profile"
+            }
+            """;
+
+        Assert.False(AnyAppWebBridge.TryParseCreativeModelRequest(
+            System.Text.Encoding.UTF8.GetBytes(json),
+            out var request));
+        Assert.Null(request);
+    }
+
+    [Fact]
+    public void CreativeModelParserRejectsMalformedOrNullRequests()
+    {
+        Assert.False(AnyAppWebBridge.TryParseCreativeModelRequest(
+            System.Text.Encoding.UTF8.GetBytes("{"),
+            out var malformed));
+        Assert.Null(malformed);
+
+        Assert.False(AnyAppWebBridge.TryParseCreativeModelRequest(
+            System.Text.Encoding.UTF8.GetBytes("null"),
+            out var nullRequest));
+        Assert.Null(nullRequest);
+    }
+
 }
