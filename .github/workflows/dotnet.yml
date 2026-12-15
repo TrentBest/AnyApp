@@ -94,6 +94,14 @@ jobs:
         path: _dependencies/The
         persist-credentials: false
 
+    - name: Checkout HeadlessAi source dependency
+      uses: actions/checkout@v5
+      with:
+        repository: TrentBest/TheSingularityWorkshop.HeadlessAi
+        ref: development
+        path: _dependencies/TheSingularityWorkshop.HeadlessAi
+        persist-credentials: false
+
     - name: Setup .NET
       uses: actions/setup-dotnet@v5
       with:
