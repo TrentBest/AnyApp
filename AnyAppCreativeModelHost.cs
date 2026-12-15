@@ -52,7 +52,7 @@ public interface IAnyAppCreativeModelInvoker
 /// provider identity. This service deliberately contains no browser or HTTP code;
 /// the authenticated AnyApp bridge is the only permitted transport owner.
 /// </summary>
-public sealed class AnyAppCreativeModelHost
+public sealed class AnyAppCreativeModelHost : IDisposable
 {
     public const string RequestSchema = "hermit.model-generation-request/1";
     public const string ResponseSchema = "hermit.model-generation-response/1";
@@ -127,6 +127,12 @@ public sealed class AnyAppCreativeModelHost
             request.CorrelationId,
             invocation.Text,
             provenance);
+    }
+
+    public void Dispose()
+    {
+        if (_invoker is IDisposable disposable)
+            disposable.Dispose();
     }
 
     private static void Validate(AnyAppCreativeModelRequest request)
