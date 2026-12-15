@@ -44,7 +44,10 @@ public sealed class AnyAppWebBridge : IDisposable
     /// <summary>Registers the host-configured creative service. A null service keeps the route unavailable.</summary>
     public void ConfigureCreativeModelHost(AnyAppCreativeModelHost? host)
     {
+        var previous = _creativeModelHost;
         _creativeModelHost = host;
+        if (!ReferenceEquals(previous, host))
+            previous?.Dispose();
     }
 
     public Uri Endpoint { get; private set; } = new("http://127.0.0.1:48156/");
@@ -844,6 +847,8 @@ public sealed class AnyAppWebBridge : IDisposable
         _clients.Clear();
         _shutdown?.Dispose();
         _shutdown = null;
+        _creativeModelHost?.Dispose();
+        _creativeModelHost = null;
         _listener = null;
     }
 
