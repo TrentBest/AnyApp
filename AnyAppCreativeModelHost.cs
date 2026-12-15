@@ -16,7 +16,8 @@ public sealed record AnyAppCreativeModelRequest(
 public sealed record AnyAppCreativeModelInvocation(
     string Text,
     string? ModelRevision = null,
-    string? ProviderRequestId = null);
+    string? ProviderRequestId = null,
+    string? ResponseStatus = null);
 
 /// <summary>Only host-configured identity and provider-observed metadata enter provenance.</summary>
 public sealed record AnyAppCreativeModelProvenance(
@@ -118,7 +119,7 @@ public sealed class AnyAppCreativeModelHost
             _modelId,
             CleanOptional(invocation.ModelRevision),
             CleanOptional(invocation.ProviderRequestId),
-            "succeeded",
+            CleanOptional(invocation.ResponseStatus) ?? "succeeded",
             DateTimeOffset.UtcNow);
 
         return new AnyAppCreativeModelResponse(
