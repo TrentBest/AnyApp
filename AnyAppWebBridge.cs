@@ -190,7 +190,8 @@ public sealed class AnyAppWebBridge : IDisposable
                     context.Request.Headers["Origin"],
                     Environment.GetEnvironmentVariable("ANYAPP_ALLOWED_ORIGINS"),
                     out var allowedOrigin) ||
-                !IsValidToken(launchToken))
+                (!context.Request.HttpMethod.Equals("OPTIONS", StringComparison.OrdinalIgnoreCase) &&
+                 !IsValidToken(launchToken)))
             {
                 context.Response.StatusCode = (int)HttpStatusCode.Forbidden;
                 context.Response.Close();
@@ -841,7 +842,6 @@ public sealed class AnyAppWebBridge : IDisposable
 
         _clients.Clear();
         _shutdown?.Dispose();
-        _creativeRequestSlots.Dispose();
         _shutdown = null;
         _listener = null;
     }
