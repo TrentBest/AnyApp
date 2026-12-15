@@ -77,6 +77,8 @@ public static class AnyAppCreativeModelHostFactory
 
             case "gemini-generate-content":
                 adapter = new GeminiGenerateContentAdapter();
+                settings["max_output_tokens"] = maxOutputTokens.ToString(
+                    System.Globalization.CultureInfo.InvariantCulture);
                 credentialHeader = "x-goog-api-key";
                 break;
 
@@ -124,6 +126,7 @@ public static class AnyAppCreativeModelHostFactory
         catch (Exception exception) when (
             exception is ArgumentException or UriFormatException)
         {
+            _ = exception;
             status = "Creative model host configuration failed validation.";
             return false;
         }
