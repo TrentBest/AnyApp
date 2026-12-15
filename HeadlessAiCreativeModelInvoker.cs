@@ -7,13 +7,15 @@ namespace TheSingularityWorkshop.AnyApp;
 /// HeadlessAi agent. The agent owns the selected endpoint profile and request-time
 /// header provider; callers never receive either configuration object.
 /// </summary>
-public sealed class HeadlessAiCreativeModelInvoker : IAnyAppCreativeModelInvoker
+public sealed class HeadlessAiCreativeModelInvoker : IAnyAppCreativeModelInvoker, IDisposable
 {
     private readonly HeadlessAiAgent _agent;
+    private readonly HttpClient? _ownedClient;
 
-    public HeadlessAiCreativeModelInvoker(HeadlessAiAgent agent)
+    public HeadlessAiCreativeModelInvoker(HeadlessAiAgent agent, HttpClient? ownedClient = null)
     {
         _agent = agent ?? throw new ArgumentNullException(nameof(agent));
+        _ownedClient = ownedClient;
     }
 
     public async Task<AnyAppCreativeModelInvocation> InvokeAsync(
@@ -35,6 +37,8 @@ public sealed class HeadlessAiCreativeModelInvoker : IAnyAppCreativeModelInvoker
             ReadMetadata(metadata, "providerRequestId"),
             output.StatusCode.ToString());
     }
+
+    public void Dispose() => _ownedClient?.Dispose();
 
     private static string? ReadMetadata(
         IReadOnlyDictionary<string, string>? metadata,
