@@ -15,13 +15,13 @@ AnyApp is the trusted local creative host for the first Hermit desktop vertical 
 
 ## Not yet implemented
 
-- No `IAnyAppCreativeModelInvoker` production adapter is registered.
+- `HeadlessAiCreativeModelInvoker` exists, but no production `HeadlessAiAgent` is composed or registered.
 - No HeadlessAi provider profile or model is selected.
 - No credential source is configured or read.
-- The service is not yet mounted on `AnyAppWebBridge`; no HTTP/WebSocket route exposes generation.
+- The dedicated `POST /creative/generate` route is now mounted on `AnyAppWebBridge`, guarded by the per-launch token and exact allowed Origin, with strict JSON fields, the existing 64 KiB body bound, and a two-request concurrency ceiling. It returns 503 until the host registers a configured `AnyAppCreativeModelHost`.
 - No live provider call, durable Hermit provider trace, creator review, rights assertion, or CreatorNetwork publication is claimed.
 
-The existing WebBridge remains a presentation state/command channel. Do not add model-generation commands to its generic presentation command parser. The next integration step is a separately authenticated, explicitly scoped creative route with request/response contract tests, CSRF/origin protection, rate/concurrency bounds, and no secret-bearing response fields.
+The existing generic WebBridge command parser remains presentation-only; generation is a separate route and cannot be invoked as a generic presentation command. The route accepts the launch token in `X-AnyApp-Launch-Token` (the legacy query-token path remains compatible), validates the configured Origin, and permits unauthenticated `OPTIONS` only for that exact allowed Origin. Contract tests reject caller-supplied provider/profile fields. The next integration step is composing the host-configured HeadlessAi profile, adapter, and request-time secret provider; no secret-bearing response fields are permitted.
 
 ## First end-to-end acceptance
 
