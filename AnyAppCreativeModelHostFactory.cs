@@ -41,6 +41,13 @@ public static class AnyAppCreativeModelHostFactory
             return false;
         }
 
+        // Check availability without retaining the secret; the request-time provider reads it again per call.
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(ApiKeyVariable)))
+        {
+            status = "Creative model credential is not configured in the AnyApp process environment.";
+            return false;
+        }
+
         if (!int.TryParse(
                 Environment.GetEnvironmentVariable(MaxOutputTokensVariable),
                 out var maxOutputTokens))
