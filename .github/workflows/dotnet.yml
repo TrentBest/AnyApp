@@ -293,7 +293,6 @@ jobs:
         $expectedPackagesMatch = ($actualPackageIds.Count -eq $expectedPackageIds.Count) -and
           (($actualPackageIds -join "`n") -ceq ($expectedPackageIds -join "`n"))
         if ($packageGraph.Items.ProjectReference.Count -ne 1 -or
-            $packageGraph.Items.ProjectReference.Identity -ne "$(Join-Path '$(WorkshopSourceRoot)' 'TheSingularityWorkshop.Renderer/TheSingularityWorkshop.Renderer.csproj')" -and
             -not ($packageGraph.Items.ProjectReference.Identity -match "TheSingularityWorkshop.Renderer.csproj") -or
             -not $expectedPackagesMatch) {
           throw "Package mode must contain exactly the Renderer source/MicroBundle input plus the ten declared ordinary PackageReferences, with no Renderer package or undeclared package."
