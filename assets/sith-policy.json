@@ -7,13 +7,12 @@
   ],
   "actual_branches": [
     "development",
-    "fix/bridge-origin-allowlist",
-    "integration/ciai-repository-contract",
-    "master"
+    "master",
+    "work/anyapp-live-branch-audit"
   ],
-  "branch_count": 4,
+  "branch_count": 3,
   "status": "NON-COMPLIANT",
-  "evaluated_at": "2026-12-05T19:27:53Z",
-  "workflow_run": "https://github.com/TrentBest/AnyApp/actions/runs/47559708048",
-  "triggering_commit": "bc2a979d754810561522b908ee75095c43050c7f"
+  "evaluated_at": "2026-12-15T08:08:28Z",
+  "workflow_run": "https://github.com/TrentBest/AnyApp/actions/runs/49494414096",
+  "triggering_commit": "7f6c3043202c862ea3b58171dfa7ce577fb8a66c"
 }
