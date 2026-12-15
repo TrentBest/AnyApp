@@ -95,6 +95,17 @@ public partial class MainWindow : Window
             }
 
             _webBridge.SetLaunchToken(launchRequest.LaunchToken);
+            if (AnyAppCreativeModelHostFactory.TryCreateFromEnvironment(
+                    out var creativeModelHost,
+                    out var creativeHostStatus))
+            {
+                _webBridge.ConfigureCreativeModelHost(creativeModelHost);
+            }
+            else
+            {
+                System.Diagnostics.Trace.TraceInformation(creativeHostStatus);
+            }
+
             await LaunchPublishedExperienceAsync(launchRequest);
             return;
         }
