@@ -277,14 +277,29 @@ jobs:
         if ($sourceGraph.Items.ProjectReference.Count -lt 14 -or $sourceGraph.Items.PackageReference.Count -ne 0) {
           throw "Source mode must evaluate the complete ProjectReference graph with no PackageReferences."
         }
+        $expectedPackageIds = @(
+          "TheSingularityWorkshop.HeadlessAi"
+          "TheSingularityWorkshop.FSM_API"
+          "TheSingularityWorkshop.FSM_COS"
+          "TheSingularityWorkshop.FSM_UserIO"
+          "TheSingularityWorkshop.ProtocolAi"
+          "TheSingularityWorkshop.GrammarAi"
+          "TheSingularityWorkshop.GUI.WPF"
+          "TheSingularityWorkshop.MicroBundleRepository.Rest"
+          "TheSingularityWorkshop.Experiences.Moniker"
+          "TheSingularityWorkshop.Experiences.Moniker.Motion.Wave"
+        ) | Sort-Object
+        $actualPackageIds = @($packageGraph.Items.PackageReference | ForEach-Object { $_.Identity }) | Sort-Object
+        $expectedPackagesMatch = ($actualPackageIds.Count -eq $expectedPackageIds.Count) -and
+          (($actualPackageIds -join "`n") -ceq ($expectedPackageIds -join "`n"))
         if ($packageGraph.Items.ProjectReference.Count -ne 1 -or
+            $packageGraph.Items.ProjectReference.Identity -ne "$(Join-Path '$(WorkshopSourceRoot)' 'TheSingularityWorkshop.Renderer/TheSingularityWorkshop.Renderer.csproj')" -and
             -not ($packageGraph.Items.ProjectReference.Identity -match "TheSingularityWorkshop.Renderer.csproj") -or
-            $packageGraph.Items.PackageReference.Count -ne 9 -or
-            ($packageGraph.Items.PackageReference.Identity -contains "TheSingularityWorkshop.Renderer")) {
-          throw "Package mode must contain exactly the Renderer source/MicroBundle input plus nine ordinary PackageReferences, with no Renderer package."
+            -not $expectedPackagesMatch) {
+          throw "Package mode must contain exactly the Renderer source/MicroBundle input plus the ten declared ordinary PackageReferences, with no Renderer package or undeclared package."
         }
         Write-Host "Verified source mode: $($sourceGraph.Items.ProjectReference.Count) project refs, zero packages."
-        Write-Host "Verified package mode: one Renderer MicroBundle project ref, nine ordinary packages."
+        Write-Host "Verified package mode: one Renderer MicroBundle project ref, ten declared ordinary packages."
         Write-Host "Captured both evaluated item graphs with all CI sibling checkouts present."
         
     - name: Upload evaluated AnyApp dependency graphs
