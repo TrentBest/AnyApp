@@ -5,6 +5,7 @@ using System.Net.WebSockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace TheSingularityWorkshop.AnyApp;
 
@@ -22,6 +23,11 @@ public sealed class AnyAppWebBridge : IDisposable
 
     private readonly object _gate = new();
     private readonly ConcurrentDictionary<Guid, WebSocket> _clients = new();
+    private readonly SemaphoreSlim _creativeRequestSlots = new(2, 2);
+    private static readonly JsonSerializerOptions CreativeRequestJsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
+    };
     private HttpListener? _listener;
     private CancellationTokenSource? _shutdown;
     private string? _launchToken;
@@ -30,8 +36,15 @@ public sealed class AnyAppWebBridge : IDisposable
     private bool _splitMoniker;
     private string _browserHalf = "left";
     private int _generation;
+    private AnyAppCreativeModelHost? _creativeModelHost;
 
     public event Action<string>? CommandReceived;
+
+    /// <summary>Registers the host-configured creative service. A null service keeps the route unavailable.</summary>
+    public void ConfigureCreativeModelHost(AnyAppCreativeModelHost? host)
+    {
+        _creativeModelHost = host;
+    }
 
     public Uri Endpoint { get; private set; } = new("http://127.0.0.1:48156/");
 
@@ -171,11 +184,13 @@ public sealed class AnyAppWebBridge : IDisposable
     {
         try
         {
+            var launchToken = context.Request.Headers["X-AnyApp-Launch-Token"]
+                ?? context.Request.QueryString["token"];
             if (!TryGetAllowedOrigin(
                     context.Request.Headers["Origin"],
                     Environment.GetEnvironmentVariable("ANYAPP_ALLOWED_ORIGINS"),
                     out var allowedOrigin) ||
-                !IsValidToken(context.Request.QueryString["token"]))
+                !IsValidToken(launchToken))
             {
                 context.Response.StatusCode = (int)HttpStatusCode.Forbidden;
                 context.Response.Close();
@@ -200,6 +215,87 @@ public sealed class AnyAppWebBridge : IDisposable
                 context.Request.Url?.AbsolutePath.Equals("/state", StringComparison.OrdinalIgnoreCase) == true)
             {
                 await WriteJsonAsync(context, HttpStatusCode.OK, Snapshot(), allowedOrigin, cancellationToken);
+                return;
+            }
+
+            if (context.Request.HttpMethod.Equals("POST", StringComparison.OrdinalIgnoreCase) &&
+                context.Request.Url?.AbsolutePath.Equals("/creative/generate", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                var creativeHost = _creativeModelHost;
+                if (creativeHost is null)
+                {
+                    await WriteJsonAsync(context, HttpStatusCode.ServiceUnavailable,
+                        new { error = "Creative generation is not configured by the AnyApp host." },
+                        allowedOrigin, cancellationToken);
+                    return;
+                }
+
+                if (!_creativeRequestSlots.Wait(0))
+                {
+                    await WriteJsonAsync(context, HttpStatusCode.TooManyRequests,
+                        new { error = "The local creative host is at its concurrency limit." },
+                        allowedOrigin, cancellationToken);
+                    return;
+                }
+
+                try
+                {
+                    byte[] body;
+                    try
+                    {
+                        body = await ReadBoundedCommandBodyAsync(context.Request.InputStream, cancellationToken);
+                    }
+                    catch (InvalidDataException)
+                    {
+                        await WriteJsonAsync(context, HttpStatusCode.RequestEntityTooLarge,
+                            new { error = "The creative request exceeds the host body limit." },
+                            allowedOrigin, cancellationToken);
+                        return;
+                    }
+
+                    if (!TryParseCreativeModelRequest(body, out var creativeRequest) || creativeRequest is null)
+                    {
+                        await WriteJsonAsync(context, HttpStatusCode.BadRequest,
+                            new { error = "The creative request is malformed or contains unsupported fields." },
+                            allowedOrigin, cancellationToken);
+                        return;
+                    }
+
+                    try
+                    {
+                        var creativeResponse = await creativeHost.GenerateAsync(creativeRequest, cancellationToken);
+                        await WriteJsonAsync(context, HttpStatusCode.OK, creativeResponse, allowedOrigin, cancellationToken);
+                    }
+                    catch (ArgumentException)
+                    {
+                        await WriteJsonAsync(context, HttpStatusCode.BadRequest,
+                            new { error = "The creative request failed host validation." },
+                            allowedOrigin, cancellationToken);
+                    }
+                    catch (TimeoutException)
+                    {
+                        await WriteJsonAsync(context, HttpStatusCode.GatewayTimeout,
+                            new { error = "The configured creative-model invocation timed out." },
+                            allowedOrigin, cancellationToken);
+                    }
+                    catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                    {
+                        await WriteJsonAsync(context, HttpStatusCode.RequestTimeout,
+                            new { error = "The creative-model invocation was cancelled." },
+                            allowedOrigin, cancellationToken);
+                    }
+                    catch
+                    {
+                        await WriteJsonAsync(context, HttpStatusCode.BadGateway,
+                            new { error = "The configured creative-model adapter failed." },
+                            allowedOrigin, cancellationToken);
+                    }
+                }
+                finally
+                {
+                    _creativeRequestSlots.Release();
+                }
+
                 return;
             }
 
@@ -520,6 +616,24 @@ public sealed class AnyAppWebBridge : IDisposable
         }
     }
 
+    internal static bool TryParseCreativeModelRequest(
+        ReadOnlySpan<byte> body,
+        out AnyAppCreativeModelRequest? request)
+    {
+        request = null;
+        try
+        {
+            request = JsonSerializer.Deserialize<AnyAppCreativeModelRequest>(
+                body,
+                CreativeRequestJsonOptions);
+            return request is not null;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
     internal static bool TryParseCommand(
         ReadOnlySpan<byte> body,
         out string? command)
@@ -601,7 +715,7 @@ public sealed class AnyAppWebBridge : IDisposable
             ["Access-Control-Allow-Origin"] = allowedOrigin,
             ["Vary"] = "Origin",
             ["Access-Control-Allow-Methods"] = "GET,POST,OPTIONS",
-            ["Access-Control-Allow-Headers"] = "Content-Type"
+            ["Access-Control-Allow-Headers"] = "Content-Type, X-AnyApp-Launch-Token"
         };
 
     private static async Task SendAsync(
@@ -727,6 +841,7 @@ public sealed class AnyAppWebBridge : IDisposable
 
         _clients.Clear();
         _shutdown?.Dispose();
+        _creativeRequestSlots.Dispose();
         _shutdown = null;
         _listener = null;
     }
