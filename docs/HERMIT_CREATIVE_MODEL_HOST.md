@@ -1,6 +1,6 @@
 # Hermit creative-model host
 
-**Status — 2026-12-15:** the bounded host service, HeadlessAi invoker, environment-based provider factory, dedicated authenticated HTTP route, and deterministic contract tests are implemented on `development`. Hermit now has a tested JavaScript transport adapter for the exact wire contract. No provider is configured in the current running process, no real provider call has been observed, and the browser handoff / durable provider-backed journal / CreatorNetwork publication are not yet complete.
+**Status — 2026-12-15:** the bounded host service, HeadlessAi invoker, environment-based provider factory, dedicated authenticated HTTP route, and deterministic contract tests are implemented on `development`. Hermit has a tested JavaScript transport adapter for the exact wire contract. Hermit's separate development branch now also proves the downstream *deterministic-fixture* path through exact-revision creator review, rights assertion, host authorization, private CreatorNetwork publication, independent retrieval and byte/digest verification. That is not a live-provider end-to-end run. No provider is configured in the current running process, no real provider call has been observed, and the secure desktop-to-browser handoff and durable provider-backed journal remain incomplete.
 
 AnyApp is the trusted local creative host for the first Hermit desktop vertical slice. AnyApp owns local process lifecycle, host configuration, provider selection, request-time credentials, timeout/cancellation, and the authenticated transport boundary. Hermit owns creative orchestration and immutable drafts. HeadlessAi owns provider-neutral model invocation. CreatorNetwork owns creator-facing publication and read-back. StoryBuilder owns canonical narrative identities and continuity.
 
@@ -50,7 +50,7 @@ Hermit model output is untrusted creative material. It cannot register capabilit
 3. Configure a local provider profile/secret and record one real creator-requested provider invocation.
 4. Persist the exact draft, per-stage provenance, and revision lineage in host-owned durable storage.
 5. Complete authenticated creator review and a separate rights assertion.
-6. Explicitly authorize private CreatorNetwork publication and verify exact read-back bytes/digest.
+6. Re-run the private CreatorNetwork publication/read-back gate using the live-provider-backed, durably persisted exact draft; the deterministic-fixture version is already covered by Hermit's integration proof.
 7. Consume StoryBuilder's canonical first-contact scene export and Visualize's browser-frame/backend handoff before claiming a true-3D Pages experience.
 
 A successful Pages build is not a deployment, live-provider proof, or true-3D acceptance. Pages deployment remains behind its manual gate.
