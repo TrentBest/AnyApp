@@ -21,6 +21,7 @@ This is the navigation map for AnyApp, the native Windows host in The Singularit
 - [StoryBuilder package host adapter](STORYBUILDER-PACKAGE-HOST-ADAPTER.md) — source-mode package validation, host bundle/capability checks, fail-closed handoff, evidence, and remaining Experience launch integration.
 - [StoryBuilder native persistence](STORYBUILDER-NATIVE-PERSISTENCE.md) — SBA1 aggregate storage, Story Forge archive preservation, legacy SBW1 migration, and fail-closed recovery.
 - [Portable MicroBundle composition](PORTABLE-MICROBUNDLE-COMPOSITION.md) — digest-pinned portable roots, repository closure materialization, platform-to-Domain identity mapping, FSM_COS activation, and current evidence.
+- [Hermit creative-model host](HERMIT_CREATIVE_MODEL_HOST.md) — AnyApp-owned bounded generation service contract, HeadlessAi invoker seam, provenance, and the still-pending authenticated route/provider composition.
 - [Windows audio loopback diagnostic](WINDOWS_AUDIO_LOOPBACK_DIAGNOSTIC.md) — opt-in system-playback capture lifecycle, privacy boundary, and manual hardware verification procedure.
 
 | Subject | Authoritative guide | Scope |
