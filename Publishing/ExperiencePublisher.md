@@ -20,6 +20,12 @@
 
 ## Manifest schema and compatibility
 
+## Portable identity boundary
+
+This `ExperiencePublisher` currently publishes the **numeric-ID ExperienceManifest compatibility format** described below. Its root requests, artifact catalogue, resolved configuration catalogue, dependency edges, and load order are keyed by Domain `ulong BundleId` values. It does not yet serialize `PortableMicroBundleReference` ontology/version/SHA-256 identities and must not be presented as the portable Experience publisher.
+
+The separate `AnyAppRuntime.ComposePortableAsync` source-mode host API consumes digest-pinned portable roots through Repository and FSM_COS, but that does not make this numeric publisher's output portable. The additive portable Experience publication model remains tracked in [AnyApp #65](https://github.com/TrentBest/AnyApp/issues/65). Repository storage handles and FSM_COS platform-local slots must never be serialized as portable Experience identity.
+
 - `bundles` contains only explicit Experience composition roots and their per-root configuration identities.
 - `artifactCatalogue` contains immutable `(bundleId, artifactVersion, contentHash)` identities for every artifact in the published dependency closure. Catalogue entries are metadata, not composition requests.
 - `resolvedConfigurationCatalogue` contains the immutable resolved-configuration artifact identity for every bundle in that closure, keyed by `(bundleId, bundleVersion)` and carrying its artifact version, SHA-256 hash, and local sidecar path. Dependency configuration is not stored by promoting dependencies into `bundles`.
