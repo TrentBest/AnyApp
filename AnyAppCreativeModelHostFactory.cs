@@ -1,3 +1,4 @@
+using System.Net.Http;
 using TheSingularityWorkshop.HeadlessAi;
 
 namespace TheSingularityWorkshop.AnyApp;
