@@ -16,7 +16,7 @@ Each root is a `PortableMicroBundleReference` containing:
 
 Before repository access, AnyApp rejects an empty root set, digestless roots, and duplicate ontology roots. It then asks `RestPortableMicroBundleCatalog` to preload the complete dependency closure through the Repository REST adapter and assembly artifact materializer.
 
-The portable identity deliberately does not contain a Domain-owned numeric bundle ID. After materialization, AnyApp obtains the explicit platform-to-Domain binding from the catalog and verifies that each requested root's version and verified digest match. Only then does it construct the FSM_COS `RuntimeManifest` from the resolved Domain IDs.
+The portable identity deliberately does not contain a Domain-owned numeric bundle ID. After materialization, AnyApp obtains the explicit platform-to-Domain binding from the catalog and verifies that each requested root's version and verified digest match. AnyApp passes the original portable roots and complete binding set to FSM_COS through `PortableRuntimeManifest` and `IPortableFsmCos.ExecutePortable`. FSM_COS performs the ontology-to-Domain-ID projection internally; AnyApp does not manufacture numeric composition roots.
 
 The platform slot index is backed by a caller-supplied filesystem root. That location is platform-local state and must remain stable for the lifetime of the platform installation.
 
@@ -30,7 +30,7 @@ This is an upstream Repository/FSM_COS responsibility, not an AnyApp-owned alloc
 
 ## Activation boundary
 
-The resulting runtime manifest and complete binding set are passed to FSM_COS. FSM_COS performs its closure projection check before invoking MicroBundle load callbacks. AnyApp returns the resulting `RuntimeAssembly`; it does not reinterpret the closure or execute a second scheduler.
+The `PortableRuntimeManifest` and complete binding set are passed to `IPortableFsmCos.ExecutePortable`. FSM_COS maps the portable roots through the explicit bindings, projects them into its existing numeric compatibility kernel internally, and validates the complete portable dependency projection before invoking MicroBundle load callbacks. AnyApp returns the resulting `RuntimeAssembly`; it does not manufacture numeric roots, reinterpret the closure, or execute a second scheduler.
 
 The assembly materializer verifies the exact portable version and SHA-256 pin, the artifact bytes, and the materialized bundle's ontology/version and runtime descriptor identity. A digest proves byte integrity, not code safety: assembly materialization loads code into the host process. This path must therefore be restricted to trusted publishers and must not be described as a sandbox or isolation boundary.
 
@@ -86,7 +86,7 @@ The portable-composition tests do not yet establish a positive repository-backed
 
 - Add a serialized portable Experience representation with strict schema/version validation, canonical ontology roots, exact version and digest pins, and explicit portable configuration snapshots. Preserve the existing numeric manifest format for compatibility.
 - Add the AnyApp portable publisher/reader adapter over Repository's existing immutable Experience-artifact and publication contracts. Keep artifact upload and publication-pointer movement explicit; do not serialize Repository addresses or platform slot numbers as MicroBundle identity.
-- Add a runtime adapter from the validated portable manifest to `ComposePortableAsync`, with no silent fallback to numeric identity or unpinned artifacts.
+- Add a runtime adapter from the validated portable Experience manifest to `ComposePortableAsync`, with no silent fallback to numeric identity or unpinned artifacts. `ComposePortableAsync` now delegates its preloaded roots/bindings through `PortableRuntimeManifest` and `IPortableFsmCos.ExecutePortable`.
 - Add a deterministic repository-backed fixture proving successful portable manifest storage/readback, closure materialization, binding projection, and FSM_COS activation.
 - Add failure fixtures for missing artifacts, digest mismatch, dependency-closure mismatch, and invalid materialized bundles; assert that no load callback runs before closure validation succeeds.
 - Exercise the returned `RuntimeAssembly` through the separately owned FSM_Execution handoff (tracked by [AnyApp #46](https://github.com/TrentBest/AnyApp/issues/46)).
