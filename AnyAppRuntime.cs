@@ -20,13 +20,13 @@ public static class AnyAppRuntime
 #if WORKSHOP_USE_REPOSITORY_SOURCES
     /// <summary>
     /// Composes a digest-pinned portable MicroBundle closure through the existing
-    /// Repository REST adapter and FSM_COS platform-to-Domain binding contract.
+    /// Repository REST adapter and FSM_COS portable-root contract.
     /// </summary>
     /// <remarks>
     /// <paramref name="rootIdentities"/> contains portable ontology identities.
-    /// Domain-owned numeric runtime IDs are discovered from materialized bundles and
-    /// mapped explicitly before FSM_COS activation. The slot store is platform-local
-    /// and must be stable for the lifetime of that platform.
+    /// Domain-owned numeric runtime IDs are discovered by the Repository materializer
+    /// and reconciled by FSM_COS through the explicit platform-to-Domain binding set.
+    /// The slot store is platform-local and must be stable for the lifetime of that platform.
     /// </remarks>
     public static async Task<RuntimeAssembly> ComposePortableAsync(
         ulong runtimeId,
@@ -44,16 +44,7 @@ public static class AnyAppRuntime
         ArgumentException.ThrowIfNullOrWhiteSpace(platformSlotStoreRoot);
 
         var roots = rootIdentities.ToArray();
-        if (roots.Length == 0)
-            throw new ArgumentException(
-                "At least one portable composition root is required.",
-                nameof(rootIdentities));
-
-        if (roots.Any(root => !root.IsContentPinned) ||
-            roots.Select(root => root.Ontology).Distinct(StringComparer.Ordinal).Count() != roots.Length)
-            throw new ArgumentException(
-                "Every portable root must have a unique canonical ontology and an exact SHA-256 content pin.",
-                nameof(rootIdentities));
+        ValidatePortableRoots(roots);
 
         using var ownedClient = httpClient is null ? new HttpClient() : null;
         var client = httpClient ?? ownedClient!;
@@ -68,35 +59,50 @@ public static class AnyAppRuntime
             slotIndex);
 
         var bindings = await catalog.PreloadClosureAsync(roots, cancellationToken);
-        var runtimeRoots = new List<MicroBundleManifestEntry>(roots.Length);
-        foreach (var root in roots)
-        {
-            if (!bindings.TryGetByOntology(root.Ontology, out var binding) || binding is null)
-                throw new InvalidOperationException(
-                    $"Portable root '{root.Ontology}' has no explicit platform-to-Domain binding.");
+        return ComposePortable(runtimeId, roots, catalog, bindings, configurationSource);
+    }
 
-            if (!string.Equals(binding.Version, root.Version, StringComparison.Ordinal) ||
-                !string.Equals(binding.VerifiedSha256, root.Sha256, StringComparison.Ordinal))
-                throw new InvalidOperationException(
-                    $"Portable root '{root.Ontology}' does not match its verified exact artifact identity.");
+    /// <summary>
+    /// Composes an already-preloaded portable closure through FSM_COS's portable manifest
+    /// entry point. The catalog and binding set must originate from the same preload.
+    /// </summary>
+    internal static RuntimeAssembly ComposePortable(
+        ulong runtimeId,
+        IReadOnlyList<TheSingularityWorkshop.MicroBundleDomain.PortableMicroBundleReference> rootIdentities,
+        IMicroBundleCatalog catalog,
+        PlatformMicroBundleDomainBindingSet bindings,
+        IMicroBundleConfigurationSource? configurationSource = null)
+    {
+        if (runtimeId == 0)
+            throw new ArgumentOutOfRangeException(nameof(runtimeId));
+        ArgumentNullException.ThrowIfNull(rootIdentities);
+        ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(bindings);
 
-            // Domain IDs are discovered from the materialized bundles, never authored
-            // into the portable Experience identity or guessed from Repository addresses.
-            runtimeRoots.Add(new MicroBundleManifestEntry(
-                binding.DomainBundleId,
-                binding.Version,
-                binding.VerifiedSha256));
-        }
+        var roots = rootIdentities.ToArray();
+        ValidatePortableRoots(roots);
 
-        var runtimeManifest = new RuntimeManifest(runtimeId, runtimeRoots);
+        var portableManifest = new PortableRuntimeManifest(
+            runtimeId,
+            Array.AsReadOnly(roots));
 
-        // FsmCos performs a second, pre-activation projection check over the entire
-        // resolved closure before invoking any MicroBundle Load callback.
-        return new FsmCos(catalog).Execute(
-            runtimeManifest,
-            configurationSource,
-            providerResolver: null,
-            domainBindingSet: bindings);
+        IPortableFsmCos cos = new FsmCos(catalog);
+        return cos.ExecutePortable(portableManifest, bindings, configurationSource);
+    }
+
+    private static void ValidatePortableRoots(
+        IReadOnlyList<TheSingularityWorkshop.MicroBundleDomain.PortableMicroBundleReference> roots)
+    {
+        if (roots.Count == 0)
+            throw new ArgumentException(
+                "At least one portable composition root is required.",
+                nameof(roots));
+
+        if (roots.Any(root => !root.IsContentPinned) ||
+            roots.Select(root => root.Ontology).Distinct(StringComparer.Ordinal).Count() != roots.Count)
+            throw new ArgumentException(
+                "Every portable root must have a unique canonical ontology and an exact SHA-256 content pin.",
+                nameof(roots));
     }
 #endif
 
