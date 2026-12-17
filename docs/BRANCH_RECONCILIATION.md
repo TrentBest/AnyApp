@@ -1,66 +1,54 @@
 # AnyApp branch reconciliation
 
-**Audit date:** 2026-12-11  
+**Audit date:** 2026-12-16  
 **Active source branch:** `development`  
-**Development head used for the latest branch comparisons:** `ced0207bd3e9de25466e4f24bd9e6d50dde6a724`  
 **Canonical branch policy:** exactly `master` and `development`.
 
 ## Live inventory
 
-The live remote inventory contains four branches:
+The current live branch search returns three refs:
 
-| Branch | Comparison with `development` | Related work | Current disposition |
-|---|---:|---|---|
-| `development` | baseline | Active implementation | Canonical active-work branch |
-| `master` | 66 ahead / 782 behind; diverged | Released baseline, release workflow, Sith policy and historical host/branding assets | Canonical immutable baseline; preserve without merge/reset |
-| `fix/bridge-origin-allowlist` | 8 ahead / 236 behind; diverged | Draft PR [#61](https://github.com/TrentBest/AnyApp/pull/61) | **READY FOR OWNER DELETION** — implementation, protocol documentation, and tests are superseded by the more complete current `development` implementation |
-| `integration/ciai-repository-contract` | 3 ahead / 208 behind; diverged | Draft PR [#63](https://github.com/TrentBest/AnyApp/pull/63) | **READY FOR OWNER DELETION** — its v1 manifest and caller workflow are superseded by the current v2 repository contract and Pages-integrated CiAi contract; optional badge-only edits were not adopted |
+| Branch | Current disposition |
+|---|---|
+| `development` | Canonical active-work branch and source of truth. |
+| `master` | Canonical published baseline; preserve without merge, reset, or force-push. |
+| `work/anyapp-live-branch-audit` | Noncanonical, temporary review branch associated with draft [PR #71](https://github.com/TrentBest/AnyApp/pull/71). The PR changes only this reconciliation document. Preserve pending owner review; no automated deletion or PR closure. |
 
-Comparisons use the development head above. The two noncanonical branches remain open draft PR heads; no automated deletion or PR closure has been performed. The latest source/CI evidence below is tied to the earlier verified documentation baseline; the later changes in this audit are documentation-only.
+The repository therefore remains **non-compliant** with the exact-two-branch policy until the owner completes the review lifecycle and removes the temporary branch. The branch is known and explained; it is not an unexplained implementation branch.
 
-## Full delta review
+## PR #71 review evidence
 
-### Bridge-origin hardening — PR #61
+[PR #71](https://github.com/TrentBest/AnyApp/pull/71) is open, draft, and unmerged. Its head is `work/anyapp-live-branch-audit` at `fc991433004aca8453a476ae31de900d29e50792`. Compared with current `development`, the branch is two commits ahead and twelve behind. Its changed-file inventory contains only `docs/BRANCH_RECONCILIATION.md`; it carries no unique runtime implementation or test change.
 
-The feature branch's three changed files were reviewed against current `development`:
+The branch was created to document a live branch inventory that had briefly returned the canonical pair before the review branch itself was opened. A second inventory correctly included the new review branch. This audit now records the live three-branch state on `development` as well, so the review's useful reconciliation information is no longer absent from the active source branch. This does not merge, close, or delete PR #71 or its branch.
 
-- `AnyAppWebBridge.cs`: development contains explicit exact-origin allowlisting, normalized CORS echo, `Vary: Origin`, and rejection before CORS grants. The current implementation also includes the stronger request-body bound and WebSocket envelope validation paths.
-- `docs/WEBAPP_BRIDGE_PROTOCOL.md`: development documents the allowlist and CORS behavior plus the bounded HTTP/WebSocket protocol contract.
-- `AnyAppWebBridgeTests.cs`: development contains the PR's origin/CORS coverage and additional body-limit and WebSocket validation tests.
+## Historical reconciliation
 
-The feature's security value is preserved in development; the branch adds no remaining implementation or test capability needed for the active source line.
+The 2026-12-11 audit recorded two older noncanonical branches:
 
-### CiAi repository-contract adoption — PR #63
+- `fix/bridge-origin-allowlist`, associated with draft [PR #61](https://github.com/TrentBest/AnyApp/pull/61).
+- `integration/ciai-repository-contract`, associated with draft [PR #63](https://github.com/TrentBest/AnyApp/pull/63).
 
-The integration branch is older than the current contract:
+Neither branch appears in the current live inventory. Their implementation deltas had previously been reviewed against `development`; this does not imply their associated PRs were merged.
 
-- Its `ciai.repository.v1` manifest is superseded by development's `ciai.repository.v2` manifest, which describes the current badge metadata, dependency capabilities, and repository relationships.
-- Its standalone `ciai-repository.yml` caller is not required: `pages.yml` already invokes the pinned CiAi contract workflow as a required job before deployment.
-- Its proposed CiAi pin (`2d66e8b432be0ba5cf83c7108f259f3bce672e64`) is not the current Pages contract pin; development's Pages workflow uses the separately pinned `ciai-contracts.yml` at `e46c2b22676fcf0f04e6b832931d4f5ae4d92509`.
-- The remaining README/theory changes are badge presentation markers only and are not required for contract validation. They were not copied because the current repository manifest and Pages contract are already validated.
-
-No unique functional contract from this branch is required by the current development implementation.
-
-### Master preservation
-
-`master` remains substantially divergent (66 commits ahead and 782 behind). Its unique history includes the Windows release workflow, Sith policy workflow/assets, semantic exchange, and earlier README/landing-page material. This is not a candidate for wholesale merge or reset. Keep the released baseline untouched.
+The earlier audit also established why `master` must remain untouched: it has substantial divergent history and contains the published baseline and historical release/policy assets. It is not a candidate for wholesale merge or reset.
 
 ## Exact-head evidence
 
-For development commit [`0adba5c19c238dbdea6eb552230d70e222f41e64`](https://github.com/TrentBest/AnyApp/commit/0adba5c19c238dbdea6eb552230d70e222f41e64):
+For the documentation revision that records the current portable-composition and branch-policy findings:
 
-- Windows .NET run [#48883294725](https://github.com/TrentBest/AnyApp/actions/runs/48883294725): passed.
-- CiAi evidence run [#48883294615](https://github.com/TrentBest/AnyApp/actions/runs/48883294615): passed.
-- Pages run [#48883295234](https://github.com/TrentBest/AnyApp/actions/runs/48883295234): static experience build and CiAi repository/progress contract validation passed. The publication gate and deploy jobs were skipped because this was a push-triggered validation run; the workflow requires an explicitly authorized manual dispatch with `deploy=true` to enter publication.
-- Sith Policy run [#48883294795](https://github.com/TrentBest/AnyApp/actions/runs/48883294795): failed the expected exact-two-branches check because the live inventory still contains four branches.
+- [.NET #49717576202](https://github.com/TrentBest/AnyApp/actions/runs/49717576202): passed source-mode restore/build/test and Windows x64 self-contained publish.
+- [CiAi evidence #49717576313](https://github.com/TrentBest/AnyApp/actions/runs/49717576313): passed exact-commit observation and report validation.
+- [Pages #49717576679](https://github.com/TrentBest/AnyApp/actions/runs/49717576679): static experience validation, exact-revision Windows artifact packaging, and CiAi contract checks passed. The canonical branch-pair gate and deployment jobs were skipped; this was not a public deployment.
+- [Sith Policy #49717576271](https://github.com/TrentBest/AnyApp/actions/runs/49717576271): failed the exact-two-branches check because the live inventory contains the additional review branch.
 
-The Pages artifact is validated, not publicly deployed. The workflow's deployment path remains owner-authorized and separately gated by the canonical branch pair.
+The checked-in Sith evidence snapshot is not a substitute for a fresh live branch search. The current live inventory and exact-head Sith result agree that three refs exist.
 
-## Owner actions and safety
+## Safety and owner boundaries
 
-**READY FOR OWNER DELETION — after review of this record:**
-
-- `TrentBest/AnyApp:fix/bridge-origin-allowlist`
-- `TrentBest/AnyApp:integration/ciai-repository-contract`
-
-Preserve `master` and `development`. The repository owner performs any branch deletion and any related PR closure manually. No branch deletion, PR closure, merge, force-push, release, package publication, or Pages deployment was performed in this audit. Re-run the live branch inventory and Sith check after owner cleanup; only the exact two-branch result restores policy compliance.
+- Preserve `development` and `master`.
+- Keep PR #71 draft and review-only unless the repository owner decides otherwise.
+- The repository owner performs any branch deletion and related PR closure manually. Do not delete this or any other branch through automation.
+- Do not merge, force-push, release, publish packages, or deploy Pages as part of this audit.
+- Public Pages deployment remains a separate owner-authorized workflow-dispatch action with `deploy=true`; a successful static artifact build is not a deployment.
+- Re-run the live branch inventory and Sith check after the owner completes the review lifecycle for PR #71.
