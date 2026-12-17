@@ -18,7 +18,7 @@ The repository therefore remains **non-compliant** with the exact-two-branch pol
 
 ## PR #71 review evidence
 
-[PR #71](https://github.com/TrentBest/AnyApp/pull/71) is open, draft, and unmerged. Its head is `work/anyapp-live-branch-audit` at `fc991433004aca8453a476ae31de900d29e50792`. Compared with current `development`, the branch is two commits ahead and twelve behind. Its changed-file inventory contains only `docs/BRANCH_RECONCILIATION.md`; it carries no unique runtime implementation or test change.
+[PR #71](https://github.com/TrentBest/AnyApp/pull/71) is open, draft, and unmerged. Its head is `work/anyapp-live-branch-audit` at `fc991433004aca8453a476ae31de900d29e50792`. Compared with `development` at this audit's current head, the branch is two commits ahead and fourteen behind. Its changed-file inventory contains only `docs/BRANCH_RECONCILIATION.md`; it carries no unique runtime implementation or test change.
 
 The branch was created to document a live branch inventory that had briefly returned the canonical pair before the review branch itself was opened. A second inventory correctly included the new review branch. This audit now records the live three-branch state on `development` as well, so the review's useful reconciliation information is no longer absent from the active source branch. This does not merge, close, or delete PR #71 or its branch.
 
@@ -35,14 +35,14 @@ The earlier audit also established why `master` must remain untouched: it has su
 
 ## Exact-head evidence
 
-For the documentation revision that records the current portable-composition and branch-policy findings:
+For the preceding documentation checkpoint (before the Repository publication-seam and branch-audit refinements):
 
 - [.NET #49717576202](https://github.com/TrentBest/AnyApp/actions/runs/49717576202): passed source-mode restore/build/test and Windows x64 self-contained publish.
 - [CiAi evidence #49717576313](https://github.com/TrentBest/AnyApp/actions/runs/49717576313): passed exact-commit observation and report validation.
 - [Pages #49717576679](https://github.com/TrentBest/AnyApp/actions/runs/49717576679): static experience validation, exact-revision Windows artifact packaging, and CiAi contract checks passed. The canonical branch-pair gate and deployment jobs were skipped; this was not a public deployment.
 - [Sith Policy #49717576271](https://github.com/TrentBest/AnyApp/actions/runs/49717576271): failed the exact-two-branches check because the live inventory contains the additional review branch.
 
-The checked-in Sith evidence snapshot is not a substitute for a fresh live branch search. The current live inventory and exact-head Sith result agree that three refs exist.
+The checked-in Sith evidence snapshot is not a substitute for a fresh live branch search. The current live inventory and exact-head Sith result agree that three refs exist. The latest documentation refinements are being validated at the current `development` head; their outcomes must be read from those exact-head runs, not inferred from the earlier checkpoint.
 
 ## Safety and owner boundaries
 
