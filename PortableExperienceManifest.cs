@@ -1,4 +1,5 @@
 #if WORKSHOP_USE_REPOSITORY_SOURCES
+using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using TheSingularityWorkshop.MicroBundleDomain;
@@ -35,6 +36,7 @@ public sealed record PortableExperienceManifest(
             CurrentSchemaVersion,
             experienceId,
             version,
+            runtimeId,
             roots.Select(root => new PortableExperienceRoot(
                 root.Ontology,
                 root.Version,
