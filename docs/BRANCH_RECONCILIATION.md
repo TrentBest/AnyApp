@@ -18,7 +18,7 @@ The repository therefore remains **non-compliant** with the exact-two-branch pol
 
 ## PR #71 review evidence
 
-[PR #71](https://github.com/TrentBest/AnyApp/pull/71) is open, draft, and unmerged. Its head is `work/anyapp-live-branch-audit` at `fc991433004aca8453a476ae31de900d29e50792`. Compared with `development` at this audit's current head, the branch is two commits ahead and fourteen behind. Its changed-file inventory contains only `docs/BRANCH_RECONCILIATION.md`; it carries no unique runtime implementation or test change.
+[PR #71](https://github.com/TrentBest/AnyApp/pull/71) is open, draft, and unmerged. Its head is `work/anyapp-live-branch-audit` at `fc991433004aca8453a476ae31de900d29e50792`. The branch is divergent from the active source line and contains two commits not in `development`. Its changed-file inventory contains only `docs/BRANCH_RECONCILIATION.md`; it carries no unique runtime implementation or test change. The exact behind-count is intentionally omitted because `development` continues to advance during this audit.
 
 The branch was created to document a live branch inventory that had briefly returned the canonical pair before the review branch itself was opened. A second inventory correctly included the new review branch. This audit now records the live three-branch state on `development` as well, so the review's useful reconciliation information is no longer absent from the active source branch. This does not merge, close, or delete PR #71 or its branch.
 
