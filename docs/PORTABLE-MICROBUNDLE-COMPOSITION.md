@@ -50,19 +50,44 @@ The existing `ExperienceManifest` and `AnyAppRuntime.ComposeAsync(ExperienceMani
 
 The portable path instead accepts canonical ontology + exact version + SHA-256 roots, resolves the full portable dependency closure, and obtains numeric Domain IDs only after materialization and explicit platform binding. Do not describe the two paths as one integrated manifest flow until a portable Experience representation is serialized, validated, published, and routed through this entry point.
 
+### Verified Repository publication seam
+
+The Repository already owns a separate immutable Experience-artifact contract:
+
+- Core `IExperienceRepository` stores and retrieves opaque `ExperienceArtifact` bytes by `ExperienceArtifactAddress`.
+- Core `IExperienceCatalog` owns the mutable current-publication pointer.
+- REST `RestExperiencePublisher` uploads opaque bytes, reads the artifact back, and verifies exact-byte equality. Its explicit `PublishAsync` operation moves the pointer and verifies pointer readback.
+- REST `RestExperienceClient` retrieves the published address and immutable bytes; `ExperienceArtifact` construction recomputes SHA-256.
+
+The Repository does not parse or validate an AnyApp manifest. AnyApp must own the portable manifest schema, deterministic serialization, strict validation, and the adapter that turns validated portable roots into `ComposePortableAsync` input. The Repository REST publisher is the transport/storage seam for those serialized bytes—not a manifest serializer, dependency resolver, or composition engine. See the Repository [Core artifact contract](https://github.com/TrentBest/TheSingularityWorkshop.MicroBundleRepository/blob/development/src/Core/TheSingularityWorkshop.MicroBundleRepository.Core/IExperienceRepository.cs), [publication catalog](https://github.com/TrentBest/TheSingularityWorkshop.MicroBundleRepository/blob/development/src/Core/TheSingularityWorkshop.MicroBundleRepository.Core/IExperienceCatalog.cs), [REST publisher](https://github.com/TrentBest/TheSingularityWorkshop.MicroBundleRepository/blob/development/src/REST/TheSingularityWorkshop.MicroBundleRepository.Rest/RestExperiencePublisher.cs), and [REST reader](https://github.com/TrentBest/TheSingularityWorkshop.MicroBundleRepository/blob/development/src/REST/TheSingularityWorkshop.MicroBundleRepository.Rest/RestExperienceClient.cs).
+
+The Experience artifact address uses an Experience identifier, exact version, and SHA-256. That Experience identifier is distinct from every MicroBundle ontology identity, Repository-local MicroBundle storage handle, and FSM_COS platform slot. Portable MicroBundle roots inside the manifest must remain ontology/version/digest tuples.
+
+Repository publication is deliberately two operations: upload the immutable artifact, then explicitly move the mutable publication pointer. The current publication catalog is last-write-wins for concurrent authorized publishers and does not expose compare-and-swap conflict detection. Readback verification proves the observed bytes/pointer; it is not a cross-service transaction or a concurrency lock. Failed publication may leave harmless immutable bytes without a live pointer. The publisher credential is host configuration/secret material and must never be serialized into the Experience.
+
+This gives the additive implementation a grounded division of labor:
+
+1. AnyApp defines and validates the portable Experience document.
+2. Repository stores and verifies its immutable serialized bytes.
+3. AnyApp reads the document, validates it again, and passes its portable roots to `ComposePortableAsync`.
+4. Repository/FSM_COS resolve and materialize the portable MicroBundle closure; FSM_COS validates the complete binding projection before activation.
+
 The additive integration is tracked by [AnyApp #65](https://github.com/TrentBest/AnyApp/issues/65). The intended shape is a portable publication model alongside the existing numeric compatibility model—not a second repository catalog, slot allocator, or FSM_COS scheduler. Repository storage handles and FSM_COS platform-local slots must never become serialized portable identities.
 
 ## Current evidence
 
 The exact source commit [`bfc99658fdde63269126b7f89a8a1e422915d09c`](https://github.com/TrentBest/AnyApp/commit/bfc99658fdde63269126b7f89a8a1e422915d09c) passed the .NET build and test workflow, including the Windows x64 self-contained publish. The matching Pages workflow built and packaged the exact-revision artifact with provenance and checksum; its deployment gate was skipped. The CiAi evidence observer passed. The Sith Policy workflow failed because the repository still has the additional `work/anyapp-live-branch-audit` branch associated with draft PR #71. That branch and PR remain untouched for owner-controlled cleanup.
 
+The documentation revision that records the Repository batch-reservation behavior passed exact-head .NET build/tests, CiAi evidence validation, and Pages artifact assembly/contract validation. The Pages deployment gate was skipped. The exact-head Sith Policy job failed on the same third-branch condition. See [.NET #49717576202](https://github.com/TrentBest/AnyApp/actions/runs/49717576202), [CiAi #49717576313](https://github.com/TrentBest/AnyApp/actions/runs/49717576313), [Pages #49717576679](https://github.com/TrentBest/AnyApp/actions/runs/49717576679), and [Sith Policy #49717576271](https://github.com/TrentBest/AnyApp/actions/runs/49717576271).
+
 The portable-composition tests do not yet establish a positive repository-backed portable closure and activation proof. A green overall .NET suite must not be presented as that specific acceptance evidence.
 
 ## Remaining acceptance work
 
 - Add a serialized portable Experience representation with strict schema/version validation, canonical ontology roots, exact version and digest pins, and explicit portable configuration snapshots. Preserve the existing numeric manifest format for compatibility.
-- Add a portable publication adapter that delegates artifact storage and closure semantics to Repository-owned contracts; do not serialize Repository addresses or platform slot numbers.
-- Add a deterministic repository-backed fixture proving successful materialization, binding projection, and FSM_COS activation.
+- Add the AnyApp portable publisher/reader adapter over Repository's existing immutable Experience-artifact and publication contracts. Keep artifact upload and publication-pointer movement explicit; do not serialize Repository addresses or platform slot numbers as MicroBundle identity.
+- Add a runtime adapter from the validated portable manifest to `ComposePortableAsync`, with no silent fallback to numeric identity or unpinned artifacts.
+- Add a deterministic repository-backed fixture proving successful portable manifest storage/readback, closure materialization, binding projection, and FSM_COS activation.
 - Add failure fixtures for missing artifacts, digest mismatch, dependency-closure mismatch, and invalid materialized bundles; assert that no load callback runs before closure validation succeeds.
 - Exercise the returned `RuntimeAssembly` through the separately owned FSM_Execution handoff (tracked by [AnyApp #46](https://github.com/TrentBest/AnyApp/issues/46)).
 - Prove a real Renderer frame reaches the Visualize CPU/SVG backend. Keep this evidence separate from any GPU-compute claim.
