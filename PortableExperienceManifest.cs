@@ -15,7 +15,8 @@ public sealed record PortableExperienceManifest(
     ulong ExperienceId,
     string Version,
     ulong RuntimeId,
-    IReadOnlyList<PortableExperienceRoot> Roots)
+    IReadOnlyList<PortableExperienceRoot> Roots,
+    IReadOnlyList<PortableExperienceConfigurationSnapshot>? Configurations = null)
 {
     public const int CurrentSchemaVersion = 1;
 
@@ -29,7 +30,8 @@ public sealed record PortableExperienceManifest(
         ulong experienceId,
         string version,
         ulong runtimeId,
-        IEnumerable<PortableMicroBundleReference> roots)
+        IEnumerable<PortableMicroBundleReference> roots,
+        IEnumerable<PortableExperienceConfigurationSnapshot>? configurations = null)
     {
         ArgumentNullException.ThrowIfNull(roots);
         var document = new PortableExperienceManifest(
@@ -40,7 +42,8 @@ public sealed record PortableExperienceManifest(
             roots.Select(root => new PortableExperienceRoot(
                 root.Ontology,
                 root.Version,
-                root.Sha256 ?? string.Empty)).ToArray());
+                root.Sha256 ?? string.Empty)).ToArray(),
+            configurations?.Select(configuration => configuration with { }).ToArray());
         document.Validate();
         return document;
     }
@@ -89,6 +92,16 @@ public sealed record PortableExperienceManifest(
             if (!ontologies.Add(reference.Ontology))
                 throw new InvalidDataException($"Portable Experience root ontology '{reference.Ontology}' is duplicated.");
         }
+
+        var configuredOntologies = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var configuration in Configurations ?? Array.Empty<PortableExperienceConfigurationSnapshot>())
+        {
+            if (configuration is null)
+                throw new InvalidDataException("A portable Experience cannot contain a null configuration snapshot.");
+            configuration.Validate();
+            if (!configuredOntologies.Add(configuration.Ontology))
+                throw new InvalidDataException($"Portable Experience configuration for ontology '{configuration.Ontology}' is duplicated.");
+        }
     }
 
     /// <summary>Returns the portable references after validating the complete document.</summary>
@@ -131,3 +144,62 @@ public sealed record PortableExperienceManifest(
 /// <summary>One semantic, content-pinned portable MicroBundle composition root.</summary>
 public sealed record PortableExperienceRoot(string Ontology, string Version, string Sha256);
 #endif
+
+
+/// <summary>Deterministic, content-pinned resolved configuration bytes for one portable MicroBundle.</summary>
+public sealed record PortableExperienceConfigurationSnapshot(
+    string Ontology,
+    string BundleVersion,
+    string ConfigurationBase64,
+    string Sha256)
+{
+    public const int MaximumConfigurationBytes = 64 * 1024 * 1024;
+
+    /// <summary>Copies resolved configuration bytes into a portable snapshot.</summary>
+    public static PortableExperienceConfigurationSnapshot Create(
+        string ontology, string bundleVersion, ReadOnlyMemory<byte> configuration)
+    {
+        if (configuration.Length > MaximumConfigurationBytes)
+            throw new InvalidDataException($"Portable configuration exceeds {MaximumConfigurationBytes} bytes.");
+        var copied = configuration.ToArray();
+        return new PortableExperienceConfigurationSnapshot(
+            ontology,
+            bundleVersion,
+            Convert.ToBase64String(copied),
+            Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(copied)).ToLowerInvariant());
+    }
+
+    /// <summary>Validates identity, canonical Base64 encoding, size, and exact lowercase SHA-256.</summary>
+    public byte[] Validate()
+    {
+        try
+        {
+            _ = new PortableMicroBundleReference(Ontology, BundleVersion, new string('0', 64));
+        }
+        catch (ArgumentException exception)
+        {
+            throw new InvalidDataException("Portable configuration contains an invalid MicroBundle identity.", exception);
+        }
+
+        if (string.IsNullOrWhiteSpace(ConfigurationBase64))
+            throw new InvalidDataException("Portable configuration must contain resolved bytes.");
+
+        byte[] bytes;
+        try { bytes = Convert.FromBase64String(ConfigurationBase64); }
+        catch (FormatException exception)
+        {
+            throw new InvalidDataException("Portable configuration is not valid Base64.", exception);
+        }
+
+        if (bytes.Length > MaximumConfigurationBytes)
+            throw new InvalidDataException($"Portable configuration exceeds {MaximumConfigurationBytes} bytes.");
+        if (!string.Equals(Convert.ToBase64String(bytes), ConfigurationBase64, StringComparison.Ordinal))
+            throw new InvalidDataException("Portable configuration must use canonical Base64 encoding.");
+
+        var actual = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant();
+        if (Sha256 is null || Sha256.Length != 64 || Sha256.Any(c => !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) ||
+            !string.Equals(actual, Sha256, StringComparison.Ordinal))
+            throw new InvalidDataException("Portable configuration must use an exact lowercase SHA-256 content pin.");
+        return bytes;
+    }
+}
