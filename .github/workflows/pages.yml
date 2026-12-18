@@ -102,7 +102,7 @@ jobs:
           from pathlib import Path
 
           fps = Path("_site/index.html").read_text(encoding="utf-8")
-          for marker in ("WASD", "ARROWS", "E OR CLICK", "DISCOVERY RELAY", "PERMISSION RELAY", "LIFECYCLE RELAY", "HOST BAY OPEN", "LOCAL TEACHING MODEL", "METADATA ONLY", "ARRIVAL FILM", "SKIP INTRO", "NEXT BEAT", "REPLAY ARRIVAL", "GET ANYAPP", "DOWNLOAD UNAVAILABLE", "download.json", "downloads/AnyApp.exe", "build.json", 'aria-labelledby="panel-title"', 'data-turn="left"', 'data-turn="right"'):
+          for marker in ("name=\"description\"", "property=\"og:title\"", "viewport-fit=cover", "WASD", "ARROWS", "E OR CLICK", "DISCOVERY RELAY", "PERMISSION RELAY", "LIFECYCLE RELAY", "HOST BAY OPEN", "LOCAL TEACHING MODEL", "METADATA ONLY", "ARRIVAL FILM", "SKIP INTRO", "NEXT BEAT", "REPLAY ARRIVAL", "GET ANYAPP", "DOWNLOAD UNAVAILABLE", "download.json", "downloads/AnyApp.exe", "build.json", 'aria-labelledby="panel-title"', 'data-turn="left"', 'data-turn="right"'):
               if marker not in fps:
                   raise SystemExit("FPS experience validation failed; missing: " + marker)
           fps_scripts = re.findall(r"<script>(.*?)</script>", fps, flags=re.DOTALL)
@@ -117,6 +117,55 @@ jobs:
               Path(f"_site/inline-{index}.js").write_text(script, encoding="utf-8")
           PY
           for script in _site/inline-*.js _site/fps-inline.js; do node --check "$script"; done
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.parse import unquote, urlsplit
+
+          root = Path('_site').resolve()
+          class PageLinks(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.targets = []
+                  self.anchors = set()
+              def handle_starttag(self, tag, attrs):
+                  values = dict(attrs)
+                  for key in ('id', 'name'):
+                      if values.get(key): self.anchors.add(values[key])
+                  for key in ('href', 'src', 'poster'):
+                      if values.get(key): self.targets.append(values[key])
+
+          pages = {}
+          for source in sorted(root.rglob('*.html')):
+              parser = PageLinks()
+              parser.feed(source.read_text(encoding='utf-8'))
+              pages[source.resolve()] = parser
+          failures = []
+          for source, parser in pages.items():
+              for raw in parser.targets:
+                  target = urlsplit(raw.strip())
+                  if target.scheme or target.netloc: continue
+                  relative = unquote(target.path)
+                  candidate = (source.parent / relative).resolve() if relative else source
+                  if candidate.is_dir(): candidate = candidate / 'index.html'
+                  if root not in candidate.parents and candidate != root:
+                      failures.append(f'{source.relative_to(root)}: path escapes site root: {raw}')
+                      continue
+                  if not candidate.exists():
+                      failures.append(f'{source.relative_to(root)}: missing local target: {raw}')
+                      continue
+                  if target.fragment and candidate.suffix.lower() == '.html':
+                      destination = pages.get(candidate)
+                      if destination is None:
+                          destination = PageLinks()
+                          destination.feed(candidate.read_text(encoding='utf-8'))
+                          pages[candidate] = destination
+                      if unquote(target.fragment) not in destination.anchors:
+                          failures.append(f'{source.relative_to(root)}: missing fragment target: {raw}')
+          if failures:
+              raise SystemExit('Pages local-link validation failed: ' + '; '.join(failures))
+          print(f'Validated local paths and fragment links across {len(pages)} HTML documents.')
+          PY
           touch _site/.nojekyll
           test -s _site/index.html
           test -s _site/build.json
