@@ -181,8 +181,8 @@ public sealed record PortableExperienceConfigurationSnapshot(
             throw new InvalidDataException("Portable configuration contains an invalid MicroBundle identity.", exception);
         }
 
-        if (string.IsNullOrWhiteSpace(ConfigurationBase64))
-            throw new InvalidDataException("Portable configuration must contain resolved bytes.");
+        if (ConfigurationBase64 is null)
+            throw new InvalidDataException("Portable configuration must contain a Base64 payload.");
 
         byte[] bytes;
         try { bytes = Convert.FromBase64String(ConfigurationBase64); }
