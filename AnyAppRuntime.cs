@@ -35,7 +35,8 @@ public static class AnyAppRuntime
         string platformSlotStoreRoot,
         IMicroBundleConfigurationSource? configurationSource = null,
         HttpClient? httpClient = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IEnumerable<PortableExperienceConfigurationSnapshot>? configurationSnapshots = null)
     {
         if (runtimeId == 0)
             throw new ArgumentOutOfRangeException(nameof(runtimeId));
@@ -59,7 +60,37 @@ public static class AnyAppRuntime
             slotIndex);
 
         var bindings = await catalog.PreloadClosureAsync(roots, cancellationToken);
-        return ComposePortable(runtimeId, roots, catalog, bindings, configurationSource);
+        var resolvedConfigurationSource = configurationSnapshots is null
+            ? configurationSource
+            : new PortableExperienceConfigurationSource(runtimeId, configurationSnapshots, bindings, configurationSource);
+        return ComposePortable(runtimeId, roots, catalog, bindings, resolvedConfigurationSource);
+    }
+
+    /// <summary>Composes a complete portable Experience document, including its resolved configuration snapshots.</summary>
+    /// <remarks>
+    /// Configuration snapshots are bound only after Repository materialization has produced
+    /// the explicit FSM_COS ontology-to-Domain binding set. Host-local fallback configuration
+    /// remains separate and is consulted only for identities without a portable snapshot.
+    /// </remarks>
+    public static Task<RuntimeAssembly> ComposePortableAsync(
+        PortableExperienceManifest experience,
+        Uri repositoryEndpoint,
+        string platformSlotStoreRoot,
+        IMicroBundleConfigurationSource? hostLocalConfigurationSource = null,
+        HttpClient? httpClient = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(experience);
+        experience.Validate();
+        return ComposePortableAsync(
+            experience.RuntimeId,
+            experience.ToPortableReferences(),
+            repositoryEndpoint,
+            platformSlotStoreRoot,
+            hostLocalConfigurationSource,
+            httpClient,
+            cancellationToken,
+            experience.Configurations);
     }
 
     /// <summary>
