@@ -47,6 +47,15 @@ public sealed class PortableExperienceConfigurationSnapshotTests
     }
 
     [Fact]
+    public void Create_AllowsAnEmptyButPreciselyPinnedConfiguration()
+    {
+        var snapshot = PortableExperienceConfigurationSnapshot.Create(
+            "workshop:capability/geometry", "1.0.0", ReadOnlyMemory<byte>.Empty);
+
+        Assert.Empty(snapshot.Validate());
+    }
+
+    [Fact]
     public void Validate_RejectsNonCanonicalOrInvalidBase64()
     {
         var snapshot = PortableExperienceConfigurationSnapshot.Create(
