@@ -59,7 +59,7 @@ AnyApp now has an additive, host-owned `PortableExperienceManifest` document for
 
 The document codec validates non-zero Experience/runtime identities, a safe exact Experience version, at least one root, canonical portable identities, mandatory content pins, and unique root ontologies. Parsing rejects unsupported schema versions and unknown JSON properties. Serialization validates before producing compact UTF-8 JSON, and parse/serialize round-tripping preserves the authored root order and bytes.
 
-The document converts to `PortableMicroBundleReference` values only after validation. It deliberately does not serialize Repository artifact addresses, Repository-local handles, platform slots, or Domain numeric bundle IDs. This is the schema/validation primitive; it does **not** yet constitute the Repository publisher/reader adapter or the end-to-end repository-backed activation proof.
+The document converts to `PortableMicroBundleReference` values only after validation. Optional resolved configuration snapshots carry canonical ontology, exact bundle version, canonical Base64 configuration bytes, and lowercase SHA-256. The snapshot factory copies source memory before encoding; validation decodes, enforces the 64 MiB limit, checks canonical Base64, recomputes SHA-256, and rejects duplicate configuration ontologies. These are resolved deterministic bytes, not host-specific configuration paths, credentials, secrets, or arbitration recipes. The document deliberately does not serialize Repository artifact addresses, Repository-local handles, platform slots, or Domain numeric bundle IDs. This is the schema/validation primitive; it does **not** yet constitute the Repository publisher/reader adapter or the end-to-end repository-backed activation proof.
 
 ### Verified Repository publication seam
 
@@ -95,7 +95,7 @@ The portable-composition tests do not yet establish a positive repository-backed
 
 ## Remaining acceptance work
 
-- Extend the schema-v1 portable Experience document with the explicit portable configuration snapshot contract once the root/dependency configuration ownership model is finalized. Preserve the existing numeric manifest format for compatibility.
+- Wire the validated configuration snapshots into the runtime-scoped `IMicroBundleConfigurationSource` using FSM_COS's verified ontology-to-Domain binding set. Require exact version parity and closure membership; keep any host-local fallback explicit and separate. Preserve the existing numeric manifest format for compatibility.
 - Add the AnyApp portable publisher/reader adapter over Repository's existing immutable Experience-artifact and publication contracts. Keep artifact upload and publication-pointer movement explicit; do not serialize Repository addresses or platform slot numbers as MicroBundle identity.
 - Add a runtime adapter from the validated portable Experience manifest to `ComposePortableAsync`, with no silent fallback to numeric identity or unpinned artifacts. `ComposePortableAsync` now delegates its preloaded roots/bindings through `PortableRuntimeManifest` and `IPortableFsmCos.ExecutePortable`.
 - Add a deterministic repository-backed fixture proving successful portable manifest storage/readback, closure materialization, binding projection, and FSM_COS activation.
