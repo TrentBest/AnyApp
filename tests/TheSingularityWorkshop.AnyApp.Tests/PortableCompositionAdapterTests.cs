@@ -68,6 +68,78 @@ public sealed class PortableCompositionAdapterTests
         Assert.Equal(0, root.LoadCalls);
     }
 
+    [Fact]
+    public void PortableConfigurationSource_MapsOntologyToDomainIdAndScopesRuntime()
+    {
+        var reference = new PortableMicroBundleReference(
+            "workshop:capability/configured",
+            "3.2.1",
+            new string('c', 64));
+        var bundle = new TestPortableBundle(77, reference);
+        var bindings = new PlatformMicroBundleDomainBindingSet(
+        [
+            Binding(bundle, 700, reference.Sha256!)
+        ]);
+        var sourceBytes = new byte[] { 4, 8, 15, 16, 23, 42 };
+        var snapshot = PortableExperienceConfigurationSnapshot.Create(
+            reference.Ontology, reference.Version, sourceBytes);
+        var source = new PortableExperienceConfigurationSource(42, [snapshot], bindings);
+
+        sourceBytes[0] = 255;
+
+        Assert.False(source.TryGetConfiguration(41, 77, "3.2.1", out _));
+        Assert.True(source.TryGetConfiguration(42, 77, "3.2.1", out var configuration));
+        Assert.Equal(new byte[] { 4, 8, 15, 16, 23, 42 }, configuration.ToArray());
+        Assert.False(source.TryGetConfiguration(42, 700, "3.2.1", out _));
+        Assert.False(source.TryGetConfiguration(42, 77, "3.2.0", out _));
+    }
+
+    [Fact]
+    public void PortableConfigurationSource_RejectsSnapshotsOutsideClosure()
+    {
+        var reference = new PortableMicroBundleReference(
+            "workshop:capability/known",
+            "1.0.0",
+            new string('d', 64));
+        var bundle = new TestPortableBundle(78, reference);
+        var bindings = new PlatformMicroBundleDomainBindingSet(
+        [
+            Binding(bundle, 701, reference.Sha256!)
+        ]);
+        var snapshot = PortableExperienceConfigurationSnapshot.Create(
+            "workshop:capability/not-materialized", "1.0.0", new byte[] { 1 });
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            new PortableExperienceConfigurationSource(42, [snapshot], bindings));
+
+        Assert.Contains("not part of the materialized", exception.Message);
+    }
+
+    [Fact]
+    public void PortableConfigurationSource_RejectsVersionMismatchAndTamperedBytes()
+    {
+        var reference = new PortableMicroBundleReference(
+            "workshop:capability/versioned",
+            "2.0.0",
+            new string('e', 64));
+        var bundle = new TestPortableBundle(79, reference);
+        var bindings = new PlatformMicroBundleDomainBindingSet(
+        [
+            Binding(bundle, 702, reference.Sha256!)
+        ]);
+        var mismatched = PortableExperienceConfigurationSnapshot.Create(
+            reference.Ontology, "1.0.0", new byte[] { 2 });
+
+        Assert.Throws<InvalidOperationException>(() =>
+            new PortableExperienceConfigurationSource(42, [mismatched], bindings));
+
+        var valid = PortableExperienceConfigurationSnapshot.Create(
+            reference.Ontology, reference.Version, new byte[] { 3 });
+        var tampered = valid with { ConfigurationBase64 = Convert.ToBase64String(new byte[] { 4 }) };
+        Assert.Throws<InvalidDataException>(() =>
+            new PortableExperienceConfigurationSource(42, [tampered], bindings));
+    }
+
     private static PlatformMicroBundleDomainBinding Binding(
         TestPortableBundle bundle,
         ulong slot,
