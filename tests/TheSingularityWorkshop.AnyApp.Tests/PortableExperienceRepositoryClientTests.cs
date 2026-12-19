@@ -38,6 +38,10 @@ public sealed class PortableExperienceRepositoryClientTests
         Assert.NotNull(loaded);
         Assert.Equal(experience.Serialize(), loaded.Serialize());
         Assert.Equal(address, await repository.GetPublishedAddressAsync(81));
+
+        await repository.UnpublishAsync(81);
+        Assert.Null(await repository.GetPublishedAddressAsync(81));
+        Assert.Equal(1, handler.PublicationDeletes);
     }
 
     [Fact]
@@ -73,6 +77,7 @@ public sealed class PortableExperienceRepositoryClientTests
 
         public int ArtifactWrites { get; private set; }
         public int PublicationWrites { get; private set; }
+        public int PublicationDeletes { get; private set; }
 
         public void SeedArtifact(
             TheSingularityWorkshop.MicroBundleRepository.Core.ExperienceArtifactAddress address,
@@ -90,6 +95,14 @@ public sealed class PortableExperienceRepositoryClientTests
             CancellationToken cancellationToken)
         {
             var path = request.RequestUri!.AbsolutePath;
+            if (request.Method == HttpMethod.Delete && path.EndsWith("/publication", StringComparison.Ordinal))
+            {
+                var id = ulong.Parse(path.Split('/')[3], System.Globalization.CultureInfo.InvariantCulture);
+                _publications.Remove(id);
+                PublicationDeletes++;
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
+            }
+
             if (request.Method == HttpMethod.Put && path.EndsWith("/publication", StringComparison.Ordinal))
             {
                 var id = ulong.Parse(path.Split('/')[3], System.Globalization.CultureInfo.InvariantCulture);
