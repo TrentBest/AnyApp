@@ -24,7 +24,7 @@
 
 This `ExperiencePublisher` currently publishes the **numeric-ID ExperienceManifest compatibility format** described below. Its root requests, artifact catalogue, resolved configuration catalogue, dependency edges, and load order are keyed by Domain `ulong BundleId` values. It does not yet serialize `PortableMicroBundleReference` ontology/version/SHA-256 identities and must not be presented as the portable Experience publisher.
 
-The separate `AnyAppRuntime.ComposePortableAsync` source-mode host API consumes digest-pinned portable roots through Repository and FSM_COS, but that does not make this numeric publisher's output portable. The additive portable Experience publication model remains tracked in [AnyApp #65](https://github.com/TrentBest/AnyApp/issues/65). Repository storage handles and FSM_COS platform-local slots must never be serialized as portable Experience identity.
+The separate `PortableExperienceRepositoryClient` owns the portable Experience publication path. It stores and verifies the serialized `PortableExperienceManifest` as an opaque Repository `ExperienceArtifact`, moves the publication pointer only through an explicit `PublishAsync` call, and reads/validates the document before handing it to `AnyAppRuntime.ComposePortableAsync`. This class remains the numeric compatibility publisher; it does not silently convert numeric IDs into portable ontology identities. Repository storage handles and FSM_COS platform-local slots must never be serialized as portable Experience identity. Integration and end-to-end activation evidence remain tracked in [AnyApp #65](https://github.com/TrentBest/AnyApp/issues/65).
 
 - `bundles` contains only explicit Experience composition roots and their per-root configuration identities.
 - `artifactCatalogue` contains immutable `(bundleId, artifactVersion, contentHash)` identities for every artifact in the published dependency closure. Catalogue entries are metadata, not composition requests.
@@ -39,7 +39,7 @@ The separate `AnyAppRuntime.ComposePortableAsync` source-mode host API consumes 
 - Source-integration only until the MicroBundleDomain resolved-configuration contract is included in a published package and the dependent package versions are updated.
 - Every included MicroBundle must implement IMicroBundleResolvedConfiguration.
 - Assembly bytes and resolved configuration bytes are independently SHA-256 addressed.
-- This service publishes MicroBundle/configuration artifacts and writes the Experience manifest locally. It does not publish that manifest to a hosted Experience catalog; the current catalog API is read-only.
+- This service publishes MicroBundle/configuration artifacts and writes the numeric Experience manifest locally. It does not publish that numeric manifest to a hosted Experience catalog; the separate `PortableExperienceRepositoryClient` handles the portable schema and Repository publication pointer.
 - It never publishes NuGet packages.
 
 
