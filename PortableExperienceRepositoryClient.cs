@@ -1,6 +1,7 @@
 #if WORKSHOP_USE_REPOSITORY_SOURCES
 using System.Net.Http;
 using System.Security.Cryptography;
+using TheSingularityWorkshop.FSM_COS;
 using TheSingularityWorkshop.FSM_REST;
 using TheSingularityWorkshop.MicroBundleRepository.Core;
 using TheSingularityWorkshop.MicroBundleRepository.Rest;
