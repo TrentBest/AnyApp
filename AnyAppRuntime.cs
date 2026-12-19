@@ -19,6 +19,49 @@ public static class AnyAppRuntime
 
 #if WORKSHOP_USE_REPOSITORY_SOURCES
     /// <summary>
+    /// Composes the canonical Experiences-owned manifest through the portable Repository/FSM_COS path.
+    /// The host supplies its runtime/session identity separately; no local numeric handle is read from the manifest.
+    /// </summary>
+    public static Task<RuntimeAssembly> ComposePortableAsync(
+        TheSingularityWorkshop.Experiences.Contracts.ExperienceManifest experience,
+        ulong runtimeId,
+        Uri repositoryEndpoint,
+        string platformSlotStoreRoot,
+        IMicroBundleConfigurationSource? hostLocalConfigurationSource = null,
+        HttpClient? httpClient = null,
+        CancellationToken cancellationToken = default)
+    {
+        var roots = ToPortableReferences(experience);
+        return ComposePortableAsync(
+            runtimeId,
+            roots,
+            repositoryEndpoint,
+            platformSlotStoreRoot,
+            hostLocalConfigurationSource,
+            httpClient,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Projects the canonical Experiences artifact roots into portable MicroBundle references.
+    /// Canonical ordering matches ExperienceManifest.ToCanonicalJson(); repository handles,
+    /// FSM_COS slots, and Domain numeric IDs are never copied into the manifest.
+    /// </summary>
+    internal static IReadOnlyList<TheSingularityWorkshop.MicroBundleDomain.PortableMicroBundleReference>
+        ToPortableReferences(TheSingularityWorkshop.Experiences.Contracts.ExperienceManifest experience)
+    {
+        ArgumentNullException.ThrowIfNull(experience);
+        experience.Validate();
+        return Array.AsReadOnly(experience.Artifacts
+            .OrderBy(artifact => artifact.StableKey, StringComparer.Ordinal)
+            .Select(artifact => new TheSingularityWorkshop.MicroBundleDomain.PortableMicroBundleReference(
+                artifact.BundleId,
+                artifact.Version,
+                artifact.Sha256))
+            .ToArray());
+    }
+
+    /// <summary>
     /// Composes a digest-pinned portable MicroBundle closure through the existing
     /// Repository REST adapter and FSM_COS portable-root contract.
     /// </summary>

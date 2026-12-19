@@ -112,3 +112,8 @@ The portable-composition tests do not yet establish a positive repository-backed
 - Keep StoryBuilder composition-package dispatch separate from `ExperienceManifest`; the package adapter and portable MicroBundle path are related host boundaries, not interchangeable payload formats.
 
 No release, package publication, signing, or deployment is implied by this source-mode implementation.
+
+
+## Canonical Experiences manifest adapter
+
+The source-mode host now accepts `TheSingularityWorkshop.Experiences.Contracts.ExperienceManifest` directly through `AnyAppRuntime.ComposePortableAsync(experience, runtimeId, ...)`. Experiences owns the portable manifest schema and semantic requirements; AnyApp supplies a host runtime/session ID separately, projects the canonical ontology + exact version + SHA-256 artifact roots in the same stable ordering as `ToCanonicalJson()`, then reuses the existing Repository closure/materialization and FSM_COS binding path. The host does not translate numeric IDs, repository handles, or platform slots into the authored manifest. The host-owned `PortableExperienceManifest` remains a separate compatibility/request envelope; it is not the canonical cross-host Experience manifest.
