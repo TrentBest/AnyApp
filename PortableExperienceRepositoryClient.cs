@@ -83,6 +83,12 @@ public sealed class PortableExperienceRepositoryClient : IDisposable
         CancellationToken cancellationToken = default) =>
         _reader.GetPublishedAddressAsync(experienceId, cancellationToken);
 
+    /// <summary>Removes the mutable publication pointer while preserving immutable artifact bytes.</summary>
+    public ValueTask UnpublishAsync(
+        ulong experienceId,
+        CancellationToken cancellationToken = default) =>
+        _publisher.UnpublishAsync(experienceId, cancellationToken);
+
     /// <summary>Reads, hash-verifies, parses, and validates one immutable portable Experience artifact.</summary>
     public async Task<PortableExperienceManifest> ReadAsync(
         ExperienceArtifactAddress address,
