@@ -264,9 +264,50 @@ jobs:
     with:
       ciai-ref: e46c2b22676fcf0f04e6b832931d4f5ae4d92509
 
+  source-validation-gate:
+    name: Require exact-source .NET host build and tests
+    if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.deploy == true) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Wait for the exact-source .NET workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SOURCE_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 60); do
+            runs="$(gh api "repos/$GH_REPO/actions/runs?head_sha=$SOURCE_SHA&per_page=100")"
+            state="$(jq -r --arg sha "$SOURCE_SHA" '[.workflow_runs[] | select(.name == ".NET" and .event == "push" and .head_sha == $sha)] | sort_by(.created_at) | last | if . == null then "missing" else (.status + ":" + (.conclusion // "pending") + ":" + .html_url) end' <<< "$runs")"
+            case "$state" in
+              completed:success:*)
+                echo "PASS: exact-source AnyApp .NET validation: ${state#completed:success:}"
+                exit 0
+                ;;
+              completed:*)
+                echo "::error::Exact-source AnyApp .NET workflow did not pass: $state"
+                exit 1
+                ;;
+              missing)
+                echo "Waiting for exact-source .NET workflow to register ($attempt/60)."
+                ;;
+              *)
+                echo "Waiting for exact-source .NET workflow ($state; $attempt/60)."
+                ;;
+            esac
+            sleep 10
+          done
+          echo "::error::Timed out waiting for exact-source .NET validation."
+          exit 1
+
   sith-publication-gate:
     name: Require the canonical branch pair before deployment
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy == true }}
+    if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.deploy == true) }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -286,8 +327,8 @@ jobs:
           echo "PASS: publication branch policy is satisfied."
 
   deploy:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/development' && inputs.deploy == true
-    needs: [build, ciai-repository-contract, sith-publication-gate]
+    if: github.ref == 'refs/heads/development' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.deploy == true))
+    needs: [build, ciai-repository-contract, source-validation-gate, sith-publication-gate]
     permissions:
       pages: write
       id-token: write
