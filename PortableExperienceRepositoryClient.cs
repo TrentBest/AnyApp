@@ -1,4 +1,5 @@
 #if WORKSHOP_USE_REPOSITORY_SOURCES
+using System.IO;
 using System.Net.Http;
 using System.Security.Cryptography;
 using TheSingularityWorkshop.FSM_COS;
@@ -41,8 +42,8 @@ public sealed class PortableExperienceRepositoryClient : IDisposable
             _ownedHttpClient = client;
 
         var transport = new HttpClientRestTransport(client);
-        _reader = new RestExperienceClient(repositoryEndpoint, transport);
-        _publisher = new RestExperiencePublisher(repositoryEndpoint, transport, publisherApiKey);
+        _reader = new RestExperienceClient(_repositoryEndpoint, transport);
+        _publisher = new RestExperiencePublisher(_repositoryEndpoint, transport, publisherApiKey);
     }
 
     /// <summary>Serializes, content-addresses, uploads, and verifies a portable Experience without publishing its pointer.</summary>
@@ -131,7 +132,6 @@ public sealed class PortableExperienceRepositoryClient : IDisposable
             httpClient,
             cancellationToken);
     }
-
 
     private static void ValidateAddress(ExperienceArtifactAddress address)
     {
