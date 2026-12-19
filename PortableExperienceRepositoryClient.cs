@@ -20,6 +20,7 @@ public sealed class PortableExperienceRepositoryClient : IDisposable
     private readonly RestExperienceClient _reader;
     private readonly RestExperiencePublisher _publisher;
     private readonly HttpClient? _ownedHttpClient;
+    private readonly Uri _repositoryEndpoint;
 
     public PortableExperienceRepositoryClient(
         Uri repositoryEndpoint,
@@ -29,6 +30,10 @@ public sealed class PortableExperienceRepositoryClient : IDisposable
         ArgumentNullException.ThrowIfNull(repositoryEndpoint);
         if (!repositoryEndpoint.IsAbsoluteUri)
             throw new ArgumentException("The Repository endpoint must be absolute.", nameof(repositoryEndpoint));
+
+        _repositoryEndpoint = repositoryEndpoint.AbsoluteUri.EndsWith("/", StringComparison.Ordinal)
+            ? repositoryEndpoint
+            : new Uri(repositoryEndpoint.AbsoluteUri + "/", UriKind.Absolute);
 
         var client = httpClient ?? new HttpClient();
         if (httpClient is null)
@@ -113,14 +118,13 @@ public sealed class PortableExperienceRepositoryClient : IDisposable
             ?? throw new InvalidOperationException($"Experience {experienceId} has no current publication.");
         return await AnyAppRuntime.ComposePortableAsync(
             experience,
-            RepositoryEndpoint,
+            _repositoryEndpoint,
             platformSlotStoreRoot,
             hostLocalConfigurationSource,
             httpClient,
             cancellationToken);
     }
 
-    private Uri RepositoryEndpoint { get; init; } = null!;
 
     private static void ValidateAddress(ExperienceArtifactAddress address)
     {
@@ -130,7 +134,8 @@ public sealed class PortableExperienceRepositoryClient : IDisposable
             address.Version.Contains('/') ||
             address.Version.Contains('\\') ||
             address.ContentHash is not { Length: 64 } ||
-            address.ContentHash.Any(character => character is not (>= '0' and <= '9') and not (>= 'a' and <= 'f')))
+            address.ContentHash.Any(character => !Uri.IsHexDigit(character)) ||
+            !string.Equals(address.ContentHash, address.ContentHash.ToLowerInvariant(), StringComparison.Ordinal))
         {
             throw new ArgumentException("The portable Experience artifact address is invalid.", nameof(address));
         }
