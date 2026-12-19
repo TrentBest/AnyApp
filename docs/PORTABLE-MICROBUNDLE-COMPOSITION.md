@@ -38,7 +38,7 @@ Portable dependency configuration is a separate payload from artifact identity. 
 
 ## Experience manifest boundary
 
-The portable entry point above is currently a separate host API. It is **not yet the serialized portable Experience publication path**.
+The portable entry point is now connected to a serialized, Repository-backed portable Experience publication path through `PortableExperienceRepositoryClient`. It remains deliberately separate from the legacy numeric-ID `ExperienceManifest` compatibility path.
 
 The existing `ExperienceManifest` and `AnyAppRuntime.ComposeAsync(ExperienceManifest, ...)` remain numeric-ID based:
 
@@ -48,7 +48,7 @@ The existing `ExperienceManifest` and `AnyAppRuntime.ComposeAsync(ExperienceMani
 - `ExperiencePublisher` publishes that numeric-ID format;
 - the ordinary repository-backed Experience path continues through `RepositoryMicroBundleCatalog`.
 
-The portable path instead accepts canonical ontology + exact version + SHA-256 roots, resolves the full portable dependency closure, and obtains numeric Domain IDs only after materialization and explicit platform binding. Do not describe the two paths as one integrated manifest flow until a portable Experience representation is serialized, validated, published, and routed through this entry point.
+The portable path accepts canonical ontology + exact version + SHA-256 roots, resolves the full portable dependency closure, and obtains numeric Domain IDs only after materialization and explicit platform binding. The two manifest formats are now separate supported flows; the portable document does not reinterpret or silently convert the numeric compatibility manifest.
 
 ### Portable Experience document — schema v1
 
@@ -70,7 +70,7 @@ The Repository already owns a separate immutable Experience-artifact contract:
 - REST `RestExperiencePublisher` uploads opaque bytes, reads the artifact back, and verifies exact-byte equality. Its explicit `PublishAsync` operation moves the pointer and verifies pointer readback.
 - REST `RestExperienceClient` retrieves the published address and immutable bytes; `ExperienceArtifact` construction recomputes SHA-256.
 
-The Repository does not parse or validate an AnyApp manifest. AnyApp must own the portable manifest schema, deterministic serialization, strict validation, and the adapter that turns validated portable roots into `ComposePortableAsync` input. The Repository REST publisher is the transport/storage seam for those serialized bytes—not a manifest serializer, dependency resolver, or composition engine. See the Repository [Core artifact contract](https://github.com/TrentBest/TheSingularityWorkshop.MicroBundleRepository/blob/development/src/Core/TheSingularityWorkshop.MicroBundleRepository.Core/IExperienceRepository.cs), [publication catalog](https://github.com/TrentBest/TheSingularityWorkshop.MicroBundleRepository/blob/development/src/Core/TheSingularityWorkshop.MicroBundleRepository.Core/IExperienceCatalog.cs), [REST publisher](https://github.com/TrentBest/TheSingularityWorkshop.MicroBundleRepository/blob/development/src/REST/TheSingularityWorkshop.MicroBundleRepository.Rest/RestExperiencePublisher.cs), and [REST reader](https://github.com/TrentBest/TheSingularityWorkshop.MicroBundleRepository/blob/development/src/REST/TheSingularityWorkshop.MicroBundleRepository.Rest/RestExperienceClient.cs).
+The Repository does not parse or validate an AnyApp manifest. AnyApp owns the portable manifest schema, deterministic serialization, strict validation, and the adapter that turns validated portable roots into `ComposePortableAsync` input. `PortableExperienceRepositoryClient` is that host adapter. The Repository REST publisher is the transport/storage seam for those serialized bytes—not a manifest serializer, dependency resolver, or composition engine. See the Repository [Core artifact contract](https://github.com/TrentBest/TheSingularityWorkshop.MicroBundleRepository/blob/development/src/Core/TheSingularityWorkshop.MicroBundleRepository.Core/IExperienceRepository.cs), [publication catalog](https://github.com/TrentBest/TheSingularityWorkshop.MicroBundleRepository/blob/development/src/Core/TheSingularityWorkshop.MicroBundleRepository.Core/IExperienceCatalog.cs), [REST publisher](https://github.com/TrentBest/TheSingularityWorkshop.MicroBundleRepository/blob/development/src/REST/TheSingularityWorkshop.MicroBundleRepository.Rest/RestExperiencePublisher.cs), and [REST reader](https://github.com/TrentBest/TheSingularityWorkshop.MicroBundleRepository/blob/development/src/REST/TheSingularityWorkshop.MicroBundleRepository.Rest/RestExperienceClient.cs).
 
 The Experience artifact address uses an Experience identifier, exact version, and SHA-256. That Experience identifier is distinct from every MicroBundle ontology identity, Repository-local MicroBundle storage handle, and FSM_COS platform slot. Portable MicroBundle roots inside the manifest must remain ontology/version/digest tuples.
 
