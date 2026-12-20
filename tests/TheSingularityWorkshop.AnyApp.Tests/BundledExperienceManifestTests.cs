@@ -21,6 +21,6 @@ public sealed class BundledExperienceManifestTests
         var manifest = ExperienceManifest.LoadEmbeddedResource(
             "TheSingularityWorkshop.AnyApp.BundledExperiences.Moniker.manifest.json");
 
-        Assert.Contains(manifest.GetStartupMonikerBundleIds(), id => id == TheSingularityWorkshop.Experiences.Moniker.MonikerMicroBundle.BundleId);
+        Assert.Contains(manifest.GetStartupMonikerBundleIds(), id => id == MonikerExperience.MonikerBundleId);
     }
 }
