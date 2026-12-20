@@ -8,13 +8,13 @@ public partial class App : Application
     {
         DispatcherUnhandledException += (_, args) =>
         {
+            args.Handled = true;
             HostExceptionDiagnostics.Record("WPF dispatcher", args.Exception);
             MessageBox.Show(
                 $"AnyApp caught an unexpected UI failure. Diagnostics were written to:\n{HostExceptionDiagnostics.LogPath}\n\n{args.Exception.Message}",
                 "AnyApp — recoverable UI failure",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
-            args.Handled = true;
         };
 
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
