@@ -38,8 +38,6 @@ public sealed class CanonicalExperiencePublicationAdapterTests
         """;
 
         var adapter = CanonicalExperiencePublicationAdapter.Parse(Encoding.UTF8.GetBytes(json));
-        var roots = adapter.ToPortableArtifactRoots();
-
         Assert.Equal(9001UL, adapter.Manifest.ExperienceId);
         Assert.Equal("workshop:experiences/bunnies", adapter.Manifest.ExperienceKey);
         Assert.Equal("SingularityBunnies", adapter.Manifest.Title);
