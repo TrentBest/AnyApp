@@ -543,7 +543,7 @@ public partial class MainWindow : Window
             Cursor = Cursors.Hand,
             RenderTransformOrigin = new Point(0.5, 0.5),
             RenderTransform = new ScaleTransform(1, 1),
-            ToolTip = "Enter this Experience"
+            ToolTip = "Enter through the legacy numeric compatibility path. This publication is not yet proof-verified."
         };
 
         var content = new StackPanel
@@ -574,7 +574,19 @@ public partial class MainWindow : Window
             Text = $"Version {experience.Version}",
             FontSize = 13,
             Foreground = new SolidColorBrush(Color.FromRgb(166, 188, 207)),
-            Margin = new Thickness(0, 6, 0, 18)
+            Margin = new Thickness(0, 6, 0, 8)
+        });
+
+        // The current first-run catalogue is still the legacy numeric-ID compatibility
+        // path. A mutable publication pointer is not composition or execution evidence.
+        content.Children.Add(new TextBlock
+        {
+            Text = "PUBLISHED  •  NOT PROOF-VERIFIED",
+            FontSize = 10,
+            FontWeight = FontWeights.Bold,
+            Foreground = new SolidColorBrush(Color.FromRgb(224, 171, 92)),
+            Margin = new Thickness(0, 0, 0, 10),
+            ToolTip = "Legacy numeric catalogue entry. Publication alone does not verify the canonical manifest, immutable portable closure, FSM_COS composition, or native execution."
         });
 
         content.Children.Add(new TextBlock
@@ -657,7 +669,7 @@ public partial class MainWindow : Window
         try
         {
             _status.Text =
-                $"Opening Experience {selected.ExperienceId} {selected.Version}...";
+                $"Opening published Experience {selected.ExperienceId} {selected.Version} via the legacy numeric compatibility path (not proof-verified)...";
             SetDoorsEnabled(false);
 
             using var client = new ExperienceCatalogClient(GetRepositoryEndpoint());
