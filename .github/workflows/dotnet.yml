@@ -127,14 +127,23 @@ jobs:
       env:
         GITHUB_PAT: ${{ secrets.GITHUB_PAT }}
       run: |
-        $ErrorActionPreference = "Stop"
-        $headers = @{
-          Authorization = "Bearer $env:GITHUB_PAT"
-          Accept = "application/vnd.github+json"
-          "X-GitHub-Api-Version" = "2022-11-28"
-        }
-        $commit = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/TrentBest/TheSingularityWorkshop.SingularitySFX/commits/development"
-        if ([string]::IsNullOrWhiteSpace($commit.sha) -or $commit.sha -notmatch '^[0-9a-f]{40,64}
+        $ErrorActionPreference = 'Stop'
+        if ([string]::IsNullOrWhiteSpace($env:GITHUB_PAT)) { throw 'GITHUB_PAT is required to fetch the private-capable source archive.' }
+        $headers = @{ Authorization = ('Bearer ' + $env:GITHUB_PAT); Accept = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28' }
+        $commit = Invoke-RestMethod -Headers $headers -Uri 'https://api.github.com/repos/TrentBest/TheSingularityWorkshop.SingularitySFX/commits/development'
+        $sha = [string]$commit.sha
+        if ($sha.Length -lt 40 -or $sha.Length -gt 64) { throw 'GitHub returned an invalid SingularitySFX commit identity.' }
+        $archive = Join-Path $env:RUNNER_TEMP 'singularitysfx-source.zip'
+        $extract = Join-Path $env:RUNNER_TEMP 'singularitysfx-source'
+        $destination = Join-Path $env:GITHUB_WORKSPACE '_dependencies/TheSingularityWorkshop.SingularitySFX'
+        Invoke-WebRequest -Headers $headers -Uri ('https://api.github.com/repos/TrentBest/TheSingularityWorkshop.SingularitySFX/zipball/' + $sha) -OutFile $archive
+        Expand-Archive -LiteralPath $archive -DestinationPath $extract -Force
+        $root = Get-ChildItem -LiteralPath $extract -Directory | Select-Object -First 1
+        if ($null -eq $root -or -not (Test-Path (Join-Path $root.FullName 'src/SingularitySFX.Core/SingularitySFX.Core.csproj'))) { throw 'SingularitySFX archive did not contain its expected core project.' }
+        New-Item -ItemType Directory -Force -Path $destination | Out-Null
+        Get-ChildItem -LiteralPath $root.FullName -Force | Move-Item -Destination $destination
+        Set-Content -LiteralPath (Join-Path $destination 'SOURCE_COMMIT.txt') -Value $sha -Encoding ascii
+        Write-Host ('Downloaded SingularitySFX source at ' + $sha + ' through the GitHub archive API.')
     - name: Checkout FSM_REST source dependency
       uses: actions/checkout@v5
       with:
