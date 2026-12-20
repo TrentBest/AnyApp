@@ -75,6 +75,10 @@ public sealed record PortableExperienceManifest(
             if (root is null)
                 throw new InvalidDataException("A portable Experience cannot contain a null composition root.");
 
+            if (string.IsNullOrWhiteSpace(root.Sha256))
+                throw new InvalidDataException(
+                    "Every portable Experience root must use a lowercase, exact SHA-256 content pin.");
+
             PortableMicroBundleReference reference;
             try
             {
