@@ -1,4 +1,5 @@
 #if WORKSHOP_USE_REPOSITORY_SOURCES
+using System.IO;
 using System.Text;
 using TheSingularityWorkshop.MicroBundleDomain;
 using CanonicalExperienceManifest = TheSingularityWorkshop.Experiences.Contracts.ExperienceManifest;
