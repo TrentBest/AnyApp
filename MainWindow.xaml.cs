@@ -498,21 +498,26 @@ public partial class MainWindow : Window
 
             if (experiences.Count == 0)
             {
-                await LaunchForgeAsync();
+                _experienceDoors.Children.Clear();
+                _status.Text =
+                    "No published Experiences are currently available. The Workshop Forge remains available as a separate destination.";
                 return;
             }
 
             BuildExperienceDoors(experiences);
 
             _status.Text =
-                $"{experiences.Count} Experience door(s) are open.";
+                $"{experiences.Count} published Experience door(s) are listed. Legacy entries remain not proof-verified.";
         }
-        catch (HttpRequestException)
+        catch (HttpRequestException ex)
         {
-            await LaunchForgeAsync();
+            _experienceDoors.Children.Clear();
+            _status.Text =
+                $"The Experience Repository is unavailable. No fallback Experience was launched. {ex.Message}";
         }
         catch (Exception ex)
         {
+            _experienceDoors.Children.Clear();
             _status.Text = $"The Experience Browser could not open: {ex.Message}";
         }
     }
