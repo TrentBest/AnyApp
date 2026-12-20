@@ -121,12 +121,354 @@ jobs:
         ref: development
         path: _dependencies/FSM_UserIO
 
-    - name: Checkout SingularitySFX source dependency
+    - name: Download SingularitySFX source dependency (SHA-256 Git repository)
+      if: steps.workshop-source.outputs.available == 'true'
+      shell: pwsh
+      env:
+        GITHUB_PAT: ${{ secrets.GITHUB_PAT }}
+      run: |
+        $ErrorActionPreference = "Stop"
+        $headers = @{
+          Authorization = "Bearer $env:GITHUB_PAT"
+          Accept = "application/vnd.github+json"
+          "X-GitHub-Api-Version" = "2022-11-28"
+        }
+        $commit = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/TrentBest/TheSingularityWorkshop.SingularitySFX/commits/development"
+        if ([string]::IsNullOrWhiteSpace($commit.sha) -or $commit.sha -notmatch '^[0-9a-f]{40,64}
+    - name: Checkout FSM_REST source dependency
       uses: actions/checkout@v5
       with:
-        repository: TrentBest/TheSingularityWorkshop.SingularitySFX
+        repository: TrentBest/TheSingularityWorkshop.FSM_REST
         ref: development
-        path: _dependencies/TheSingularityWorkshop.SingularitySFX
+        path: _dependencies/TheSingularityWorkshop.FSM_REST
+
+    - name: Checkout GrammarAi source dependency
+      uses: actions/checkout@v5
+      with:
+        repository: TrentBest/TheSingularityWorkshop.GrammarAi
+        ref: development
+        path: _dependencies/TheSingularityWorkshop.GrammarAi
+
+    - name: Checkout GUI source dependency
+      uses: actions/checkout@v5
+      with:
+        repository: TrentBest/TheSingularityWorkshop.GUI
+        ref: development
+        path: _dependencies/TheSingularityWorkshop.GUI
+
+    - name: Checkout StoryBuilder source dependency
+      uses: actions/checkout@v5
+      with:
+        repository: TrentBest/StoryBuilder
+        ref: development
+        path: _dependencies/StoryBuilder
+
+    - name: Checkout FSM_API source dependency for Renderer
+      uses: actions/checkout@v5
+      with:
+        repository: TrentBest/FSM_API
+        ref: development
+        path: _dependencies/FSM_API
+
+    - name: Checkout ProtocolAi source dependency for Renderer
+      uses: actions/checkout@v5
+      with:
+        repository: TrentBest/TheSingularityWorkshop.ProtocolAi
+        ref: development
+        path: _dependencies/TheSingularityWorkshop.ProtocolAi
+
+    - name: Checkout MicroBundleDomain source dependency for Renderer
+      uses: actions/checkout@v5
+      with:
+        repository: TrentBest/TheSingularityWorkshop.MicroBundleDomain
+        ref: development
+        path: _dependencies/TheSingularityWorkshop.MicroBundleDomain
+
+    - name: Checkout Renderer dependency
+      uses: actions/checkout@v5
+      with:
+        repository: TrentBest/TheSingularityWorkshop.Renderer
+        ref: development
+        path: _dependencies/TheSingularityWorkshop.Renderer
+
+    - name: Checkout Visualize dependency
+      uses: actions/checkout@v5
+      with:
+        repository: TrentBest/TheSingularityWorkshop.Visualize
+        ref: development
+        path: _dependencies/TheSingularityWorkshop.Visualize
+
+    - name: Checkout MicroBundleDomain dependency
+      uses: actions/checkout@v5
+      with:
+        repository: TrentBest/TheSingularityWorkshop.MicroBundleDomain
+        ref: development
+        path: _dependencies/MicroBundleDomain
+
+    - name: Checkout FSM_COS dependency
+      uses: actions/checkout@v5
+      with:
+        repository: TrentBest/TheSingularityWorkshop.FSM_COS
+        ref: development
+        path: _dependencies/TheSingularityWorkshop.FSM_COS
+
+    - name: Checkout MicroBundleRepository dependency
+      uses: actions/checkout@v5
+      with:
+        repository: TrentBest/TheSingularityWorkshop.MicroBundleRepository
+        ref: development
+        path: _dependencies/MicroBundleRepository
+
+    - name: Verify shared default and fail-closed source mode
+      shell: pwsh
+      run: |
+        $projects = @("AnyApp.csproj", "tests/TheSingularityWorkshop.AnyApp.Tests/TheSingularityWorkshop.AnyApp.Tests.csproj")
+        $roots = @()
+        foreach ($project in $projects) {
+          $evaluation = dotnet msbuild $project -getProperty:WorkshopUseRepositorySources,WorkshopSourceRoot -p:Configuration=Release | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw "Unable to evaluate shared dependency mode for $project." }
+          if ($evaluation.Properties.WorkshopUseRepositorySources -ne "true") {
+            throw "$project did not inherit the default repository-source mode."
+          }
+          $roots += [IO.Path]::GetFullPath($evaluation.Properties.WorkshopSourceRoot)
+        }
+        if ($roots[0] -ne $roots[1]) {
+          throw "AnyApp and its test project resolved different source roots: $($roots -join '; ')"
+        }
+        Write-Host "Both projects default to source mode and share root $($roots[0])."
+
+        $missingRoot = Join-Path $env:RUNNER_TEMP "anyapp-missing-source-checkout"
+        $diagnostic = Join-Path $env:RUNNER_TEMP "anyapp-missing-source-checkout.log"
+        dotnet msbuild AnyApp.csproj -t:ValidateWorkshopRepositorySources -p:WorkshopUseRepositorySources=true "-p:WorkshopSourceRoot=$missingRoot" *> $diagnostic
+        $validationExitCode = $LASTEXITCODE
+        if ($validationExitCode -eq 0) {
+          throw "Source-mode validation unexpectedly accepted a missing dependency workspace."
+        }
+        if (-not (Select-String -Path $diagnostic -Pattern "missing FSM_API" -Quiet)) {
+          Get-Content $diagnostic
+          throw "Missing-checkout failure did not include the expected actionable FSM_API diagnostic."
+        }
+        Write-Host "Missing-checkout validation failed closed with an actionable diagnostic."
+        $global:LASTEXITCODE = 0
+    
+    - name: Restore Renderer source dependency graph
+      shell: pwsh
+      run: dotnet restore _dependencies/TheSingularityWorkshop.Renderer/TheSingularityWorkshop.Renderer.csproj -p:WorkshopUseRepositorySources=true -p:WorkshopSourceRoot="$env:GITHUB_WORKSPACE/_dependencies"
+
+    - name: Diagnose Renderer source references
+      shell: pwsh
+      run: |
+        $renderer = "_dependencies/TheSingularityWorkshop.Renderer/TheSingularityWorkshop.Renderer.csproj"
+        $sourceRoot = "$env:GITHUB_WORKSPACE/_dependencies"
+        dotnet msbuild $renderer -getProperty:Configuration,WorkshopUseRepositorySources,WorkshopSourceRoot -getItem:ProjectReference,PackageReference -p:Configuration=Release -p:WorkshopUseRepositorySources=true -p:WorkshopSourceRoot="$sourceRoot"
+        dotnet msbuild $renderer -t:ResolveReferences -getItem:ResolvedProjectReferencePaths,ReferencePath -p:Configuration=Release -p:WorkshopUseRepositorySources=true -p:WorkshopSourceRoot="$sourceRoot"
+
+    - name: Build Renderer source graph in Release
+      shell: pwsh
+      run: |
+        $log = "renderer-build-diag.log"
+        dotnet build _dependencies/TheSingularityWorkshop.Renderer/TheSingularityWorkshop.Renderer.csproj --configuration Release --no-restore --verbosity diagnostic -p:WorkshopUseRepositorySources=true -p:WorkshopSourceRoot="$env:GITHUB_WORKSPACE/_dependencies" *> $log
+        $buildExitCode = $LASTEXITCODE
+        Write-Host "---- Renderer compiler/reference evidence ----"
+        Select-String -Path $log -Pattern 'Task "Csc"|Csc.*(CommandLineArguments|References)|FSM_API\.dll|TheSingularityWorkshop\.MicroBundleDomain\.dll|TheSingularityWorkshop\.ProtocolAi\.dll|error CS' | Select-Object -Last 160
+        if ($buildExitCode -ne 0) {
+          Write-Host "Renderer source graph build failed; full diagnostic log retained as workflow artifact only if uploaded separately."
+          exit $buildExitCode
+        }
+
+    - name: Restore AnyApp test graph in repository-source mode
+      shell: pwsh
+      run: |
+        $sourceRoot = "$env:GITHUB_WORKSPACE/_dependencies"
+        $guiCoreProject = Join-Path $sourceRoot "TheSingularityWorkshop.GUI/src/Core/TheSingularityWorkshop.GUI.Core.csproj"
+        dotnet restore tests/TheSingularityWorkshop.AnyApp.Tests/TheSingularityWorkshop.AnyApp.Tests.csproj -p:WorkshopUseRepositorySources=true -p:WorkshopSourceRoot="$sourceRoot" "-p:WorkshopGuiCoreProject=$guiCoreProject"
+
+    - name: Capture AnyApp evaluated source and package dependency graphs
+      shell: pwsh
+      run: |
+        $sourceRoot = "$env:GITHUB_WORKSPACE/_dependencies"
+        $guiCoreProject = Join-Path $sourceRoot "TheSingularityWorkshop.GUI/src/Core/TheSingularityWorkshop.GUI.Core.csproj"
+        $sourceLog = "anyapp-source-evaluation.json"
+        $packageLog = "anyapp-package-evaluation.json"
+        dotnet msbuild AnyApp.csproj -getProperty:Configuration,WorkshopUseRepositorySources,WorkshopSourceRoot,WorkshopExperiencesRoot,WorkshopMicroBundleRepositoryRoot -getItem:ProjectReference,PackageReference -p:Configuration=Release -p:WorkshopUseRepositorySources=true -p:WorkshopSourceRoot="$sourceRoot" "-p:WorkshopGuiCoreProject=$guiCoreProject" | Tee-Object -FilePath $sourceLog
+        if ($LASTEXITCODE -ne 0) { throw "AnyApp source-mode MSBuild evaluation failed." }
+        dotnet msbuild AnyApp.csproj -getProperty:Configuration,WorkshopUseRepositorySources,WorkshopSourceRoot,WorkshopExperiencesRoot,WorkshopMicroBundleRepositoryRoot -getItem:ProjectReference,PackageReference -p:Configuration=Release -p:WorkshopUseRepositorySources=false -p:WorkshopSourceRoot="$sourceRoot" "-p:WorkshopGuiCoreProject=$guiCoreProject" | Tee-Object -FilePath $packageLog
+        if ($LASTEXITCODE -ne 0) { throw "AnyApp package-mode MSBuild evaluation failed." }
+        $sourceGraph = Get-Content $sourceLog -Raw | ConvertFrom-Json
+        $packageGraph = Get-Content $packageLog -Raw | ConvertFrom-Json
+        if ($sourceGraph.Items.ProjectReference.Count -lt 14 -or $sourceGraph.Items.PackageReference.Count -ne 0) {
+          throw "Source mode must evaluate the complete ProjectReference graph with no PackageReferences."
+        }
+        $expectedPackageIds = @(
+          "TheSingularityWorkshop.HeadlessAi"
+          "TheSingularityWorkshop.FSM_API"
+          "TheSingularityWorkshop.FSM_COS"
+          "TheSingularityWorkshop.FSM_UserIO"
+          "TheSingularityWorkshop.ProtocolAi"
+          "TheSingularityWorkshop.GrammarAi"
+          "TheSingularityWorkshop.GUI.WPF"
+          "TheSingularityWorkshop.MicroBundleRepository.Rest"
+          "TheSingularityWorkshop.Experiences.Moniker"
+          "TheSingularityWorkshop.Experiences.Moniker.Motion.Wave"
+        ) | Sort-Object
+        $actualPackageIds = @($packageGraph.Items.PackageReference | ForEach-Object { $_.Identity }) | Sort-Object
+        $expectedPackagesMatch = ($actualPackageIds.Count -eq $expectedPackageIds.Count) -and
+          (($actualPackageIds -join "`n") -ceq ($expectedPackageIds -join "`n"))
+        if ($packageGraph.Items.ProjectReference.Count -ne 1 -or
+            -not ($packageGraph.Items.ProjectReference.Identity -match "TheSingularityWorkshop.Renderer.csproj") -or
+            -not $expectedPackagesMatch) {
+          throw "Package mode must contain exactly the Renderer source/MicroBundle input plus the ten declared ordinary PackageReferences, with no Renderer package or undeclared package."
+        }
+        Write-Host "Verified source mode: $($sourceGraph.Items.ProjectReference.Count) project refs, zero packages."
+        Write-Host "Verified package mode: one Renderer MicroBundle project ref, ten declared ordinary packages."
+        Write-Host "Captured both evaluated item graphs with all CI sibling checkouts present."
+        
+    - name: Upload evaluated AnyApp dependency graphs
+      if: always()
+      uses: actions/upload-artifact@v5
+      with:
+        name: anyapp-msbuild-evaluation-${{ github.run_id }}-${{ github.run_attempt }}
+        path: |
+          anyapp-source-evaluation.json
+          anyapp-package-evaluation.json
+        if-no-files-found: warn
+        retention-days: 30
+
+    - name: Restore Renderer adapter in source mode
+      shell: pwsh
+      run: |
+        $adapter = "_dependencies/TheSingularityWorkshop.Visualize/integrations/RendererAdapter/TheSingularityWorkshop.Renderer.VisualizeAdapter.csproj"
+        $sourceRoot = "$env:GITHUB_WORKSPACE/_dependencies"
+        dotnet restore $adapter -p:WorkshopUseRepositorySources=true -p:WorkshopSourceRoot="$sourceRoot"
+
+    - name: Diagnose Renderer adapter reference graph
+      shell: pwsh
+      run: |
+        $adapter = "_dependencies/TheSingularityWorkshop.Visualize/integrations/RendererAdapter/TheSingularityWorkshop.Renderer.VisualizeAdapter.csproj"
+        $sourceRoot = "$env:GITHUB_WORKSPACE/_dependencies"
+        # Inspect declared adapter references without invoking ResolveReferences, which may compile
+        # dependency projects as a side effect. The actual source-graph builds below remain authoritative.
+        dotnet msbuild $adapter -getProperty:Configuration,WorkshopUseRepositorySources,WorkshopSourceRoot,WorkshopRendererProjectPath -getItem:ProjectReference,PackageReference -p:Configuration=Release -p:WorkshopUseRepositorySources=true -p:WorkshopSourceRoot="$sourceRoot"
+
+    - name: Build AnyApp in the same repository-source mode used for restore
+      shell: pwsh
+      run: |
+        $sourceRoot = "$env:GITHUB_WORKSPACE/_dependencies"
+        $guiCoreProject = Join-Path $sourceRoot "TheSingularityWorkshop.GUI/src/Core/TheSingularityWorkshop.GUI.Core.csproj"
+        dotnet build AnyApp.csproj --configuration Release --no-restore -m:1 -p:WorkshopUseRepositorySources=true -p:WorkshopSourceRoot="$sourceRoot" "-p:WorkshopGuiCoreProject=$guiCoreProject"
+
+    - name: Test AnyApp in the same repository-source mode used for restore
+      id: test-anyapp
+      shell: pwsh
+      run: |
+        $sourceRoot = "$env:GITHUB_WORKSPACE/_dependencies"
+        $guiCoreProject = Join-Path $sourceRoot "TheSingularityWorkshop.GUI/src/Core/TheSingularityWorkshop.GUI.Core.csproj"
+        dotnet test tests/TheSingularityWorkshop.AnyApp.Tests/TheSingularityWorkshop.AnyApp.Tests.csproj --configuration Release --no-restore --verbosity normal --logger "trx;LogFileName=anyapp.trx" --results-directory artifacts/test-results -p:WorkshopUseRepositorySources=true -p:WorkshopSourceRoot="$sourceRoot" "-p:WorkshopGuiCoreProject=$guiCoreProject"
+
+    - name: Upload AnyApp test-result artifact for CiAi
+      if: always()
+      uses: actions/upload-artifact@v5
+      with:
+        name: ciai-test-results-${{ github.run_id }}-${{ github.run_attempt }}-build
+        path: artifacts/test-results/**/*.trx
+        if-no-files-found: warn
+        retention-days: 7
+
+    - name: Restore AnyApp Windows self-contained publish graph
+      id: restore-windows-publish
+      if: success() || steps.test-anyapp.outcome == 'failure'
+      shell: pwsh
+      run: |
+        $sourceRoot = "$env:GITHUB_WORKSPACE/_dependencies"
+        $guiCoreProject = Join-Path $sourceRoot "TheSingularityWorkshop.GUI/src/Core/TheSingularityWorkshop.GUI.Core.csproj"
+        dotnet restore AnyApp.csproj --runtime win-x64 -p:WorkshopUseRepositorySources=true -p:WorkshopSourceRoot="$sourceRoot" "-p:WorkshopGuiCoreProject=$guiCoreProject"
+
+    - name: Publish Windows x64 single-file executable
+      id: publish-windows-exe
+      if: success() || (steps.test-anyapp.outcome == 'failure' && steps.restore-windows-publish.outcome == 'success')
+      shell: pwsh
+      run: |
+        $sourceRoot = "$env:GITHUB_WORKSPACE/_dependencies"
+        $guiCoreProject = Join-Path $sourceRoot "TheSingularityWorkshop.GUI/src/Core/TheSingularityWorkshop.GUI.Core.csproj"
+        dotnet publish AnyApp.csproj --configuration Release --runtime win-x64 --self-contained true --no-restore -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:WorkshopUseRepositorySources=true -p:WorkshopSourceRoot="$sourceRoot" "-p:WorkshopGuiCoreProject=$guiCoreProject" --output artifacts/windows-x64
+
+    - name: Record exact source dependency revisions for the Windows distribution
+      if: success() || steps.publish-windows-exe.outcome == 'success'
+      shell: pwsh
+      run: |
+        $dependencies = @{}
+        Get-ChildItem "_dependencies" -Directory | Sort-Object Name | ForEach-Object {
+          $revision = git -C $_.FullName rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($revision)) {
+            throw "Unable to record source revision for dependency $($_.Name)."
+          }
+          $dependencies[$_.Name] = $revision.Trim().ToLowerInvariant()
+        }
+        $record = @{
+          schema = "anyapp.windows-build-provenance.v1"
+          repository = $env:GITHUB_REPOSITORY
+          sourceSha = $env:GITHUB_SHA
+          runId = [long]$env:GITHUB_RUN_ID
+          runUrl = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+          runtime = "win-x64"
+          configuration = "Release"
+          deployment = "self-contained single-file"
+          sourceDependencies = $dependencies
+        }
+        $record | ConvertTo-Json -Depth 8 | Set-Content -Encoding utf8 "artifacts/windows-x64/build-provenance.json"
+
+    - name: Measure Windows executable
+      id: measure-windows-exe
+      if: success() || (steps.test-anyapp.outcome == 'failure' && steps.publish-windows-exe.outcome == 'success')
+      shell: pwsh
+      run: |
+        $exe = Get-Item "artifacts/windows-x64/AnyApp.exe" -ErrorAction Stop
+        $directoryBytes = (Get-ChildItem "artifacts/windows-x64" -Recurse -File | Measure-Object -Property Length -Sum).Sum
+        $exeMb = [math]::Round($exe.Length / 1MB, 2)
+        $directoryMb = [math]::Round($directoryBytes / 1MB, 2)
+        $summary = @(
+          "# AnyApp Windows x64 development artifact"
+          ""
+          "| Measurement | Size |"
+          "|---|---:|"
+          "| Executable | $exeMb MB ($($exe.Length) bytes) |"
+          "| Publish directory | $directoryMb MB ($directoryBytes bytes) |"
+          ""
+          "Commit: $env:GITHUB_SHA"
+          "Runtime: win-x64"
+          "Deployment: self-contained, single-file"
+          "Configuration: Release"
+        )
+        $summary | Tee-Object -FilePath anyapp-artifact-size.md | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+        Get-Content anyapp-artifact-size.md
+
+    - name: Upload Windows executable artifact
+      if: success() || (steps.test-anyapp.outcome == 'failure' && steps.measure-windows-exe.outcome == 'success')
+      uses: actions/upload-artifact@v5
+      with:
+        name: AnyApp-win-x64-${{ github.sha }}
+        path: |
+          artifacts/windows-x64/AnyApp.exe
+          artifacts/windows-x64/build-provenance.json
+          anyapp-artifact-size.md
+        if-no-files-found: error
+        retention-days: 30
+) {
+          throw "GitHub did not return a valid SingularitySFX development commit identity."
+        }
+        $archive = Join-Path $env:RUNNER_TEMP "singularitysfx-source.zip"
+        $extract = Join-Path $env:RUNNER_TEMP "singularitysfx-source"
+        $destination = Join-Path $env:GITHUB_WORKSPACE "_dependencies/TheSingularityWorkshop.SingularitySFX"
+        Invoke-WebRequest -Headers $headers -Uri "https://api.github.com/repos/TrentBest/TheSingularityWorkshop.SingularitySFX/zipball/$($commit.sha)" -OutFile $archive
+        Expand-Archive -LiteralPath $archive -DestinationPath $extract -Force
+        $root = Get-ChildItem -LiteralPath $extract -Directory | Select-Object -First 1
+        if ($null -eq $root -or -not (Test-Path (Join-Path $root.FullName "src/SingularitySFX.Core/SingularitySFX.Core.csproj"))) {
+          throw "The SingularitySFX archive did not contain its expected core project."
+        }
+        New-Item -ItemType Directory -Force -Path $destination | Out-Null
+        Get-ChildItem -LiteralPath $root.FullName -Force | Move-Item -Destination $destination
+        $commit.sha | Set-Content -LiteralPath (Join-Path $destination "SOURCE_COMMIT.txt") -Encoding ascii
+        Write-Host "Downloaded SingularitySFX source at $($commit.sha) through the GitHub archive API."
 
     - name: Checkout FSM_REST source dependency
       uses: actions/checkout@v5
