@@ -16,7 +16,7 @@ public sealed record CanonicalExperiencePublicationAdapter(CanonicalExperienceMa
     public static CanonicalExperiencePublicationAdapter Parse(ReadOnlyMemory<byte> content)
     {
         if (content.IsEmpty)
-            throw new FormatException("The canonical Experience publication document is empty.");
+            throw new InvalidDataException("The canonical Experience publication document is empty.");
 
         string json;
         try
@@ -26,7 +26,7 @@ public sealed record CanonicalExperiencePublicationAdapter(CanonicalExperienceMa
         }
         catch (DecoderFallbackException exception)
         {
-            throw new FormatException("The canonical Experience publication document is not valid UTF-8.", exception);
+            throw new InvalidDataException("The canonical Experience publication document is not valid UTF-8.", exception);
         }
 
         return new CanonicalExperiencePublicationAdapter(CanonicalExperienceManifest.Parse(json));
