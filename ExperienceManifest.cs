@@ -62,6 +62,17 @@ public sealed record ExperienceManifest(
         return Parse(content) with { ConfigurationRoot = Path.GetDirectoryName(fullPath) };
     }
 
+    /// <summary>Loads a host-owned manifest embedded in the single-file AnyApp distribution.</summary>
+    public static ExperienceManifest LoadEmbeddedResource(string resourceName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(resourceName);
+        using var stream = typeof(ExperienceManifest).Assembly.GetManifestResourceStream(resourceName)
+            ?? throw new FileNotFoundException($"The bundled Experience manifest resource '{resourceName}' was not found.");
+        using var content = new MemoryStream();
+        stream.CopyTo(content);
+        return Parse(content.ToArray());
+    }
+
     public bool UsesRepositoryArtifacts =>
         Bundles.Count > 0 && Bundles.All(bundle => bundle.HasArtifactIdentity);
 
