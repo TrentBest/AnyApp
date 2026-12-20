@@ -683,8 +683,11 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
+            HostExceptionDiagnostics.Record(
+                $"Experience selection {selected.ExperienceId} {selected.Version}",
+                ex);
             SetDoorsEnabled(true);
-            _status.Text = $"The Experience could not be entered: {ex.Message}";
+            _status.Text = $"The Experience could not be entered. Diagnostics saved locally. {ex.Message}";
         }
     }
 
