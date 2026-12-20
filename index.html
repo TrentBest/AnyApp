@@ -12,7 +12,7 @@
 <title>AnyApp — Workshop Host Deck</title>
 <style>
 :root{color-scheme:dark;--bg:#070b13;--surface:#101b2a;--surface2:#14263a;--line:#b5d7e526;--text:#f1f6fb;--muted:#9db0c3;--dim:#627990;--cyan:#7ce5e3;--ice:#c6f4e9;--amber:#edc77f;--violet:#a8a4ff;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);font-synthesis:none;text-rendering:optimizeLegibility}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg)}a{color:inherit}button,a{ -webkit-tap-highlight-color:transparent}button:focus-visible,a:focus-visible{outline:2px solid var(--cyan);outline-offset:4px}
+*{box-sizing:border-box}#download-anyapp[hidden],#download-status[hidden]{display:none!important}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg)}a{color:inherit}button,a{ -webkit-tap-highlight-color:transparent}button:focus-visible,a:focus-visible{outline:2px solid var(--cyan);outline-offset:4px}
 body{background:radial-gradient(ellipse at 70% 45%,#12394b35,transparent 45%),radial-gradient(ellipse at 10% 90%,#25204a30,transparent 38%),linear-gradient(135deg,#070b13,#0c1421 55%,#070b13)}
 body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:linear-gradient(#83b8c40b 1px,transparent 1px),linear-gradient(90deg,#83b8c40b 1px,transparent 1px);background-size:56px 56px;mask-image:radial-gradient(ellipse at 60% 50%,black,transparent 85%)}
 .app{height:100svh;min-height:560px;display:grid;grid-template-rows:66px 1fr 36px;position:relative;isolation:isolate}
@@ -85,7 +85,7 @@ h2{margin:.65rem 0 0;font-size:clamp(2.1rem,4.8vw,4.8rem);line-height:.95;letter
 <div class="eyebrow">The native gateway to the Workshop</div>
 <h1>One host.<span>Many worlds.</span></h1>
 <p class="lede">AnyApp is the persistent native desktop host for The Singularity Workshop. It discovers Experiences, composes them through FSM_COS, and presents them inside one host that stays yours as you move from one world of work or play to another.</p>
-<div class="actions"><a class="action primary" id="download-anyapp" href="#" aria-disabled="true" tabindex="-1">Download AnyApp <span aria-hidden="true">↓</span></a><button class="action" type="button" data-go="host">Explore the host <span aria-hidden="true">→</span></button><a class="action" href="fps.html">Enter Native Host Bay / FPS ↗</a><button class="action replay" type="button" id="replay-intro">Replay arrival ↻</button><a class="action" href="https://github.com/TrentBest/AnyApp/tree/development/docs">Architecture files ↗</a></div><p class="micro" id="download-status" role="status" aria-live="polite">Windows x64 download is being verified against a successful build.</p>
+<div class="actions"><a class="action primary" id="download-anyapp" href="#" aria-disabled="true" tabindex="-1" hidden>Download AnyApp for Windows <span aria-hidden="true">↓</span></a><button class="action" type="button" data-go="host">Explore the host <span aria-hidden="true">→</span></button><a class="action" href="fps.html">Enter Native Host Bay / FPS ↗</a><button class="action replay" type="button" id="replay-intro">Replay arrival ↻</button><a class="action" href="https://github.com/TrentBest/AnyApp/tree/development/docs">Architecture files ↗</a></div><p class="micro" id="download-status" role="status" aria-live="polite">Windows x64 download is being verified against a successful build.</p>
 <div class="micro">Windows desktop · .NET 10 · host-owned navigation · source-backed</div>
 </div>
 <div class="portal" role="img" aria-label="Conceptual gateway representing a persistent native host connecting independently composed Experiences"><div class="portal-glow"></div><div class="portal-floor"></div><div class="portal-ring"><div class="portal-core"></div></div><span class="portal-beacon"></span><div class="portal-tag">ANYAPP / NATIVE HOST</div><div class="portal-caption">FIG 01 · CONCEPTUAL HOST GATEWAY</div></div>
@@ -163,6 +163,11 @@ h2{margin:.65rem 0 0;font-size:clamp(2.1rem,4.8vw,4.8rem);line-height:.95;letter
 })();
 (async()=>{
  const button=document.getElementById('download-anyapp'),status=document.getElementById('download-status');
+ const platform=navigator.userAgentData?.platform||navigator.platform||'';
+ const mobile=navigator.userAgentData?.mobile??/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||'');
+ const windowsDesktop=!mobile&&/Windows/i.test(platform)&&(!navigator.userAgentData||navigator.userAgentData.mobile===false);
+ if(!windowsDesktop){button.hidden=true;status.hidden=true;return;}
+ button.hidden=false;status.hidden=false;
  try{
   const [response,buildResponse]=await Promise.all([fetch('./download.json',{cache:'no-store'}),fetch('./build.json',{cache:'no-store'})]);
   if(!response.ok||!buildResponse.ok)throw new Error('download metadata unavailable');
