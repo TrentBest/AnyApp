@@ -160,3 +160,11 @@ Work on `development`; preserve `master`. Do not merge, publish packages, sign, 
 ## 10. Bundled host entry manifests
 
 The Forge and Workshop Moniker entry manifests are embedded resources in the native assembly. They are host-owned bootstrap inputs, not loose files required beside `AnyApp.exe`; this keeps the single-file Windows download runnable when the visitor saves only the executable. User-imported manifests and their sidecar configuration files remain a separate, explicitly discovered input path and must not be assumed to be bundled.
+
+## 11. Workshop Garden owner dependency
+
+The runnable Workshop Garden is owned by the Experiences repository, not by this host. The active cross-repository implementation request is [Experiences #81 — Author the Workshop Garden Experience for AnyApp first-run arrival](https://github.com/TrentBest/TheSingularityWorkshop.Experiences/issues/81). That issue requires the canonical Experience identity/version, runnable manifest and entry composition, immutable MicroBundle dependencies, capability requests, guest-permitted interaction surface, and a resolving/composition test fixture. StoryBuilder continuity is coordinated separately through [StoryBuilder #21](https://github.com/TrentBest/StoryBuilder/issues/21).
+
+The Experiences repository README identifies the existing Moniker (Experience 3101) and Forge (Experience 3201) seeds, but neither identity is a substitute for a Garden identity. AnyApp must wait for the Garden owner to publish its exact contract rather than aliasing Moniker or Forge, hard-coding a scene, or inventing a route.
+
+Until that contract is available, no-manifest startup remains on the current honest safe path; explicit manifest and deep-link requests retain precedence. Once the Garden manifest is published, AnyApp can add the host-side default selection and policy/consent path against the exact immutable identity, with tests proving that the requested Garden is resolved and composed. This section records a cross-repository dependency, not a claim that the Garden or the complete first-run flow is implemented.
