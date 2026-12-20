@@ -80,6 +80,11 @@
     <None Update="experiences/**/*.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <!-- Host-owned entry manifests must travel inside the downloadable single-file executable. -->
+    <EmbeddedResource Include="experiences/forge/1.0.0/manifest.json"
+                      LogicalName="TheSingularityWorkshop.AnyApp.BundledExperiences.Forge.manifest.json" />
+    <EmbeddedResource Include="experiences/moniker/development/manifest.json"
+                      LogicalName="TheSingularityWorkshop.AnyApp.BundledExperiences.Moniker.manifest.json" />
   </ItemGroup>
 
   <Target Name="ValidateWorkshopRepositorySources" BeforeTargets="Restore;ResolveProjectReferences;PrepareForBuild" Condition="'$(WorkshopUseRepositorySources)' == 'true'">
