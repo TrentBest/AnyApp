@@ -70,6 +70,8 @@ This is intentionally a narrow adapter, not a second manifest schema:
 
 The existing `PortableExperienceManifest` remains a host/runtime composition-plan representation and is not the canonical publication document. Catalogue discovery and evidence-backed launch selection still need to consume this adapter and the Repository publication pointer before the legacy numeric catalogue can be retired.
 
+The current WPF first-run door cards still use the legacy numeric `ExperienceCatalogClient` path. They are now labelled **PUBLISHED · NOT PROOF-VERIFIED**, and the launch status/tooltips say that the entry is being opened through the compatibility path. This is an intentional honesty boundary: a publication pointer is not evidence of canonical-manifest integrity, complete portable closure, FSM_COS composition, or native execution. Do not describe these cards as proven until the canonical catalogue/evidence integration replaces this path.
+
 Implementation and focused tests:
 - [CanonicalExperiencePublicationAdapter.cs](../CanonicalExperiencePublicationAdapter.cs)
 - [CanonicalExperiencePublicationAdapterTests.cs](../tests/TheSingularityWorkshop.AnyApp.Tests/CanonicalExperiencePublicationAdapterTests.cs)
