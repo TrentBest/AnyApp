@@ -608,9 +608,27 @@ public partial class MainWindow : Window
         border.Child = content;
         border.MouseEnter += (_, _) => AnimateDoor(border, 1.035, true);
         border.MouseLeave += (_, _) => AnimateDoor(border, 1, false);
-        border.MouseLeftButtonUp += (_, _) => _ = EnterExperienceAsync(experience);
+        border.MouseLeftButtonUp += (_, args) =>
+        {
+            // The Deep Dive button is nested inside the clickable door. Do not let its
+            // pointer-up event also activate the parent Experience selection.
+            if (IsInsideButton(args.OriginalSource as DependencyObject))
+                return;
+            _ = EnterExperienceAsync(experience);
+        };
 
         return border;
+    }
+
+    private static bool IsInsideButton(DependencyObject? source)
+    {
+        for (var current = source; current is not null; current = VisualTreeHelper.GetParent(current))
+        {
+            if (current is Button)
+                return true;
+        }
+
+        return false;
     }
 
     private static void AnimateDoor(Border door, double scale, bool active)
@@ -700,17 +718,12 @@ public partial class MainWindow : Window
         ExperienceManifest? fallbackMoniker = null;
         if (manifest.GetStartupMonikerBundleIds().Count == 0)
         {
-            var monikerPath = System.IO.Path.Combine(
-                AppContext.BaseDirectory,
-                "experiences",
-                "moniker",
-                "development",
-                "manifest.json");
             try
             {
-                fallbackMoniker = ExperienceManifest.LoadFile(monikerPath);
+                fallbackMoniker = ExperienceManifest.LoadEmbeddedResource(
+                    "TheSingularityWorkshop.AnyApp.BundledExperiences.Moniker.manifest.json");
             }
-            catch
+            catch (FileNotFoundException)
             {
                 // A destination can still run if the optional fallback Moniker is absent.
             }
@@ -1044,15 +1057,9 @@ public partial class MainWindow : Window
     {
         try
         {
-            var path = System.IO.Path.Combine(
-                AppContext.BaseDirectory,
-                "experiences",
-                "moniker",
-                "development",
-                "manifest.json");
-
             await LaunchManifestAsync(
-                ExperienceManifest.LoadFile(path),
+                ExperienceManifest.LoadEmbeddedResource(
+                    "TheSingularityWorkshop.AnyApp.BundledExperiences.Moniker.manifest.json"),
                 persistLastManifest: false);
         }
         catch (Exception ex)
@@ -1067,15 +1074,9 @@ public partial class MainWindow : Window
     {
         try
         {
-            var path = System.IO.Path.Combine(
-                AppContext.BaseDirectory,
-                "experiences",
-                "forge",
-                "1.0.0",
-                "manifest.json");
-
             await LaunchManifestAsync(
-                ExperienceManifest.LoadFile(path),
+                ExperienceManifest.LoadEmbeddedResource(
+                    "TheSingularityWorkshop.AnyApp.BundledExperiences.Forge.manifest.json"),
                 persistLastManifest: false);
         }
         catch (Exception ex)
