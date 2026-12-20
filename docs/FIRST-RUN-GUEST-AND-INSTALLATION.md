@@ -155,3 +155,8 @@ Not yet proven/implemented by this audit:
 ## Guardrails
 
 Work on `development`; preserve `master`. Do not merge, publish packages, sign, release, deploy Pages, delete branches, or close PRs without explicit authorization. Do not collect personal data or expose public identity by default. Do not silently relocate an executable, silently publish a guest artifact, or create durable data in protected Workshop storage for an unknown visitor.
+
+
+## 10. Bundled host entry manifests
+
+The Forge and Workshop Moniker entry manifests are embedded resources in the native assembly. They are host-owned bootstrap inputs, not loose files required beside `AnyApp.exe`; this keeps the single-file Windows download runnable when the visitor saves only the executable. User-imported manifests and their sidecar configuration files remain a separate, explicitly discovered input path and must not be assumed to be bundled.
