@@ -121,6 +121,13 @@ jobs:
         ref: development
         path: _dependencies/FSM_UserIO
 
+    - name: Checkout SingularitySFX source dependency
+      uses: actions/checkout@v5
+      with:
+        repository: TrentBest/TheSingularityWorkshop.SingularitySFX
+        ref: development
+        path: _dependencies/TheSingularityWorkshop.SingularitySFX
+
     - name: Checkout FSM_REST source dependency
       uses: actions/checkout@v5
       with:
