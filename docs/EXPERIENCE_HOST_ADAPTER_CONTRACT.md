@@ -66,7 +66,7 @@ This is intentionally a narrow adapter, not a second manifest schema:
 - Artifact ontology strings remain semantic strings. The adapter does not invent numeric bundle IDs, Repository-private storage handles, or FSM_COS runtime slots.
 - Artifact SHA-256 values are normalized to the lowercase portable-reference representation.
 - Unknown fields (including host-local `runtimeId`) and invalid UTF-8 are rejected.
-- The adapter returns portable artifact roots only. It does not claim to resolve the complete dependency closure, prove capability providers, establish execution evidence, or launch the Experience.
+- The adapter returns portable artifact roots only when the manifest has no required semantic capability requirements. If any required requirement exists, root projection fails closed with an explicit error until the host supplies verified provider metadata and invokes the shared Experiences resolver. This prevents the compatibility adapter from silently dropping required semantics. The adapter still does not claim to resolve the complete dependency closure, prove capability providers, establish execution evidence, or launch the Experience.
 
 The existing `PortableExperienceManifest` remains a host/runtime composition-plan representation and is not the canonical publication document. Catalogue discovery and evidence-backed launch selection still need to consume this adapter and the Repository publication pointer before the legacy numeric catalogue can be retired.
 

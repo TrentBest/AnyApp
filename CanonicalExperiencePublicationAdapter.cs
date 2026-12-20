@@ -41,6 +41,10 @@ public sealed record CanonicalExperiencePublicationAdapter(CanonicalExperienceMa
     public IReadOnlyList<PortableMicroBundleReference> ToPortableArtifactRoots()
     {
         Manifest.Validate();
+        if (Manifest.Requirements.Any(requirement => requirement.Required))
+            throw new InvalidOperationException(
+                "The canonical Experience declares required semantic capabilities. Resolve them through Experiences.Contracts.ExperienceManifestResolver using verified provider metadata before projecting artifact roots.");
+
         return Array.AsReadOnly(Manifest.Artifacts
             .OrderBy(artifact => artifact.StableKey, StringComparer.Ordinal)
             .Select(artifact => new PortableMicroBundleReference(

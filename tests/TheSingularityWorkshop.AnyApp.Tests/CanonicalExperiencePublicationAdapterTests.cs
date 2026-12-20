@@ -44,8 +44,36 @@ public sealed class CanonicalExperiencePublicationAdapterTests
         Assert.Equal("workshop:experiences/bunnies", adapter.Manifest.ExperienceKey);
         Assert.Equal("SingularityBunnies", adapter.Manifest.Title);
         Assert.Equal("workshop:capability/renderer-scene", adapter.Manifest.Requirements[0].CapabilityId);
+        Assert.Throws<InvalidOperationException>(() => adapter.ToPortableArtifactRoots());
+    }
+
+    
+    [Fact]
+    public void ToPortableArtifactRoots_AllowsProjectionWhenNoRequiredSemanticCapabilitiesExist()
+    {
+        const string json = """
+        {
+          "schemaVersion": 1,
+          "experienceId": 9002,
+          "experienceKey": "workshop:experiences/inspection",
+          "version": "1.0.0",
+          "title": "Inspection",
+          "artifacts": [
+            {
+              "bundleId": "workshop:capability/inspection/root",
+              "version": "1.0.0",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "requirements": []
+        }
+        """;
+
+        var roots = CanonicalExperiencePublicationAdapter.Parse(Encoding.UTF8.GetBytes(json))
+            .ToPortableArtifactRoots();
+
         Assert.Single(roots);
-        Assert.Equal("workshop:capability/bunnies/population", roots[0].Ontology);
+        Assert.Equal("workshop:capability/inspection/root", roots[0].Ontology);
         Assert.Equal("1.0.0", roots[0].Version);
         Assert.Equal(new string('a', 64), roots[0].Sha256);
     }
