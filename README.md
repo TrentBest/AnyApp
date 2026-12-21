@@ -50,7 +50,7 @@ This launches the local development Moniker Experience path described below. It 
 
 ## Native recording session
 
-The source-mode native recording bay is launched explicitly with `--recording-session`. It requires separate affirmative consent for microphone input and system playback, binds the capture to an illustrative SFX recording manifest, and keeps the independent native-format streams in process memory only. Conversion, Physics propagation, SFX rendering, and persistent take packaging remain future gates. See [Local recording session](docs/LOCAL-RECORDING-SESSION.md) and [AnyApp issue #74](https://github.com/TrentBest/AnyApp/issues/74).
+The source-mode native recording bay is launched explicitly with `--recording-session`. It requires separate affirmative consent for microphone input and system playback, binds the capture to an illustrative SFX recording manifest, and keeps the independent native-format streams in process memory only. A separately tested conversion API now supports explicit mono SFX signal import, but the Recording Bay UI does not expose it yet; Physics propagation, SFX rendering, and persistent take packaging remain future gates. See [Local recording session](docs/LOCAL-RECORDING-SESSION.md) and [AnyApp issue #74](https://github.com/TrentBest/AnyApp/issues/74).
 
 ## 05 — Choose your next step
 
