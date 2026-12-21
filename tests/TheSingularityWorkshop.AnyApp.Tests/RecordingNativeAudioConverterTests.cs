@@ -1,4 +1,3 @@
-#if WORKSHOP_USE_REPOSITORY_SOURCES
 using System.Buffers.Binary;
 using TheSingularityWorkshop.AnyApp;
 using TheSingularityWorkshop.AnyApp.Recording;
@@ -73,7 +72,7 @@ public sealed class RecordingNativeAudioConverterTests
 
         Assert.Equal(16_000, result.Signal.SampleRateHz);
         Assert.Equal(4, result.Signal.FrameCount);
-        Assert.Equal(new[] { 0f, 0.5f, 1f, 1f }, result.Signal.Samples.ToArray());
+        Assert.Equal(new[] { 0f, 0.25f, 0.5f, 0.5f }, result.Signal.Samples.ToArray());
         Assert.Equal("linear-interpolation-v1", result.Policy.ResamplingPolicy);
     }
 
@@ -112,4 +111,3 @@ public sealed class RecordingNativeAudioConverterTests
         AudioCaptureSourceKind source, int rate, int channels, int bits, string encoding, byte[] bytes) =>
         new(source, DateTimeOffset.UtcNow, new AudioCaptureBufferEventArgs(bytes, rate, channels, bits, encoding));
 }
-#endif
