@@ -62,3 +62,16 @@ ServerApp and ConsoleApp should consume shared composition/session contracts wit
 Tie every implementation claim to an exact `development` commit and its own .NET/test/CiAi/Pages evidence. Pages is a visible preview of the exact verified development revision, not evidence of native runtime behavior.
 
 Keep `master` unchanged and NuGet frozen. Do not merge, release, tag, publish packages, or delete branches as part of this work.
+
+## Exact-revision verification record
+
+The native input/pose proof was verified at development commit `d4df647c1c7335053eae3a462ab9b1fc589bc61d`:
+
+- [.NET run #1064](https://github.com/TrentBest/AnyApp/actions/runs/50712470514): **success**.
+- [AnyApp Pages run #309](https://github.com/TrentBest/AnyApp/actions/runs/50712470942): **success**. This verifies the Pages workflow for that exact revision; it does not establish that the native WPF proof runs in a browser.
+- [CiAi evidence run #540](https://github.com/TrentBest/AnyApp/actions/runs/50712470517): **success**.
+- [Sith Policy run #607](https://github.com/TrentBest/AnyApp/actions/runs/50712470466): **failure / NON-COMPLIANT**, because the repository still has the third branch `work/anyapp-live-branch-audit` in addition to `development` and `master`. This is a branch-policy failure, not a code-build failure.
+
+The WPF adapter is opt-in and disposes its event handlers/timer on window close; it suspends input and invalidates leases on deactivation/focus loss. Automated adapter lifecycle coverage and host-to-Renderer/Visualize observer publication remain open gates. No claim of collision, reachability, authorized interaction, or a complete walkabout is made here.
+
+NuGet remains frozen. No merge, release, tag, `master` write, or branch deletion is part of this verification record.
