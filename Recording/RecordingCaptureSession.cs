@@ -193,9 +193,11 @@ public sealed class RecordingCaptureSession : IDisposable
             lock (_gate)
             {
                 _failure = exception;
-                _state = exception is OperationCanceledException
-                    ? RecordingCaptureSessionState.Cancelled
-                    : RecordingCaptureSessionState.Failed;
+                _state = rollbackFailures.Count > 0
+                    ? RecordingCaptureSessionState.StopFailed
+                    : exception is OperationCanceledException
+                        ? RecordingCaptureSessionState.Cancelled
+                        : RecordingCaptureSessionState.Failed;
                 _stoppedAt = DateTimeOffset.UtcNow;
             }
 

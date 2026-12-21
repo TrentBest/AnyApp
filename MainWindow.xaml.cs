@@ -11,6 +11,7 @@ using System.Windows.Shapes;
 using TheSingularityWorkshop.FSM_COS;
 #if WORKSHOP_USE_REPOSITORY_SOURCES
 using TheSingularityWorkshop.FSM_UserIO.WindowsAudio;
+using TheSingularityWorkshop.AnyApp.Recording;
 #endif
 using TheSingularityWorkshop.Experiences.Moniker;
 using TheSingularityWorkshop.Experiences.Moniker.Motion.Wave;
@@ -142,6 +143,16 @@ public partial class MainWindow : Window
             Title = "AnyApp — Windows system-audio loopback diagnostic";
             var diagnostic = new WindowsAudioLoopbackDiagnosticWindow { Owner = this };
             diagnostic.ShowDialog();
+            Close();
+            return;
+        }
+
+        if (Environment.GetCommandLineArgs().Any(argument =>
+                string.Equals(argument, "--recording-session", StringComparison.OrdinalIgnoreCase)))
+        {
+            Title = "AnyApp — Local Recording Session";
+            var recording = new RecordingSessionWindow { Owner = this };
+            recording.ShowDialog();
             Close();
             return;
         }

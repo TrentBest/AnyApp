@@ -1,5 +1,6 @@
 #if WORKSHOP_USE_REPOSITORY_SOURCES
 using System.ComponentModel;
+using TheSingularityWorkshop.AnyApp;
 using System.Windows;
 using System.Windows.Threading;
 using SingularitySFX.Core.Acoustics;
