@@ -2,52 +2,63 @@
 
 ## Purpose
 
-AnyApp is the native reference host for the Workshop's shared first-person experience. WebApp and MyVR are separate manifestations of that host capability; they should adapt their own device and presentation surfaces to the same player/observer semantics rather than creating independent movement vocabularies.
+AnyApp is the native reference host for the Workshop's shared first-person experience. WebApp and MyVR are separate manifestations of the same host capability: they adapt device acquisition and presentation while reusing the host-neutral movement/look semantics. Experiences provide destinations, authored content, and domain behavior; they do not fork a player/camera lifecycle.
 
-The implementation tracker is [AnyApp #75](https://github.com/TrentBest/AnyApp/issues/75). This document records the ownership boundary and the source-grounded starting point; it does not claim that a reusable FPS controller or Holodeck is already implemented.
+Implementation tracker: [AnyApp #75](https://github.com/TrentBest/AnyApp/issues/75).
 
-## Existing contracts to consume
+## Ownership
 
-- **FSM_UserIO** supplies platform-neutral semantic observations, expressions, intents, interaction context, and capability/mode contracts. Its [first-person consumer issue #15](https://github.com/TrentBest/FSM_UserIO/issues/15) keeps raw device acquisition and lifecycle in the consumer/host. ConstructorBots is a second consumer proving that the existing semantic envelope can express application worksite actions without adding core types.
-- **Renderer** owns observer-relative selection and representation. AnyApp's current `ObserverFrameEnvelope` and `ObserverPanelFrameRouter` associate an immutable Renderer frame with host observer/source revisions and fan it out to presentation panels. They do not own or calculate player movement.
-- **Visualize** owns scene manifestation and GPU resources. Its Starbase 01 WebGPU runner is a useful provider sample, not a reusable cross-host controller.
-- **FSM_COS** owns composition and RuntimeAssembly construction.
-- **Experiences** owns authored destinations, domain behavior, and transition request semantics. [Experiences #79](https://github.com/TrentBest/TheSingularityWorkshop.Experiences/issues/79) explicitly leaves camera, locomotion, collision/reachability, input dispatch, and session lifecycle to concrete hosts.
-- **StoryBuilder** owns authored narrative continuity and scene/beat semantics.
+- **AnyApp:** authoritative player/observer state, source leases, movement/look application, native lifecycle, collision/reachability, interaction authorization, and transition orchestration.
+- **WebApp / MyVR:** manifestation-specific keyboard/pointer, touch/gamepad, and VR acquisition/presentation adapters. They must not create competing movement semantics.
+- **FSM_UserIO:** platform-neutral semantic observations, expressions, intents, interaction context, and payload envelope. It does not own a camera, event loop, pointer lock, or game engine.
+- **Renderer:** observer-relative representation and frame selection.
+- **Visualize:** scene manifestation, resource preparation, and GPU/backend execution.
+- **FSM_COS:** composition and RuntimeAssembly construction.
+- **Experiences:** destination identity, authored content, domain behavior, and transition requests.
+- **StoryBuilder:** authored narrative continuity and scene/beat semantics.
 
-## Host responsibilities
+## Implemented first slice on development
 
-The concrete manifestation host owns:
+`FirstPersonHostController.cs` is now present on `development`. It consumes the existing FSM_UserIO `SemanticInteraction` envelope and applies two distinct host intents:
 
-1. Device/source acquisition and release (keyboard/mouse, browser input, touch/gamepad, or VR).
-2. Source leases and cancellation on key-up, pointer/touch cancellation, focus/visibility loss, window deactivation, endpoint loss, and shutdown.
-3. Authoritative player/observer position and orientation.
-4. Deterministic application of separately expressed movement and look intent, including coordinate frame, units, finite-value validation, and revision ordering.
-5. Collision, reachability, interaction range, and host authorization before inspect/activate requests.
-6. Publication of one immutable observer snapshot to Renderer/Visualize for each accepted update.
-7. Transition orchestration around Experiences' canonical destination identity and FSM_COS composition lifecycle.
+- `workshop.navigation.move`
+- `workshop.navigation.look`
 
-A missing, denied, cancelled, stale, or unsupported input source must not fabricate movement or leave the player moving. UI controls and Experience metadata are requests, not authority.
+The versioned payload schema is `fsm-userio.first-person-navigation.v1`. The controller currently provides:
 
-## Current AnyApp state
+- explicit coordinate frame and spatial unit;
+- finite/range validation and rejection of mixed movement/look payloads;
+- deterministic yaw-relative movement with host-owned diagonal normalization;
+- yaw wrapping and pitch clamping;
+- immutable pose snapshots with monotonic revision and non-decreasing observation timestamp;
+- per-source leases, stale-lease rejection, cancellation/release, and focus-loss invalidation.
 
-The current development source references FSM_UserIO in repository-source mode and owns the native WPF process/window lifecycle. It has Renderer frame provenance/routing support in `ObserverFrameEnvelope.cs`. The current `MainWindow` startup path resolves explicit protocol and manifest-file requests before default Experience startup.
+Deterministic tests cover independent movement/look, diagonal speed invariance, invalid payloads, stale/reacquired leases, cancellation/focus loss, pitch/yaw limits, and timestamp ordering.
 
-The inspected development source does **not** yet contain the shared first-person player/camera controller, source-lease lifecycle, collision/reachability service, or a native walkabout proof scene. The frame envelope must not be mistaken for those capabilities.
+This is a tested host-domain controller, **not yet a complete walkabout host**. The current native WPF window has not yet wired keyboard/mouse acquisition into this controller, and the controller snapshot is not yet atomically driving Renderer reevaluation and Visualize frame publication.
 
-## Implementation sequence
+## Remaining vertical-slice gates
 
-The next implementation should be consumer-driven and testable:
+1. **Native WPF acquisition adapter:** own key-down/key-up and pointer capture/release; translate device events into the existing semantic envelope; stop input on focus loss, deactivation, cancellation, and shutdown.
+2. **Authoritative observer envelope:** carry stable observer identity, source/session revision, pose, coordinate frame/units, lifecycle validity, and the exact observer revision used for Renderer evaluation. Add view/projection data only at the owning host/render boundary; do not duplicate Renderer policy.
+3. **Renderer/Visualize handoff:** accepted host updates trigger Renderer reevaluation and bucket refresh. Prepare the corresponding Visualize frame and publish it only after all required refresh tickets complete. Stale observer/source revisions must not replace current presentation.
+4. **Interaction gate:** keep inspect/activate separate from locomotion. Host reachability/collision and authorization must approve interaction requests; semantic intent alone is not authority.
+5. **Native walkabout proof:** provide a small host-owned environment with inspectable targets. Label it as a host proof, not a completed Holodeck, Garden, Experience catalogue, or proof that every Experience is enterable.
+6. **Sibling manifestation proof:** show a second adapter reusing the same host-neutral semantics without changing Experience code. Keep browser/VR APIs out of shared domain contracts.
 
-- Reuse the existing FSM_UserIO semantic contracts; add no package type unless a concrete AnyApp/WebApp/MyVR consumer demonstrates a stable missing abstraction.
-- Keep raw device adapters manifestation-specific. Shared host logic must not import browser APIs, WPF types, or VR SDKs.
-- Keep movement/look separate from inspect/activate interactions.
-- Reject non-finite values and stale observations; invalidate leases on all release/cancel/focus-loss/shutdown paths.
-- Make the authoritative observer revision explicit and ensure Renderer/Visualize consume that exact immutable snapshot.
-- Prove host reachability and authorization independently from semantic intent/capability declaration.
-- Start with a small native walkabout proof scene. It is not a completed Holodeck, Garden, catalogue, or claim that any Experience is enterable.
-- Coordinate Experience door/transition semantics with Experiences #79 and narrative continuity with StoryBuilder. Do not modify manifest v1 to solve a host lifecycle problem.
+Do not add a new FSM_UserIO package type, change Experience manifest v1, or create a parallel renderer/runtime unless a concrete consumer demonstrates a missing owning abstraction.
 
-## Verification and publication
+## Consumer handoffs
 
-Every implementation claim must be tied to an exact development commit and its .NET/test/CiAi evidence. Pages deployment is a preview of the verified development revision, not evidence of native runtime behavior. Keep `master` immutable and NuGet frozen; no merge, release, or branch deletion is part of this work.
+- [FSM_UserIO #15](https://github.com/TrentBest/FSM_UserIO/issues/15) defines the semantic consumer/lifecycle seam.
+- [Experiences #79](https://github.com/TrentBest/TheSingularityWorkshop.Experiences/issues/79) assigns camera, locomotion, collision/reachability, input dispatch, and session lifecycle to concrete hosts.
+- [SURPS #24](https://github.com/TrentBest/TheSingularityWorkshop.SingularityUniversalRoleplayingSystem/issues/24) is an early Renderer/Visualize consumer. Its current Pages proof uses a build-time entry-observer capture; it does not yet claim live Renderer policy reevaluation as the visitor moves.
+- [Singularity Ship Builder #9](https://github.com/TrentBest/SingularityShipBuilder/issues/9) is another concrete consumer: station transit, dock access, ship interiors, bridge interaction, and ship departure should share this host path rather than add another controller.
+
+ServerApp and ConsoleApp should consume shared composition/session contracts with their own lifecycle and no mandatory graphical device. They do not need to acquire a first-person camera merely because WebApp/MyVR can render one.
+
+## Verification and governance
+
+Tie every implementation claim to an exact `development` commit and its own .NET/test/CiAi/Pages evidence. Pages is a visible preview of the exact verified development revision, not evidence of native runtime behavior.
+
+Keep `master` unchanged and NuGet frozen. Do not merge, release, tag, publish packages, or delete branches as part of this work.
