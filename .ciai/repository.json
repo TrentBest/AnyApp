@@ -98,7 +98,7 @@
     },
     {
       "repository": "TrentBest/TheSingularityWorkshop.SingularitySFX",
-      "capability": "recording-session manifests, propagation evidence, deterministic multichannel rendering, and rendered-take fingerprints"
+      "capability": "SFX recording manifests, propagation evidence, deterministic rendering, and take fingerprints"
     },
     {
       "repository": "TrentBest/TheSingularityWorkshop.Visualize",
