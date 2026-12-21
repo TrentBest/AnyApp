@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text;
 using TheSingularityWorkshop.FSM_UserIO;
 using Xunit;
 
@@ -81,6 +80,21 @@ public sealed class FirstPersonHostControllerTests
 
         Assert.Equal(-160d, controller.Snapshot.YawDegrees);
         Assert.Equal(80d, controller.Snapshot.PitchDegrees);
+    }
+
+    [Fact]
+    public void StaleObservationTimestampCannotReplaceNewerObserverState()
+    {
+        var controller = new FirstPersonHostController("world", "metre");
+        var lease = controller.AcquireSource("pointer");
+        Assert.True(controller.TryApply("pointer", lease, Look(10d, 0d), 0d,
+            DateTimeOffset.UnixEpoch.AddSeconds(2), out _));
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            controller.TryApply("pointer", lease, Look(10d, 0d), 0d,
+                DateTimeOffset.UnixEpoch.AddSeconds(1), out _));
+        Assert.Equal(10d, controller.Snapshot.YawDegrees);
+        Assert.Equal(1L, controller.Snapshot.Revision);
     }
 
     [Fact]
