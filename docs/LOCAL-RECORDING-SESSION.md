@@ -21,7 +21,7 @@ The host enumerates active microphone input and system playback endpoints. Enume
 
 ## Current evidence boundary
 
-The current vertical slice captures native callback buffers into process memory and preserves sample rate, channel count, bit depth, and adapter encoding for each buffer. `RecordingNativeAudioConverter` can convert one source stream at a time into an SFX mono `RenderedSignal`. It supports PCM 8/16/24/32-bit and IEEE float32/float64 input, requires a selected channel index (no implicit downmix), and requires an explicit sample-rate policy: reject mismatches or use deterministic linear interpolation. It does not normalize samples. The interpolation is a simple deterministic policy, not a band-limited studio resampler.
+The current vertical slice captures native callback buffers into process memory, capped at 128 MiB total and 60 seconds per source, and preserves sample rate, channel count, bit depth, and adapter encoding for each buffer. `RecordingNativeAudioConverter` can convert one source stream at a time into an SFX mono `RenderedSignal`. It supports PCM 8/16/24/32-bit and IEEE float32/float64 input, requires a selected channel index (no implicit downmix), and requires an explicit sample-rate policy: reject mismatches or use deterministic linear interpolation. It does not normalize samples. The interpolation is a simple deterministic policy, not a band-limited studio resampler.
 
 The converter API and fake-backed tests exist, but the Recording Bay UI does not yet expose the conversion controls. The host still does not:
 - request or consume Physics propagation evidence;
@@ -33,4 +33,4 @@ The UI states these limits and offers **DISCARD SESSION**. Closing a live sessio
 
 ## Tests
 
-`RecordingCaptureSessionTests` cover no implicit acquisition, exact consent matching, separate source streams, native format retention, partial-start rollback, cancellation before acquisition, and retry after stop failure. `RecordingNativeAudioConverterTests` cover PCM16 and float32 decoding, explicit stereo channel selection, format consistency, unsupported formats, non-finite samples, and opt-in linear interpolation. These are fake-backed tests, not proof of physical device capture. Manual Windows hardware verification remains outstanding.
+`RecordingCaptureSessionTests` cover no implicit acquisition, exact consent matching, separate source streams, native format retention, partial-start rollback, cancellation before acquisition, retry after stop failure, and bounded capture retention. `RecordingNativeAudioConverterTests` cover PCM16 and float32 decoding, explicit stereo channel selection, format consistency, unsupported formats, non-finite samples, and opt-in linear interpolation. These are fake-backed tests, not proof of physical device capture. Manual Windows hardware verification remains outstanding.

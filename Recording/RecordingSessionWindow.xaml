@@ -39,7 +39,7 @@
                            Foreground="#79D9B0"
                            FontFamily="Consolas"
                            FontWeight="Bold"/>
-                <TextBlock Text="Captured buffers remain in memory in this process. No upload, publication, file write, or automatic creator-project handoff occurs. Native sample formats are preserved as metadata and bytes; conversion, acoustic rendering, and persistent take packaging are not yet enabled."
+                <TextBlock Text="Captured buffers remain in memory in this process, capped at 128 MiB total and 60 seconds per source. No upload, publication, file write, or automatic creator-project handoff occurs. Native sample formats are preserved as metadata and bytes; conversion, acoustic rendering, and persistent take packaging are not yet enabled."
                            Foreground="#C4D4E1"
                            TextWrapping="Wrap"
                            Margin="0,5,0,0"/>

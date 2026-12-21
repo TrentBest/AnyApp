@@ -1,5 +1,6 @@
 #if WORKSHOP_USE_REPOSITORY_SOURCES
 using System.Collections.ObjectModel;
+using System.IO;
 using TheSingularityWorkshop.FSM_UserIO;
 using TheSingularityWorkshop.FSM_UserIO.WindowsAudio;
 using SingularitySFX.Core.Acoustics;
@@ -91,20 +92,32 @@ public sealed class RecordingCapturedAudioBuffer
 /// </summary>
 public sealed class RecordingCaptureSession : IDisposable
 {
+    public const long DefaultMaximumCapturedBytes = 128L * 1024 * 1024;
+    public const int MaximumCaptureDurationSecondsPerSource = 60;
+
     private readonly object _gate = new();
     private readonly IRecordingCaptureSource[] _sources;
     private readonly List<IRecordingCaptureSource> _startedSources = [];
     private readonly List<RecordingCapturedAudioBuffer> _buffers = [];
     private readonly Dictionary<IRecordingCaptureSource, EventHandler<AudioCaptureBufferEventArgs>> _handlers = [];
+    private readonly Dictionary<AudioCaptureSourceKind, double> _capturedDurationSeconds = [];
+    private readonly long _maximumCapturedBytes;
+    private long _capturedBytes;
     private RecordingCaptureSessionState _state = RecordingCaptureSessionState.Created;
     private DateTimeOffset? _startedAt;
     private DateTimeOffset? _stoppedAt;
     private Exception? _failure;
     private bool _disposed;
 
-    internal RecordingCaptureSession(RecordingSessionManifest manifest, IEnumerable<IRecordingCaptureSource> sources)
+    internal RecordingCaptureSession(
+        RecordingSessionManifest manifest,
+        IEnumerable<IRecordingCaptureSource> sources,
+        long maximumCapturedBytes = DefaultMaximumCapturedBytes)
     {
         Manifest = manifest ?? throw new ArgumentNullException(nameof(manifest));
+        if (maximumCapturedBytes < 1)
+            throw new ArgumentOutOfRangeException(nameof(maximumCapturedBytes));
+        _maximumCapturedBytes = maximumCapturedBytes;
         ArgumentNullException.ThrowIfNull(sources);
         _sources = sources.ToArray();
         if (_sources.Length == 0 || _sources.Any(source => source is null))
@@ -134,6 +147,13 @@ public sealed class RecordingCaptureSession : IDisposable
     {
         get { lock (_gate) return _failure; }
     }
+
+    public long CapturedByteCount
+    {
+        get { lock (_gate) return _capturedBytes; }
+    }
+
+    public long MaximumCapturedBytes => _maximumCapturedBytes;
 
     public IReadOnlyList<RecordingCapturedAudioBuffer> GetBuffers(AudioCaptureSourceKind source)
     {
@@ -269,11 +289,53 @@ public sealed class RecordingCaptureSession : IDisposable
 
     private void OnAudioDataAvailable(AudioCaptureSourceKind source, AudioCaptureBufferEventArgs args)
     {
-        var captured = new RecordingCapturedAudioBuffer(source, DateTimeOffset.UtcNow, args);
-        lock (_gate)
+        try
         {
-            if (_state is RecordingCaptureSessionState.Starting or RecordingCaptureSessionState.Capturing or RecordingCaptureSessionState.StopFailed)
-                _buffers.Add(captured);
+            ArgumentNullException.ThrowIfNull(args);
+            if (args.Buffer is null || args.Buffer.Length == 0 ||
+                args.SampleRate < 1 || args.Channels < 1 || args.BitsPerSample < 8 ||
+                args.BitsPerSample % 8 != 0 || string.IsNullOrWhiteSpace(args.Encoding))
+                throw new InvalidDataException("Capture callback supplied an invalid native audio buffer or format.");
+
+            var bytesPerFrame = checked((args.BitsPerSample / 8) * args.Channels);
+            if (args.Buffer.Length % bytesPerFrame != 0)
+                throw new InvalidDataException("Capture callback supplied an incomplete interleaved audio frame.");
+
+            var durationSeconds = (args.Buffer.Length / (double)bytesPerFrame) / args.SampleRate;
+            lock (_gate)
+            {
+                if (_state is not (RecordingCaptureSessionState.Starting or RecordingCaptureSessionState.Capturing or RecordingCaptureSessionState.StopFailed) ||
+                    _failure is not null)
+                    return;
+
+                var sourceDuration = _capturedDurationSeconds.GetValueOrDefault(source);
+                if (_capturedBytes + args.Buffer.Length > _maximumCapturedBytes)
+                {
+                    _failure = new InvalidDataException(
+                        $"Recording retention reached its {_maximumCapturedBytes:N0}-byte session limit.");
+                    return;
+                }
+
+                if (sourceDuration + durationSeconds > MaximumCaptureDurationSecondsPerSource)
+                {
+                    _failure = new InvalidDataException(
+                        $"Capture source {source} exceeded the {MaximumCaptureDurationSecondsPerSource}-second retention limit.");
+                    return;
+                }
+
+                _buffers.Add(new RecordingCapturedAudioBuffer(source, DateTimeOffset.UtcNow, args));
+                _capturedBytes += args.Buffer.Length;
+                _capturedDurationSeconds[source] = sourceDuration + durationSeconds;
+            }
+        }
+        catch (Exception exception)
+        {
+            lock (_gate)
+            {
+                if (_failure is null &&
+                    _state is RecordingCaptureSessionState.Starting or RecordingCaptureSessionState.Capturing or RecordingCaptureSessionState.StopFailed)
+                    _failure = exception;
+            }
         }
     }
 

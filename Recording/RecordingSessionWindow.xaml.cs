@@ -253,6 +253,13 @@ public partial class RecordingSessionWindow : Window
 
         RefreshSource(AudioCaptureSourceKind.Microphone, MicrophoneCountText, MicrophoneFormatText);
         RefreshSource(AudioCaptureSourceKind.SystemAudio, SystemAudioCountText, SystemAudioFormatText);
+
+        if (_session.Failure is not null && _session.State == RecordingCaptureSessionState.Capturing)
+        {
+            var failure = _session.Failure.Message;
+            StopCapture_Click(this, new RoutedEventArgs());
+            StatusText.Text = $"AUTO-STOPPED · capture retention/format guard · {failure}";
+        }
     }
 
     private void RefreshSource(AudioCaptureSourceKind kind, System.Windows.Controls.TextBlock count, System.Windows.Controls.TextBlock format)

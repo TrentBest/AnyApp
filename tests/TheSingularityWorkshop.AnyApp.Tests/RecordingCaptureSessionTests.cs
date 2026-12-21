@@ -1,6 +1,7 @@
 using TheSingularityWorkshop.AnyApp;
 using TheSingularityWorkshop.FSM_UserIO;
 using TheSingularityWorkshop.FSM_UserIO.WindowsAudio;
+using System.IO;
 using SingularitySFX.Core.Acoustics;
 using Xunit;
 
@@ -97,6 +98,26 @@ public sealed class RecordingCaptureSessionTests
         session.Stop();
         Assert.Equal(RecordingCaptureSessionState.Stopped, session.State);
         Assert.Equal(2, microphone.StopCount);
+    }
+
+    [Fact]
+    public void CaptureRetentionLimitStopsAcceptingAdditionalBuffers()
+    {
+        var microphone = new FakeSource(AudioCaptureSourceKind.Microphone);
+        using var session = new RecordingCaptureSession(CreateManifest(), [microphone], maximumCapturedBytes: 4);
+        var consent = RecordingCaptureConsent.FromExplicitUserAction(
+            Guid.NewGuid(), DateTimeOffset.UtcNow, AudioCaptureSourceKind.Microphone);
+        session.Start(consent);
+
+        microphone.Emit([1, 2, 3, 4], 48_000, 1, 16, "Pcm");
+        microphone.Emit([5, 6], 48_000, 1, 16, "Pcm");
+
+        Assert.Equal(1, session.GetBufferCount(AudioCaptureSourceKind.Microphone));
+        Assert.Equal(4, session.CapturedByteCount);
+        Assert.IsType<InvalidDataException>(session.Failure);
+        Assert.Equal(RecordingCaptureSessionState.Capturing, session.State);
+        session.Stop();
+        Assert.Equal(RecordingCaptureSessionState.Stopped, session.State);
     }
 
     private static RecordingSessionManifest CreateManifest()
