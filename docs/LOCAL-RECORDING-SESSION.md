@@ -16,7 +16,7 @@ The host enumerates active microphone input and system playback endpoints. Enume
 - FSM_UserIO owns the native Windows microphone and system-output loopback adapters.
 - Microphone and system playback are separate `AudioCaptureSourceKind` streams. Their buffers and native format metadata are never merged by the host.
 - A partial source-start failure rolls back every source already started. A stop timeout retains the source so the user can retry teardown.
-- Consent is an explicit host action record tied to the exact configured source set. Source enumeration, readiness, and manifest creation do not grant consent.
+- Consent is an explicit host action record tied to the exact source kind and selected endpoint ID. Changing a device selection clears that source's consent; the session manifest also records the endpoint IDs. Source enumeration, readiness, and manifest creation do not grant consent.
 - The session manifest is a SFX `RecordingSessionManifest`. Its local venue and receiver are explicitly `Illustrative`, not measured room data.
 
 ## Current evidence boundary

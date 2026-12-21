@@ -19,7 +19,7 @@ public sealed class RecordingCaptureSessionTests
         Assert.Equal(0, microphone.StartCount);
         Assert.Throws<UnauthorizedAccessException>(() => session.Start(
             RecordingCaptureConsent.FromExplicitUserAction(Guid.NewGuid(), DateTimeOffset.UtcNow,
-                AudioCaptureSourceKind.SystemAudio)));
+                new RecordingCaptureSourceIdentity(AudioCaptureSourceKind.Microphone, "different-endpoint"))));
         Assert.Equal(0, microphone.StartCount);
         Assert.Equal(RecordingCaptureSessionState.Created, session.State);
     }
@@ -32,7 +32,8 @@ public sealed class RecordingCaptureSessionTests
         using var session = new RecordingCaptureSession(CreateManifest(), [microphone, loopback]);
         var consent = RecordingCaptureConsent.FromExplicitUserAction(
             Guid.NewGuid(), DateTimeOffset.UtcNow,
-            AudioCaptureSourceKind.Microphone, AudioCaptureSourceKind.SystemAudio);
+            new RecordingCaptureSourceIdentity(AudioCaptureSourceKind.Microphone, microphone.EndpointId),
+            new RecordingCaptureSourceIdentity(AudioCaptureSourceKind.SystemAudio, loopback.EndpointId));
 
         session.Start(consent);
         microphone.Emit([1, 2, 3, 4], 48_000, 1, 16, "Pcm");
@@ -61,7 +62,8 @@ public sealed class RecordingCaptureSessionTests
         using var session = new RecordingCaptureSession(CreateManifest(), [microphone, loopback]);
         var consent = RecordingCaptureConsent.FromExplicitUserAction(
             Guid.NewGuid(), DateTimeOffset.UtcNow,
-            AudioCaptureSourceKind.Microphone, AudioCaptureSourceKind.SystemAudio);
+            new RecordingCaptureSourceIdentity(AudioCaptureSourceKind.Microphone, microphone.EndpointId),
+            new RecordingCaptureSourceIdentity(AudioCaptureSourceKind.SystemAudio, loopback.EndpointId));
 
         Assert.Throws<InvalidOperationException>(() => session.Start(consent));
         Assert.Equal(1, microphone.StartCount);
@@ -77,7 +79,7 @@ public sealed class RecordingCaptureSessionTests
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         var consent = RecordingCaptureConsent.FromExplicitUserAction(
-            Guid.NewGuid(), DateTimeOffset.UtcNow, AudioCaptureSourceKind.Microphone);
+            Guid.NewGuid(), DateTimeOffset.UtcNow, new RecordingCaptureSourceIdentity(AudioCaptureSourceKind.Microphone, microphone.EndpointId));
 
         Assert.Throws<OperationCanceledException>(() => session.Start(consent, cancellation.Token));
         Assert.Equal(0, microphone.StartCount);
@@ -90,7 +92,7 @@ public sealed class RecordingCaptureSessionTests
         var microphone = new FakeSource(AudioCaptureSourceKind.Microphone, failStopCount: 1);
         using var session = new RecordingCaptureSession(CreateManifest(), [microphone]);
         var consent = RecordingCaptureConsent.FromExplicitUserAction(
-            Guid.NewGuid(), DateTimeOffset.UtcNow, AudioCaptureSourceKind.Microphone);
+            Guid.NewGuid(), DateTimeOffset.UtcNow, new RecordingCaptureSourceIdentity(AudioCaptureSourceKind.Microphone, microphone.EndpointId));
         session.Start(consent);
 
         Assert.Throws<AggregateException>(session.Stop);
@@ -106,7 +108,7 @@ public sealed class RecordingCaptureSessionTests
         var microphone = new FakeSource(AudioCaptureSourceKind.Microphone);
         using var session = new RecordingCaptureSession(CreateManifest(), [microphone], maximumCapturedBytes: 4);
         var consent = RecordingCaptureConsent.FromExplicitUserAction(
-            Guid.NewGuid(), DateTimeOffset.UtcNow, AudioCaptureSourceKind.Microphone);
+            Guid.NewGuid(), DateTimeOffset.UtcNow, new RecordingCaptureSourceIdentity(AudioCaptureSourceKind.Microphone, microphone.EndpointId));
         session.Start(consent);
 
         microphone.Emit([1, 2, 3, 4], 48_000, 1, 16, "Pcm");
@@ -141,12 +143,14 @@ public sealed class RecordingCaptureSessionTests
 
     private sealed class FakeSource(
         AudioCaptureSourceKind kind,
+        string endpointId = "fake-endpoint",
         bool failStart = false,
         int failStopCount = 0) : IRecordingCaptureSource
     {
         private int _remainingStopFailures = failStopCount;
 
         public AudioCaptureSourceKind Kind { get; } = kind;
+        public string EndpointId { get; } = endpointId;
         public int StartCount { get; private set; }
         public int StopCount { get; private set; }
         public event EventHandler<AudioCaptureBufferEventArgs>? AudioDataAvailable;

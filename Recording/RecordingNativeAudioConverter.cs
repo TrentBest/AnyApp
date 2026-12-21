@@ -49,6 +49,7 @@ public sealed record RecordingAudioConversionPolicy
 public sealed record RecordingAudioConversionResult(
     string SessionManifestId,
     AudioCaptureSourceKind Source,
+    string EndpointId,
     int NativeSampleRateHz,
     int NativeChannelCount,
     int NativeBitsPerSample,
@@ -80,6 +81,7 @@ public static class RecordingNativeAudioConverter
         if (first.Source != source)
             throw new ArgumentException("Every buffer must belong to the explicitly selected source.", nameof(buffers));
 
+        var endpointId = first.EndpointId;
         var nativeRate = first.SampleRateHz;
         var channels = first.ChannelCount;
         var bits = first.BitsPerSample;
@@ -100,6 +102,8 @@ public static class RecordingNativeAudioConverter
                 throw new ArgumentException("Captured buffers cannot contain null entries.", nameof(buffers));
             if (buffer.Source != source)
                 throw new ArgumentException("Captured buffers from different source kinds cannot be merged.", nameof(buffers));
+            if (!string.Equals(buffer.EndpointId, endpointId, StringComparison.Ordinal))
+                throw new InvalidOperationException("Buffers from different native endpoints cannot be merged.");
             if (buffer.SampleRateHz != nativeRate || buffer.ChannelCount != channels ||
                 buffer.BitsPerSample != bits || !string.Equals(buffer.Encoding, encoding, StringComparison.Ordinal))
                 throw new InvalidOperationException("Native format changed during capture; split or explicitly reconcile the source before conversion.");
@@ -131,7 +135,7 @@ public static class RecordingNativeAudioConverter
 
         var signal = RenderedSignal.FromSamples(policy.TargetSampleRateHz, converted);
         return new RecordingAudioConversionResult(
-            sessionManifestId, source, nativeRate, channels, bits, encoding, policy, signal);
+            sessionManifestId, source, endpointId, nativeRate, channels, bits, encoding, policy, signal);
     }
 
     private static int ValidateEncoding(string encoding, int bitsPerSample)

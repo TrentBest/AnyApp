@@ -8,10 +8,15 @@ internal sealed class WindowsMicrophoneRecordingSource : IRecordingCaptureSource
 {
     private readonly WindowsMicrophoneCapture _capture;
 
-    public WindowsMicrophoneRecordingSource(string? endpointId = null) =>
+    public WindowsMicrophoneRecordingSource(string endpointId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(endpointId);
+        EndpointId = endpointId;
         _capture = new WindowsMicrophoneCapture(endpointId);
+    }
 
     public AudioCaptureSourceKind Kind => AudioCaptureSourceKind.Microphone;
+    public string EndpointId { get; }
     public event EventHandler<AudioCaptureBufferEventArgs>? AudioDataAvailable
     {
         add => _capture.AudioDataAvailable += value;
@@ -27,10 +32,15 @@ internal sealed class WindowsSystemAudioRecordingSource : IRecordingCaptureSourc
 {
     private readonly WindowsSystemAudioLoopbackCapture _capture;
 
-    public WindowsSystemAudioRecordingSource(string? endpointId = null) =>
+    public WindowsSystemAudioRecordingSource(string endpointId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(endpointId);
+        EndpointId = endpointId;
         _capture = new WindowsSystemAudioLoopbackCapture(endpointId);
+    }
 
     public AudioCaptureSourceKind Kind => AudioCaptureSourceKind.SystemAudio;
+    public string EndpointId { get; }
     public event EventHandler<AudioCaptureBufferEventArgs>? AudioDataAvailable
     {
         add => _capture.AudioDataAvailable += value;

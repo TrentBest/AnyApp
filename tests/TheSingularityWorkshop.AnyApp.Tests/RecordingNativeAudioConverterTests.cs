@@ -20,6 +20,7 @@ public sealed class RecordingNativeAudioConverterTests
             new RecordingAudioConversionPolicy(48_000, 0, RecordingResamplingMode.RejectRateMismatch));
 
         Assert.Equal("manifest-01", result.SessionManifestId);
+        Assert.Equal("Microphone-endpoint", result.EndpointId);
         Assert.Equal(48_000, result.NativeSampleRateHz);
         Assert.Equal(16, result.NativeBitsPerSample);
         Assert.Equal("Pcm", result.NativeEncoding);
@@ -108,7 +109,19 @@ public sealed class RecordingNativeAudioConverterTests
             new RecordingAudioConversionPolicy(48_000, 1, RecordingResamplingMode.RejectRateMismatch)));
     }
 
+    [Fact]
+    public void RejectsBuffersCapturedFromDifferentNativeEndpoints()
+    {
+        var first = Buffer(AudioCaptureSourceKind.Microphone, 48_000, 1, 16, "Pcm", [0, 0], "mic-a");
+        var second = Buffer(AudioCaptureSourceKind.Microphone, 48_000, 1, 16, "Pcm", [0, 0], "mic-b");
+
+        Assert.Throws<InvalidOperationException>(() => RecordingNativeAudioConverter.Convert(
+            "manifest-endpoints", AudioCaptureSourceKind.Microphone, [first, second],
+            new RecordingAudioConversionPolicy(48_000, 0, RecordingResamplingMode.RejectRateMismatch)));
+    }
+
     private static RecordingCapturedAudioBuffer Buffer(
-        AudioCaptureSourceKind source, int rate, int channels, int bits, string encoding, byte[] bytes) =>
-        new(source, DateTimeOffset.UtcNow, new AudioCaptureBufferEventArgs(bytes, rate, channels, bits, encoding));
+        AudioCaptureSourceKind source, int rate, int channels, int bits, string encoding, byte[] bytes, string? endpointId = null) =>
+        new(source, endpointId ?? $"{source}-endpoint", DateTimeOffset.UtcNow,
+            new AudioCaptureBufferEventArgs(bytes, rate, channels, bits, encoding));
 }

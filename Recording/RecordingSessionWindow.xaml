@@ -51,7 +51,7 @@
                 <Border Background="#0D1B2A" BorderBrush="#24445E" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Text="01 / MICROPHONE INPUT" Foreground="#58C7FA" FontFamily="Consolas" FontWeight="Bold"/>
-                        <ComboBox x:Name="MicrophonePicker" DisplayMemberPath="FriendlyName" Margin="0,10,0,8" Height="34"/>
+                        <ComboBox x:Name="MicrophonePicker" DisplayMemberPath="FriendlyName" Margin="0,10,0,8" Height="34" SelectionChanged="MicrophoneSelectionChanged"/>
                         <CheckBox x:Name="MicrophoneConsentCheck"
                                   Content="I authorize capture from the selected microphone for this session."
                                   Foreground="#D8E7F4"
@@ -65,7 +65,7 @@
                 <Border Background="#0D1B2A" BorderBrush="#24445E" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Text="02 / SYSTEM PLAYBACK LOOPBACK" Foreground="#B99BFF" FontFamily="Consolas" FontWeight="Bold"/>
-                        <ComboBox x:Name="OutputPicker" DisplayMemberPath="FriendlyName" Margin="0,10,0,8" Height="34"/>
+                        <ComboBox x:Name="OutputPicker" DisplayMemberPath="FriendlyName" Margin="0,10,0,8" Height="34" SelectionChanged="SystemAudioSelectionChanged"/>
                         <CheckBox x:Name="SystemAudioConsentCheck"
                                   Content="I authorize capture of system playback from the selected output endpoint."
                                   Foreground="#D8E7F4"

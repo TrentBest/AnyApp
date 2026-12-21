@@ -2,6 +2,7 @@
 using System.ComponentModel;
 using TheSingularityWorkshop.AnyApp;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Threading;
 using SingularitySFX.Core.Acoustics;
 using TheSingularityWorkshop.FSM_UserIO;
@@ -32,6 +33,20 @@ public partial class RecordingSessionWindow : Window
     }
 
     private void RefreshDevices_Click(object sender, RoutedEventArgs e) => RefreshDevices();
+
+    private void MicrophoneSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (MicrophoneConsentCheck.IsChecked == true)
+            MicrophoneConsentCheck.IsChecked = false;
+        ConsentChanged(sender, e);
+    }
+
+    private void SystemAudioSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (SystemAudioConsentCheck.IsChecked == true)
+            SystemAudioConsentCheck.IsChecked = false;
+        ConsentChanged(sender, e);
+    }
 
     private void RefreshDevices()
     {
@@ -96,20 +111,17 @@ public partial class RecordingSessionWindow : Window
             return;
 
         var sources = new List<IRecordingCaptureSource>();
-        var authorizedKinds = new List<AudioCaptureSourceKind>();
 
         if (MicrophoneConsentCheck.IsChecked == true &&
             MicrophonePicker.SelectedItem is WindowsAudioInputEndpoint microphone)
         {
             sources.Add(new WindowsMicrophoneRecordingSource(microphone.Id));
-            authorizedKinds.Add(AudioCaptureSourceKind.Microphone);
         }
 
         if (SystemAudioConsentCheck.IsChecked == true &&
             OutputPicker.SelectedItem is WindowsAudioOutputEndpoint output)
         {
             sources.Add(new WindowsSystemAudioRecordingSource(output.Id));
-            authorizedKinds.Add(AudioCaptureSourceKind.SystemAudio);
         }
 
         if (sources.Count == 0)
@@ -120,9 +132,11 @@ public partial class RecordingSessionWindow : Window
 
         try
         {
-            var manifest = CreateManifest(authorizedKinds);
+            var manifest = CreateManifest(sources);
             var consent = RecordingCaptureConsent.FromExplicitUserAction(
-                Guid.NewGuid(), DateTimeOffset.UtcNow, [.. authorizedKinds]);
+                Guid.NewGuid(),
+                DateTimeOffset.UtcNow,
+                [.. sources.Select(source => new RecordingCaptureSourceIdentity(source.Kind, source.EndpointId))]);
             var session = new RecordingCaptureSession(manifest, sources);
             _session = session;
             session.Start(consent);
@@ -167,7 +181,7 @@ public partial class RecordingSessionWindow : Window
         }
     }
 
-    private static RecordingSessionManifest CreateManifest(IReadOnlyCollection<AudioCaptureSourceKind> sources)
+    private static RecordingSessionManifest CreateManifest(IReadOnlyCollection<IRecordingCaptureSource> sources)
     {
         var provenance = new AcousticDataProvenance(
             "AnyApp local session manifest", "1", "MIT",
@@ -182,8 +196,8 @@ public partial class RecordingSessionWindow : Window
             new AcousticPosition(0d, 1.5d, 0d), new AcousticPosition(0d, 0d, -1d), 0);
         var rig = new AcousticMicrophoneRig("anyapp-local-rig-v1", [receiver]);
         var revisions = sources.ToDictionary(
-            source => $"capture.{source}",
-            _ => "native-format-pending");
+            source => $"capture.{source.Kind}",
+            source => source.EndpointId);
         return new RecordingSessionManifest(
             $"take-{DateTimeOffset.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}",
             1, "local-score-unassigned", "local-performance-unassigned",

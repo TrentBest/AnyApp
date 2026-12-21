@@ -11,30 +11,37 @@ namespace TheSingularityWorkshop.AnyApp;
 /// Evidence that the user explicitly authorized this exact set of capture sources.
 /// UI code must create this only in response to an affirmative capture action.
 /// </summary>
+public sealed record RecordingCaptureSourceIdentity
+{
+    public RecordingCaptureSourceIdentity(AudioCaptureSourceKind kind, string endpointId)
+    {
+        if (!Enum.IsDefined(kind)) throw new ArgumentOutOfRangeException(nameof(kind));
+        ArgumentException.ThrowIfNullOrWhiteSpace(endpointId);
+        Kind = kind;
+        EndpointId = endpointId;
+    }
+    public AudioCaptureSourceKind Kind { get; }
+    public string EndpointId { get; }
+}
+
 public sealed class RecordingCaptureConsent
 {
-    private RecordingCaptureConsent(Guid userActionId, DateTimeOffset grantedAt, IEnumerable<AudioCaptureSourceKind> sources)
+    private RecordingCaptureConsent(Guid userActionId, DateTimeOffset grantedAt, IEnumerable<RecordingCaptureSourceIdentity> sources)
     {
-        if (userActionId == Guid.Empty)
-            throw new ArgumentException("A user action identity is required.", nameof(userActionId));
-        if (grantedAt == default)
-            throw new ArgumentOutOfRangeException(nameof(grantedAt));
+        if (userActionId == Guid.Empty) throw new ArgumentException("A user action identity is required.", nameof(userActionId));
+        if (grantedAt == default) throw new ArgumentOutOfRangeException(nameof(grantedAt));
         ArgumentNullException.ThrowIfNull(sources);
         var snapshot = sources.ToHashSet();
-        if (snapshot.Count == 0 || snapshot.Any(source => !Enum.IsDefined(source)))
-            throw new ArgumentException("Consent must name at least one supported capture source.", nameof(sources));
+        if (snapshot.Count == 0 || snapshot.Any(source => source is null))
+            throw new ArgumentException("Consent must name at least one exact capture endpoint.", nameof(sources));
         UserActionId = userActionId;
         GrantedAt = grantedAt;
-        AuthorizedSources = new ReadOnlySet<AudioCaptureSourceKind>(snapshot);
+        AuthorizedSources = new ReadOnlySet<RecordingCaptureSourceIdentity>(snapshot);
     }
-
     public Guid UserActionId { get; }
     public DateTimeOffset GrantedAt { get; }
-    public IReadOnlySet<AudioCaptureSourceKind> AuthorizedSources { get; }
-
-    /// <summary>Creates a consent record after the host has received an explicit affirmative user action.</summary>
-    public static RecordingCaptureConsent FromExplicitUserAction(
-        Guid userActionId, DateTimeOffset grantedAt, params AudioCaptureSourceKind[] sources) =>
+    public IReadOnlySet<RecordingCaptureSourceIdentity> AuthorizedSources { get; }
+    public static RecordingCaptureConsent FromExplicitUserAction(Guid userActionId, DateTimeOffset grantedAt, params RecordingCaptureSourceIdentity[] sources) =>
         new(userActionId, grantedAt, sources);
 }
 
@@ -57,6 +64,7 @@ public sealed class RecordingCapturedAudioBuffer
 
     internal RecordingCapturedAudioBuffer(
         AudioCaptureSourceKind source,
+        string endpointId,
         DateTimeOffset capturedAt,
         AudioCaptureBufferEventArgs args)
     {
@@ -68,6 +76,8 @@ public sealed class RecordingCapturedAudioBuffer
             throw new ArgumentException("Native audio format metadata is incomplete.", nameof(args));
 
         Source = source;
+        ArgumentException.ThrowIfNullOrWhiteSpace(endpointId);
+        EndpointId = endpointId;
         CapturedAt = capturedAt;
         SampleRateHz = args.SampleRate;
         ChannelCount = args.Channels;
@@ -77,6 +87,7 @@ public sealed class RecordingCapturedAudioBuffer
     }
 
     public AudioCaptureSourceKind Source { get; }
+    public string EndpointId { get; }
     public DateTimeOffset CapturedAt { get; }
     public int SampleRateHz { get; }
     public int ChannelCount { get; }
@@ -122,6 +133,8 @@ public sealed class RecordingCaptureSession : IDisposable
         _sources = sources.ToArray();
         if (_sources.Length == 0 || _sources.Any(source => source is null))
             throw new ArgumentException("A recording session requires at least one capture source.", nameof(sources));
+        if (_sources.Any(source => string.IsNullOrWhiteSpace(source.EndpointId)))
+            throw new ArgumentException("Every capture source must identify its selected endpoint.", nameof(sources));
         if (_sources.Select(source => source.Kind).Distinct().Count() != _sources.Length)
             throw new ArgumentException("A recording session can attach only one adapter per source kind.", nameof(sources));
     }
@@ -179,7 +192,7 @@ public sealed class RecordingCaptureSession : IDisposable
             ObjectDisposedException.ThrowIf(_disposed, this);
             if (_state != RecordingCaptureSessionState.Created)
                 throw new InvalidOperationException($"A recording session in state {_state} cannot be started.");
-            var requested = _sources.Select(source => source.Kind).ToHashSet();
+            var requested = _sources.Select(source => new RecordingCaptureSourceIdentity(source.Kind, source.EndpointId)).ToHashSet();
             if (!requested.SetEquals(consent.AuthorizedSources))
                 throw new UnauthorizedAccessException("Consent must explicitly authorize exactly the configured capture sources.");
             cancellationToken.ThrowIfCancellationRequested();
@@ -192,7 +205,7 @@ public sealed class RecordingCaptureSession : IDisposable
             foreach (var source in _sources)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                EventHandler<AudioCaptureBufferEventArgs> handler = (_, args) => OnAudioDataAvailable(source.Kind, args);
+                EventHandler<AudioCaptureBufferEventArgs> handler = (_, args) => OnAudioDataAvailable(source, args);
                 source.AudioDataAvailable += handler;
                 lock (_gate)
                     _handlers.Add(source, handler);
@@ -287,7 +300,7 @@ public sealed class RecordingCaptureSession : IDisposable
         return failures;
     }
 
-    private void OnAudioDataAvailable(AudioCaptureSourceKind source, AudioCaptureBufferEventArgs args)
+    private void OnAudioDataAvailable(IRecordingCaptureSource source, AudioCaptureBufferEventArgs args)
     {
         try
         {
@@ -308,7 +321,7 @@ public sealed class RecordingCaptureSession : IDisposable
                     _failure is not null)
                     return;
 
-                var sourceDuration = _capturedDurationSeconds.GetValueOrDefault(source);
+                var sourceDuration = _capturedDurationSeconds.GetValueOrDefault(source.Kind);
                 if (_capturedBytes + args.Buffer.Length > _maximumCapturedBytes)
                 {
                     _failure = new InvalidDataException(
@@ -319,13 +332,13 @@ public sealed class RecordingCaptureSession : IDisposable
                 if (sourceDuration + durationSeconds > MaximumCaptureDurationSecondsPerSource)
                 {
                     _failure = new InvalidDataException(
-                        $"Capture source {source} exceeded the {MaximumCaptureDurationSecondsPerSource}-second retention limit.");
+                        $"Capture source {source.Kind} exceeded the {MaximumCaptureDurationSecondsPerSource}-second retention limit.");
                     return;
                 }
 
-                _buffers.Add(new RecordingCapturedAudioBuffer(source, DateTimeOffset.UtcNow, args));
+                _buffers.Add(new RecordingCapturedAudioBuffer(source.Kind, source.EndpointId, DateTimeOffset.UtcNow, args));
                 _capturedBytes += args.Buffer.Length;
-                _capturedDurationSeconds[source] = sourceDuration + durationSeconds;
+                _capturedDurationSeconds[source.Kind] = sourceDuration + durationSeconds;
             }
         }
         catch (Exception exception)
@@ -380,6 +393,7 @@ public sealed class RecordingCaptureSession : IDisposable
 internal interface IRecordingCaptureSource : IDisposable
 {
     AudioCaptureSourceKind Kind { get; }
+    string EndpointId { get; }
     event EventHandler<AudioCaptureBufferEventArgs>? AudioDataAvailable;
     AudioCaptureSourceStatus Start();
     void Stop();
