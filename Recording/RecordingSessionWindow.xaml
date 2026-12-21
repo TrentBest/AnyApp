@@ -22,8 +22,7 @@
                        Foreground="#58C7FA"
                        FontFamily="Consolas"
                        FontSize="13"
-                       FontWeight="Bold"
-                       CharacterSpacing="140"/>
+                       FontWeight="Bold"/>
             <TextBlock Text="Manifest-bound local capture"
                        FontSize="30"
                        FontWeight="SemiBold"
