@@ -18,6 +18,8 @@ public partial class RecordingSessionWindow : Window
 {
     private readonly DispatcherTimer _telemetryTimer;
     private RecordingCaptureSession? _session;
+    private RecordingAudioConversionResult? _microphoneConversion;
+    private RecordingAudioConversionResult? _systemAudioConversion;
     private bool _closing;
 
     public RecordingSessionWindow()
@@ -151,6 +153,11 @@ public partial class RecordingSessionWindow : Window
             StartButton.IsEnabled = false;
             StopButton.IsEnabled = true;
             DiscardButton.IsEnabled = true;
+            ConvertMicrophoneButton.IsEnabled = false;
+            ConvertSystemAudioButton.IsEnabled = false;
+            _microphoneConversion = null;
+            _systemAudioConversion = null;
+            RefreshConversionSummary();
             _telemetryTimer.Start();
             RefreshTelemetry();
         }
@@ -218,6 +225,8 @@ public partial class RecordingSessionWindow : Window
             StopButton.IsEnabled = false;
             StartButton.IsEnabled = false;
             DiscardButton.IsEnabled = true;
+            ConvertMicrophoneButton.IsEnabled = _session.GetBufferCount(AudioCaptureSourceKind.Microphone) > 0;
+            ConvertSystemAudioButton.IsEnabled = _session.GetBufferCount(AudioCaptureSourceKind.SystemAudio) > 0;
             RefreshTelemetry();
         }
         catch (Exception exception)
@@ -242,6 +251,11 @@ public partial class RecordingSessionWindow : Window
             SystemAudioCountText.Text = "0";
             MicrophoneFormatText.Text = "Native format: not observed";
             SystemAudioFormatText.Text = "Native format: not observed";
+            _microphoneConversion = null;
+            _systemAudioConversion = null;
+            RefreshConversionSummary();
+            ConvertMicrophoneButton.IsEnabled = false;
+            ConvertSystemAudioButton.IsEnabled = false;
             StatusText.Text = "Session discarded from memory; no files were written.";
             MicrophonePicker.IsEnabled = true;
             OutputPicker.IsEnabled = true;
@@ -259,6 +273,69 @@ public partial class RecordingSessionWindow : Window
             StatusText.Text = $"Discard blocked because native cleanup is not confirmed · {exception.Message}";
         }
     }
+
+    private void ConvertMicrophone_Click(object sender, RoutedEventArgs e) =>
+        ConvertSource(AudioCaptureSourceKind.Microphone);
+
+    private void ConvertSystemAudio_Click(object sender, RoutedEventArgs e) =>
+        ConvertSource(AudioCaptureSourceKind.SystemAudio);
+
+    private void ConvertSource(AudioCaptureSourceKind source)
+    {
+        if (_session is null || _session.State != RecordingCaptureSessionState.Stopped)
+        {
+            ConvertedSignalText.Text = "Stop the native sources before conversion.";
+            return;
+        }
+
+        if (!int.TryParse(ChannelIndexBox.Text, out var channelIndex) || channelIndex < 0)
+        {
+            ConvertedSignalText.Text = "Conversion rejected · channel index must be a non-negative integer.";
+            return;
+        }
+
+        if (ResamplingPicker.SelectedItem is not ComboBoxItem selected ||
+            !Enum.TryParse<RecordingResamplingMode>(selected.Tag?.ToString(), out var resamplingMode))
+        {
+            ConvertedSignalText.Text = "Conversion rejected · select an explicit sample-rate policy.";
+            return;
+        }
+
+        try
+        {
+            var policy = new RecordingAudioConversionPolicy(
+                _session.Manifest.SampleRateHz, channelIndex, resamplingMode);
+            var result = RecordingNativeAudioConverter.Convert(
+                _session.Manifest.Id, source, _session.GetBuffers(source), policy);
+
+            if (source == AudioCaptureSourceKind.Microphone)
+                _microphoneConversion = result;
+            else
+                _systemAudioConversion = result;
+
+            RefreshConversionSummary();
+            StatusText.Text = $"{source} mono signal prepared in memory.";
+        }
+        catch (Exception exception)
+        {
+            ConvertedSignalText.Text = $"CONVERSION REJECTED · {exception.GetType().Name}: {exception.Message}";
+        }
+    }
+
+    private void RefreshConversionSummary()
+    {
+        var summaries = new List<string>();
+        if (_microphoneConversion is not null)
+            summaries.Add(DescribeConversion(_microphoneConversion));
+        if (_systemAudioConversion is not null)
+            summaries.Add(DescribeConversion(_systemAudioConversion));
+        ConvertedSignalText.Text = summaries.Count == 0
+            ? "No converted signal prepared. Conversion remains in memory; no render or file write occurs."
+            : string.Join(Environment.NewLine, summaries);
+    }
+
+    private static string DescribeConversion(RecordingAudioConversionResult result) =>
+        $"{result.Source} · endpoint {result.EndpointId} · {result.Signal.FrameCount:N0} mono frames @ {result.Signal.SampleRateHz:N0} Hz · native {result.NativeSampleRateHz:N0} Hz / {result.NativeChannelCount} ch / {result.NativeBitsPerSample}-bit {result.NativeEncoding} · selected channel {result.Policy.SelectedChannelIndex} · {result.Policy.ResamplingPolicy} · manifest {result.SessionManifestId}. Memory only; no render or file write.";
 
     private void RefreshTelemetry()
     {

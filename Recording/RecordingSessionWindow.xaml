@@ -97,6 +97,24 @@
                                 <TextBlock x:Name="SystemAudioFormatText" Text="Native format: not observed" Foreground="#A8BBCB" TextWrapping="Wrap"/>
                             </StackPanel>
                         </Grid>
+                        <Border Background="#102235" BorderBrush="#24445E" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,14,0,0">
+                            <StackPanel>
+                                <TextBlock Text="04 / EXPLICIT MONO CONVERSION" Foreground="#58C7FA" FontFamily="Consolas" FontWeight="Bold"/>
+                                <TextBlock Text="Available after Stop. Target rate comes from the SFX session manifest. Select one native channel; no automatic downmix or normalization occurs." Foreground="#A8BBCB" TextWrapping="Wrap" Margin="0,5,0,10"/>
+                                <WrapPanel VerticalAlignment="Center">
+                                    <TextBlock Text="CHANNEL INDEX" Foreground="#8CA6BB" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBox x:Name="ChannelIndexBox" Text="0" Width="48" Height="30" VerticalContentAlignment="Center" Margin="0,0,14,0"/>
+                                    <TextBlock Text="RATE POLICY" Foreground="#8CA6BB" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <ComboBox x:Name="ResamplingPicker" SelectedIndex="0" Width="210" Height="30" Margin="0,0,14,0">
+                                        <ComboBoxItem Content="Reject rate mismatch" Tag="RejectRateMismatch"/>
+                                        <ComboBoxItem Content="Linear interpolation" Tag="LinearInterpolation"/>
+                                    </ComboBox>
+                                    <Button x:Name="ConvertMicrophoneButton" Content="PREPARE MIC MONO" Click="ConvertMicrophone_Click" Padding="12,7" Margin="0,0,8,0" Background="#123B4A" Foreground="#D7F6FF" BorderBrush="#58C7FA" IsEnabled="False"/>
+                                    <Button x:Name="ConvertSystemAudioButton" Content="PREPARE SYSTEM MONO" Click="ConvertSystemAudio_Click" Padding="12,7" Background="#2B2340" Foreground="#E8DDFF" BorderBrush="#9E83D8" IsEnabled="False"/>
+                                </WrapPanel>
+                                <TextBlock x:Name="ConvertedSignalText" Text="No converted signal prepared. Conversion remains in memory; no render or file write occurs." Foreground="#A8BBCB" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </Border>
             </StackPanel>
