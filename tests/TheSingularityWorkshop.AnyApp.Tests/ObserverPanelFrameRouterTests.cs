@@ -68,6 +68,67 @@ public sealed class ObserverPanelFrameRouterTests
         Assert.Equal(1L, b!.ObserverRevision);
     }
 
+    [Fact]
+    public void OlderObserverRevisionCannotReplacePublishedFrame()
+    {
+        var router = new ObserverPanelFrameRouter();
+        var current = new ObserverFrameEnvelope("observer-a", 8, 12, 30, CreateFrame());
+        var stale = new ObserverFrameEnvelope("observer-a", 7, 13, 31, CreateFrame());
+
+        Assert.True(router.TryRoute(current, ["panel"]));
+        Assert.False(router.TryRoute(stale, ["panel"]));
+
+        Assert.True(router.TryGetFrame("panel", out var actual));
+        Assert.Same(current, actual);
+    }
+
+    [Fact]
+    public void OlderSourceRevisionCannotReplaceNewerObserverFrame()
+    {
+        var router = new ObserverPanelFrameRouter();
+        var current = new ObserverFrameEnvelope("observer-a", 8, 12, 30, CreateFrame());
+        var staleSource = new ObserverFrameEnvelope("observer-a", 9, 11, 31, CreateFrame());
+
+        Assert.True(router.TryRoute(current, ["panel"]));
+        Assert.False(router.TryRoute(staleSource, ["panel"]));
+
+        Assert.True(router.TryGetFrame("panel", out var actual));
+        Assert.Same(current, actual);
+    }
+
+    [Fact]
+    public void StaleFanOutIsRejectedAtomicallyAcrossAllTargetPanels()
+    {
+        var router = new ObserverPanelFrameRouter();
+        var newer = new ObserverFrameEnvelope("observer-a", 5, 10, 20, CreateFrame());
+        var other = new ObserverFrameEnvelope("observer-b", 1, 1, 1, CreateFrame());
+        var stale = new ObserverFrameEnvelope("observer-a", 4, 11, 21, CreateFrame());
+
+        Assert.True(router.TryRoute(newer, ["already-newer"]));
+        Assert.True(router.TryRoute(other, ["would-have-been-overwritten"]));
+
+        Assert.False(router.TryRoute(stale, ["would-have-been-overwritten", "already-newer"]));
+
+        Assert.True(router.TryGetFrame("would-have-been-overwritten", out var untouched));
+        Assert.Same(other, untouched);
+        Assert.True(router.TryGetFrame("already-newer", out var retained));
+        Assert.Same(newer, retained);
+    }
+
+    [Fact]
+    public void DifferentObserverCanRebindPanelToNewSession()
+    {
+        var router = new ObserverPanelFrameRouter();
+        var oldSession = new ObserverFrameEnvelope("session-old", 100, 100, 100, CreateFrame());
+        var newSession = new ObserverFrameEnvelope("session-new", 0, 0, 0, CreateFrame());
+
+        Assert.True(router.TryRoute(oldSession, ["panel"]));
+        Assert.True(router.TryRoute(newSession, ["panel"]));
+
+        Assert.True(router.TryGetFrame("panel", out var actual));
+        Assert.Same(newSession, actual);
+    }
+
     private static RenderFrame CreateFrame() => new(
         new RenderView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity),
         Array.Empty<RenderDrawCommand>());
