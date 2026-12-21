@@ -258,7 +258,9 @@ public partial class RecordingSessionWindow : Window
         {
             var failure = _session.Failure.Message;
             StopCapture_Click(this, new RoutedEventArgs());
-            StatusText.Text = $"AUTO-STOPPED · capture retention/format guard · {failure}";
+            StatusText.Text = _session.State == RecordingCaptureSessionState.Stopped
+                ? $"AUTO-STOPPED · capture retention/format guard · {failure}"
+                : $"CAPTURE GUARD TRIGGERED · STOP NOT CONFIRMED · {failure}";
         }
     }
 
