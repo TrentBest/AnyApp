@@ -1,0 +1,286 @@
+#if WORKSHOP_USE_REPOSITORY_SOURCES
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Threading;
+using SingularitySFX.Core.Acoustics;
+using TheSingularityWorkshop.FSM_UserIO;
+using TheSingularityWorkshop.FSM_UserIO.WindowsAudio;
+
+namespace TheSingularityWorkshop.AnyApp.Recording;
+
+/// <summary>
+/// Explicit, local-only entry point for the first native recording vertical slice.
+/// Each source has its own affirmative consent checkbox and native adapter.
+/// </summary>
+public partial class RecordingSessionWindow : Window
+{
+    private readonly DispatcherTimer _telemetryTimer;
+    private RecordingCaptureSession? _session;
+    private bool _closing;
+
+    public RecordingSessionWindow()
+    {
+        InitializeComponent();
+        _telemetryTimer = new DispatcherTimer(DispatcherPriority.Background)
+        {
+            Interval = TimeSpan.FromMilliseconds(250)
+        };
+        _telemetryTimer.Tick += (_, _) => RefreshTelemetry();
+        Loaded += (_, _) => RefreshDevices();
+        Closed += (_, _) => _telemetryTimer.Stop();
+    }
+
+    private void RefreshDevices_Click(object sender, RoutedEventArgs e) => RefreshDevices();
+
+    private void RefreshDevices()
+    {
+        if (_session is not null)
+        {
+            StatusText.Text = "Stop or discard the current session before refreshing devices.";
+            return;
+        }
+
+        try
+        {
+            var microphones = WindowsMicrophoneCapture.GetInputEndpoints();
+            MicrophonePicker.ItemsSource = microphones;
+            MicrophonePicker.SelectedItem = microphones.FirstOrDefault(item => item.IsDefaultMultimedia)
+                ?? microphones.FirstOrDefault();
+            MicrophoneConsentCheck.IsEnabled = microphones.Count > 0;
+            if (microphones.Count == 0)
+                MicrophoneConsentCheck.IsChecked = false;
+        }
+        catch (Exception exception)
+        {
+            MicrophonePicker.ItemsSource = Array.Empty<WindowsAudioInputEndpoint>();
+            MicrophoneConsentCheck.IsEnabled = false;
+            MicrophoneConsentCheck.IsChecked = false;
+            StatusText.Text = $"Microphone enumeration unavailable · {exception.GetType().Name}";
+        }
+
+        try
+        {
+            var outputs = WindowsSystemAudioLoopbackCapture.GetOutputEndpoints();
+            OutputPicker.ItemsSource = outputs;
+            OutputPicker.SelectedItem = outputs.FirstOrDefault(item => item.IsDefault)
+                ?? outputs.FirstOrDefault();
+            SystemAudioConsentCheck.IsEnabled = outputs.Count > 0;
+            if (outputs.Count == 0)
+                SystemAudioConsentCheck.IsChecked = false;
+        }
+        catch (Exception exception)
+        {
+            OutputPicker.ItemsSource = Array.Empty<WindowsAudioOutputEndpoint>();
+            SystemAudioConsentCheck.IsEnabled = false;
+            SystemAudioConsentCheck.IsChecked = false;
+            StatusText.Text = $"System playback enumeration unavailable · {exception.GetType().Name}";
+        }
+
+        StatusText.Text = "Idle · device inventory refreshed; capture remains off";
+        ConsentChanged(this, new RoutedEventArgs());
+    }
+
+    private void ConsentChanged(object sender, RoutedEventArgs e)
+    {
+        var microphoneSelected = MicrophoneConsentCheck.IsChecked == true &&
+                                 MicrophonePicker.SelectedItem is WindowsAudioInputEndpoint;
+        var systemAudioSelected = SystemAudioConsentCheck.IsChecked == true &&
+                                  OutputPicker.SelectedItem is WindowsAudioOutputEndpoint;
+        StartButton.IsEnabled = _session is null && (microphoneSelected || systemAudioSelected);
+    }
+
+    private void StartCapture_Click(object sender, RoutedEventArgs e)
+    {
+        if (_session is not null)
+            return;
+
+        var sources = new List<IRecordingCaptureSource>();
+        var authorizedKinds = new List<AudioCaptureSourceKind>();
+
+        if (MicrophoneConsentCheck.IsChecked == true &&
+            MicrophonePicker.SelectedItem is WindowsAudioInputEndpoint microphone)
+        {
+            sources.Add(new WindowsMicrophoneRecordingSource(microphone.Id));
+            authorizedKinds.Add(AudioCaptureSourceKind.Microphone);
+        }
+
+        if (SystemAudioConsentCheck.IsChecked == true &&
+            OutputPicker.SelectedItem is WindowsAudioOutputEndpoint output)
+        {
+            sources.Add(new WindowsSystemAudioRecordingSource(output.Id));
+            authorizedKinds.Add(AudioCaptureSourceKind.SystemAudio);
+        }
+
+        if (sources.Count == 0)
+        {
+            StatusText.Text = "No capture source is authorized.";
+            return;
+        }
+
+        try
+        {
+            var manifest = CreateManifest(authorizedKinds);
+            var consent = RecordingCaptureConsent.FromExplicitUserAction(
+                Guid.NewGuid(), DateTimeOffset.UtcNow, [.. authorizedKinds]);
+            var session = new RecordingCaptureSession(manifest, sources);
+            _session = session;
+            session.Start(consent);
+
+            SessionIdText.Text = $"Manifest: {manifest.Id} · v{manifest.Version} · {manifest.Venue.Id} v{manifest.Venue.Version}";
+            StatusText.Text = "CAPTURING · sources are separate · local memory only";
+            MicrophonePicker.IsEnabled = false;
+            OutputPicker.IsEnabled = false;
+            MicrophoneConsentCheck.IsEnabled = false;
+            SystemAudioConsentCheck.IsEnabled = false;
+            RefreshButton.IsEnabled = false;
+            StartButton.IsEnabled = false;
+            StopButton.IsEnabled = true;
+            DiscardButton.IsEnabled = true;
+            _telemetryTimer.Start();
+            RefreshTelemetry();
+        }
+        catch (Exception exception)
+        {
+            StatusText.Text = $"Capture start failed · {exception.GetType().Name}: {exception.Message}";
+            if (_session is not null)
+            {
+                try { _session.Dispose(); }
+                catch (Exception cleanup) { StatusText.Text += $" · cleanup pending: {cleanup.Message}"; }
+                if (_session.State == RecordingCaptureSessionState.Disposed)
+                    _session = null;
+            }
+            else
+            {
+                foreach (var source in sources)
+                {
+                    try { source.Dispose(); }
+                    catch { /* Preserve the original start failure in the UI. */ }
+                }
+            }
+        }
+    }
+
+    private static RecordingSessionManifest CreateManifest(IReadOnlyCollection<AudioCaptureSourceKind> sources)
+    {
+        var provenance = new AcousticDataProvenance(
+            "AnyApp local session manifest", "1", "MIT",
+            "Host-generated session identity and illustrative receiver placement.",
+            permitsRedistribution: true, permitsDerivativeWorks: true);
+        var frame = new AcousticCoordinateFrame("anyapp-local-studio-v1", "metre", "+Y", "right");
+        var venue = new AcousticVenueProfile(
+            "anyapp-local-studio", 1, "AnyApp Local Studio",
+            AcousticFidelity.Illustrative, frame, provenance);
+        var receiver = new AcousticMicrophone(
+            "local-receiver-1", "Uncalibrated virtual receiver", "omnidirectional",
+            new AcousticPosition(0d, 1.5d, 0d), new AcousticPosition(0d, 0d, -1d), 0);
+        var rig = new AcousticMicrophoneRig("anyapp-local-rig-v1", [receiver]);
+        var revisions = sources.ToDictionary(
+            source => $"capture.{source}",
+            _ => "native-format-pending");
+        return new RecordingSessionManifest(
+            $"take-{DateTimeOffset.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}",
+            1, "local-score-unassigned", "local-performance-unassigned",
+            revisions, venue, rig, 48_000,
+            "native-source-streams-preserved-separately", deterministicSeed: 0);
+    }
+
+    private void StopCapture_Click(object sender, RoutedEventArgs e)
+    {
+        if (_session is null)
+            return;
+
+        try
+        {
+            _session.Stop();
+            _telemetryTimer.Stop();
+            StatusText.Text = "STOPPED · native sources confirmed stopped · buffers remain in memory";
+            StopButton.IsEnabled = false;
+            StartButton.IsEnabled = false;
+            DiscardButton.IsEnabled = true;
+            RefreshTelemetry();
+        }
+        catch (Exception exception)
+        {
+            StatusText.Text = $"STOP NOT CONFIRMED · retry required · {exception.GetType().Name}: {exception.Message}";
+            StopButton.IsEnabled = true;
+        }
+    }
+
+    private void DiscardSession_Click(object sender, RoutedEventArgs e)
+    {
+        if (_session is null)
+            return;
+
+        try
+        {
+            _session.Dispose();
+            _session = null;
+            _telemetryTimer.Stop();
+            SessionIdText.Text = "No session created";
+            MicrophoneCountText.Text = "0";
+            SystemAudioCountText.Text = "0";
+            MicrophoneFormatText.Text = "Native format: not observed";
+            SystemAudioFormatText.Text = "Native format: not observed";
+            StatusText.Text = "Session discarded from memory; no files were written.";
+            MicrophonePicker.IsEnabled = true;
+            OutputPicker.IsEnabled = true;
+            MicrophoneConsentCheck.IsEnabled = MicrophonePicker.Items.Count > 0;
+            SystemAudioConsentCheck.IsEnabled = OutputPicker.Items.Count > 0;
+            MicrophoneConsentCheck.IsChecked = false;
+            SystemAudioConsentCheck.IsChecked = false;
+            RefreshButton.IsEnabled = true;
+            DiscardButton.IsEnabled = false;
+            StopButton.IsEnabled = false;
+            StartButton.IsEnabled = false;
+        }
+        catch (Exception exception)
+        {
+            StatusText.Text = $"Discard blocked because native cleanup is not confirmed · {exception.Message}";
+        }
+    }
+
+    private void RefreshTelemetry()
+    {
+        if (_session is null)
+            return;
+
+        RefreshSource(AudioCaptureSourceKind.Microphone, MicrophoneCountText, MicrophoneFormatText);
+        RefreshSource(AudioCaptureSourceKind.SystemAudio, SystemAudioCountText, SystemAudioFormatText);
+    }
+
+    private void RefreshSource(AudioCaptureSourceKind kind, System.Windows.Controls.TextBlock count, System.Windows.Controls.TextBlock format)
+    {
+        var buffers = _session!.GetBuffers(kind);
+        count.Text = buffers.Count.ToString("N0");
+        var latest = buffers.LastOrDefault();
+        format.Text = latest is null
+            ? "Native format: awaiting first buffer"
+            : $"Native: {latest.SampleRateHz:N0} Hz · {latest.ChannelCount} ch · {latest.BitsPerSample}-bit · {latest.Encoding}";
+    }
+
+    private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (!_closing && _session is not null)
+        {
+            try
+            {
+                if (_session.State is RecordingCaptureSessionState.Capturing or RecordingCaptureSessionState.StopFailed)
+                    _session.Stop();
+                _session.Dispose();
+                _session = null;
+            }
+            catch (Exception exception)
+            {
+                e.Cancel = true;
+                StatusText.Text = $"Close cancelled · native capture cleanup is not confirmed: {exception.Message}";
+                return;
+            }
+        }
+
+        _closing = true;
+        base.OnClosing(e);
+    }
+}
+#endif
