@@ -1,5 +1,6 @@
 #if WORKSHOP_USE_REPOSITORY_SOURCES
 using System.Buffers.Binary;
+using System.IO;
 using SingularitySFX.Core.Synthesis;
 using TheSingularityWorkshop.AnyApp;
 using TheSingularityWorkshop.FSM_UserIO;
