@@ -138,7 +138,7 @@ public sealed class FirstPersonHostController
     }
 
     private FirstPersonObserverSnapshot ApplyMove(
-        FirstPersonObserverSnapshot current, NavigationDelta delta, double elapsedSeconds, DateTimeOffset observedAt)
+        FirstPersonObserverSnapshot current, FirstPersonNavigationDelta delta, double elapsedSeconds, DateTimeOffset observedAt)
     {
         var yaw = current.YawDegrees * Math.PI / 180d;
         var forwardX = Math.Sin(yaw);
@@ -155,7 +155,7 @@ public sealed class FirstPersonHostController
     }
 
     private static FirstPersonObserverSnapshot ApplyLook(
-        FirstPersonObserverSnapshot current, NavigationDelta delta, DateTimeOffset observedAt) =>
+        FirstPersonObserverSnapshot current, FirstPersonNavigationDelta delta, DateTimeOffset observedAt) =>
         current with
         {
             YawDegrees = WrapDegrees(current.YawDegrees + delta.YawDegrees),
@@ -163,7 +163,7 @@ public sealed class FirstPersonHostController
             UpdatedAt = observedAt
         };
 
-    private static NavigationDelta ReadDelta(SemanticInteraction interaction)
+    private static FirstPersonNavigationDelta ReadDelta(SemanticInteraction interaction)
     {
         if (interaction.Intent.Name is not (MoveIntent or LookIntent))
             throw new InvalidOperationException("The interaction is not a first-person navigation intent.");
@@ -172,7 +172,7 @@ public sealed class FirstPersonHostController
             !string.Equals(interaction.Payload.Schema, NavigationPayloadSchema, StringComparison.Ordinal))
             throw new InvalidOperationException("The host rejected an unknown first-person navigation payload contract.");
 
-        var delta = JsonSerializer.Deserialize<NavigationDelta>(interaction.Payload.Data.Span)
+        var delta = JsonSerializer.Deserialize<FirstPersonNavigationDelta>(interaction.Payload.Data.Span)
             ?? throw new InvalidOperationException("The navigation payload was empty.");
         if (!double.IsFinite(delta.Forward) || !double.IsFinite(delta.Strafe) ||
             !double.IsFinite(delta.YawDegrees) || !double.IsFinite(delta.PitchDegrees) ||
@@ -197,8 +197,10 @@ public sealed class FirstPersonHostController
 
     private static double WrapDegrees(double value) => ((value + 180d) % 360d + 360d) % 360d - 180d;
 
-    private sealed record NavigationDelta(double Forward, double Strafe, double YawDegrees, double PitchDegrees);
 }
+
+/// <summary>Versioned, host-neutral movement/look payload shared by manifestation adapters.</summary>
+public sealed record FirstPersonNavigationDelta(double Forward, double Strafe, double YawDegrees, double PitchDegrees);
 
 /// <summary>Immutable observer state stamped by the AnyApp host.</summary>
 public sealed record FirstPersonObserverSnapshot(
