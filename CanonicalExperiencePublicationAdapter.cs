@@ -53,5 +53,67 @@ public sealed record CanonicalExperiencePublicationAdapter(CanonicalExperienceMa
                 artifact.Sha256.ToLowerInvariant()))
             .ToArray());
     }
+
+    /// <summary>
+    /// Resolves semantic requirements and the complete immutable dependency closure through the
+    /// Experiences-owned resolver, then creates an AnyApp portable launch document. Selected
+    /// provider artifacts are explicit portable roots; Repository still owns byte retrieval and
+    /// dependency verification, and FSM_COS still owns local slot binding and composition.
+    /// </summary>
+    public CanonicalExperiencePortableProjection ResolvePortableProjection(
+        ulong runtimeId,
+        IEnumerable<TheSingularityWorkshop.Experiences.Contracts.SemanticCapabilityProvider> providers,
+        IEnumerable<TheSingularityWorkshop.Experiences.Contracts.ArtifactDescriptor> catalog)
+    {
+        Manifest.Validate();
+        ArgumentNullException.ThrowIfNull(providers);
+        ArgumentNullException.ThrowIfNull(catalog);
+
+        var resolution = TheSingularityWorkshop.Experiences.Contracts.ExperienceManifestResolver.Resolve(
+            Manifest, providers, catalog);
+        if (!resolution.Success)
+        {
+            var details = string.Join(" ", resolution.Issues.Select(issue => $"{issue.Code}: {issue.Message}"));
+            throw new InvalidOperationException(
+                $"The canonical Experience cannot be projected to AnyApp until its semantic requirements and artifact closure resolve: {details}");
+        }
+
+        var resolvedKeys = resolution.OrderedArtifacts
+            .Select(artifact => artifact.Identity.StableKey)
+            .ToHashSet(StringComparer.Ordinal);
+        var portableRoots = Manifest.Artifacts
+            .Concat(resolution.CapabilitySelections.Select(selection => selection.Provider.Artifact))
+            .GroupBy(artifact => artifact.StableKey, StringComparer.Ordinal)
+            .Select(group => group.First())
+            .OrderBy(artifact => artifact.StableKey, StringComparer.Ordinal)
+            .ToArray();
+
+        if (portableRoots.Any(root => !resolvedKeys.Contains(root.StableKey)))
+            throw new InvalidOperationException(
+                "The Experiences resolver returned a closure that does not contain every declared root and selected capability provider.");
+
+        var portableManifest = PortableExperienceManifest.Create(
+            Manifest.ExperienceId,
+            Manifest.Version,
+            runtimeId,
+            portableRoots.Select(root => new PortableMicroBundleReference(
+                root.BundleId,
+                root.Version,
+                root.Sha256.ToLowerInvariant())));
+
+        return new CanonicalExperiencePortableProjection(
+            portableManifest,
+            Array.AsReadOnly(resolution.CapabilitySelections.ToArray()),
+            Array.AsReadOnly(resolution.OrderedArtifacts.Select(artifact => artifact.Identity).ToArray()));
+    }
 }
+
+/// <summary>
+/// A resolved AnyApp launch projection retaining the canonical capability selections and
+/// dependency-first immutable closure as evidence alongside the serialized portable document.
+/// </summary>
+public sealed record CanonicalExperiencePortableProjection(
+    PortableExperienceManifest PortableManifest,
+    IReadOnlyList<TheSingularityWorkshop.Experiences.Contracts.CapabilityProviderSelection> CapabilitySelections,
+    IReadOnlyList<TheSingularityWorkshop.Experiences.Contracts.ArtifactIdentity> OrderedArtifacts);
 #endif
