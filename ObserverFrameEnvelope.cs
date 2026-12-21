@@ -100,12 +100,14 @@ public sealed class ObserverPanelFrameRouter
         ObserverFrameEnvelope candidate,
         ObserverFrameEnvelope current)
     {
-        if (candidate.ObserverRevision != current.ObserverRevision)
-            return candidate.ObserverRevision < current.ObserverRevision;
+        if (candidate.ObserverRevision < current.ObserverRevision ||
+            candidate.SourceRevision < current.SourceRevision)
+        {
+            return true;
+        }
 
-        if (candidate.SourceRevision != current.SourceRevision)
-            return candidate.SourceRevision < current.SourceRevision;
-
-        return candidate.FrameSequence <= current.FrameSequence;
+        return candidate.ObserverRevision == current.ObserverRevision &&
+            candidate.SourceRevision == current.SourceRevision &&
+            candidate.FrameSequence <= current.FrameSequence;
     }
 }
