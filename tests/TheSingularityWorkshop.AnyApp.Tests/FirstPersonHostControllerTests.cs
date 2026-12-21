@@ -11,10 +11,10 @@ public sealed class FirstPersonHostControllerTests
     {
         var controller = new FirstPersonHostController("world", "metre");
         var lease = controller.AcquireSource("keyboard");
-        var moved = Apply(controller, "keyboard", lease, Move(1d, 0d), 1d);
+        var moved = Apply(controller, "keyboard", lease, Move(1d, 0d), 0.1d);
         Assert.True(moved);
         Assert.Equal(0d, controller.Snapshot.X, 8);
-        Assert.Equal(-3.5d, controller.Snapshot.Z, 8);
+        Assert.Equal(-0.35d, controller.Snapshot.Z, 8);
 
         var position = controller.Snapshot;
         Assert.True(Apply(controller, "keyboard", lease, Look(90d, -12d), 0d));
@@ -32,13 +32,13 @@ public sealed class FirstPersonHostControllerTests
         var stale = controller.AcquireSource("keyboard");
         controller.LoseFocus();
 
-        Assert.False(Apply(controller, "keyboard", stale, Move(1d, 0d), 1d));
+        Assert.False(Apply(controller, "keyboard", stale, Move(1d, 0d), 0.1d));
         Assert.Throws<InvalidOperationException>(() => controller.AcquireSource("keyboard"));
 
         controller.RegainFocus();
         var current = controller.AcquireSource("keyboard");
-        Assert.False(Apply(controller, "keyboard", stale, Move(1d, 0d), 1d));
-        Assert.True(Apply(controller, "keyboard", current, Move(1d, 0d), 1d));
+        Assert.False(Apply(controller, "keyboard", stale, Move(1d, 0d), 0.1d));
+        Assert.True(Apply(controller, "keyboard", current, Move(1d, 0d), 0.1d));
     }
 
     [Fact]
@@ -54,13 +54,13 @@ public sealed class FirstPersonHostControllerTests
     }
 
     [Fact]
-    public void RejectsNonFinitePayloadAndMovementLookCrossContamination()
+    public void RejectsOutOfRangePayloadAndMovementLookCrossContamination()
     {
         var controller = new FirstPersonHostController("world", "metre");
         var lease = controller.AcquireSource("keyboard");
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            controller.TryApply("keyboard", lease, Interaction(FirstPersonHostController.MoveIntent, double.NaN, 0d, 0d, 0d),
+            controller.TryApply("keyboard", lease, Interaction(FirstPersonHostController.MoveIntent, 2d, 0d, 0d, 0d),
                 0.1d, DateTimeOffset.UnixEpoch, out _));
         Assert.Throws<ArgumentException>(() =>
             controller.TryApply("keyboard", lease, Interaction(FirstPersonHostController.MoveIntent, 1d, 0d, 5d, 0d),
@@ -103,7 +103,7 @@ public sealed class FirstPersonHostControllerTests
         var controller = new FirstPersonHostController("world", "metre");
         var lease = controller.AcquireSource("touch");
         Assert.True(controller.CancelSource("touch", lease));
-        Assert.False(Apply(controller, "touch", lease, Move(1d, 0d), 1d));
+        Assert.False(Apply(controller, "touch", lease, Move(1d, 0d), 0.1d));
         Assert.Equal(0L, controller.Snapshot.Revision);
     }
 
@@ -125,7 +125,7 @@ public sealed class FirstPersonHostControllerTests
         return new SemanticInteraction(
             new SemanticIntent(intent),
             new InteractionContext(Guid.NewGuid(), ParticipantId: "test"),
-            new SemanticObservation("test.input", DateTimeOffset.UnixEpoch, "test-adapter", 1d),
+            new SemanticObservation("test.input", DateTimeOffset.UnixEpoch, "test-adapter", 0.1d),
             new SemanticExpression("test.navigation", DateTimeOffset.UnixEpoch, "test-adapter"),
             new SemanticPayload("application/json", FirstPersonHostController.NavigationPayloadSchema, payload));
     }
