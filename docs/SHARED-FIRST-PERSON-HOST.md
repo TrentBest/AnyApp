@@ -35,11 +35,11 @@ The versioned payload schema is `fsm-userio.first-person-navigation.v1`. The con
 
 Deterministic tests cover independent movement/look, diagonal speed invariance, invalid payloads, stale/reacquired leases, cancellation/focus loss, pitch/yaw limits, and timestamp ordering.
 
-This is a tested host-domain controller, **not yet a complete walkabout host**. An opt-in `WpfFirstPersonInputAdapter.cs` now wires native WPF keyboard and pointer acquisition into this controller. Launch AnyApp with `--first-person-input-proof` to exercise WASD/arrow movement and right-button mouse-look in a native pose display. This proves device acquisition and host pose updates only; the controller snapshot is not yet atomically driving Renderer reevaluation and Visualize frame publication.
+This is a tested host-domain controller, **not yet a complete walkabout host**. An opt-in `WpfFirstPersonInputAdapter.cs` wires native WPF keyboard and pointer acquisition into this controller. Launch AnyApp with `--first-person-input-proof` to exercise WASD/arrow movement and right-button mouse-look in a native pose display. This proves device acquisition and host pose updates only; the controller snapshot is not yet atomically driving Renderer reevaluation and Visualize frame publication.
 
 ## Remaining vertical-slice gates
 
-1. **Native WPF acquisition adapter:** an opt-in adapter and `--first-person-input-proof` mode now own key-down/key-up and right-pointer capture/release, translate device events into the existing semantic envelope, and stop input on focus loss, deactivation, and shutdown. Add automated adapter/lifecycle coverage and connect its accepted snapshots to the observer publication path.
+1. **Native WPF acquisition adapter:** an opt-in adapter and `--first-person-input-proof` mode own key-down/key-up and right-pointer capture/release, translate device events into the existing semantic envelope, and stop input on focus loss, deactivation, and shutdown. Automated adapter/lifecycle coverage is present; connect accepted snapshots to the observer publication path.
 2. **Authoritative observer envelope:** carry stable observer identity, source/session revision, pose, coordinate frame/units, lifecycle validity, and the exact observer revision used for Renderer evaluation. Add view/projection data only at the owning host/render boundary; do not duplicate Renderer policy.
 3. **Renderer/Visualize handoff:** accepted host updates trigger Renderer reevaluation and bucket refresh. Prepare the corresponding Visualize frame and publish it only after all required refresh tickets complete. Stale observer/source revisions must not replace current presentation.
 4. **Interaction gate:** keep inspect/activate separate from locomotion. Host reachability/collision and authorization must approve interaction requests; semantic intent alone is not authority.
@@ -73,5 +73,26 @@ The native input/pose proof was verified at development commit `d4df647c1c733505
 - [Sith Policy run #607](https://github.com/TrentBest/AnyApp/actions/runs/50712470466): **failure / NON-COMPLIANT**, because the repository still has the third branch `work/anyapp-live-branch-audit` in addition to `development` and `master`. This is a branch-policy failure, not a code-build failure.
 
 The WPF adapter is opt-in and disposes its event handlers/timer on window close; it suspends input and invalidates leases on deactivation/focus loss. Automated adapter lifecycle coverage and host-to-Renderer/Visualize observer publication remain open gates. No claim of collision, reachability, authorized interaction, or a complete walkabout is made here.
+
+## Latest exact-head verification — atomic observer-frame publication
+
+At development commit `fdd0b2d72bac9fcc05cb18e9a143afc23276a8f5`, the host's `ObserverPanelFrameRouter` now:
+
+- validates the complete panel fan-out before mutating any target;
+- rejects regressing observer revisions and source revisions for the same observer;
+- requires a strictly newer frame sequence when observer/source revisions are equal;
+- allows an explicit new observer identity to rebind a panel to a new session;
+- reports a rejected stale batch rather than silently replacing current presentation.
+
+Regression tests cover observer-revision regression, source-revision regression, all-or-nothing multi-panel fan-out, and session rebinding.
+
+Exact-head workflow evidence:
+
+- [.NET](https://github.com/TrentBest/AnyApp/actions/runs/50730148777): **success**.
+- [AnyApp Pages](https://github.com/TrentBest/AnyApp/actions/runs/50730149063): **success**, including deployment.
+- [CiAi AnyApp Evidence](https://github.com/TrentBest/AnyApp/actions/runs/50730148710): **success**.
+- [Sith Policy](https://github.com/TrentBest/AnyApp/actions/runs/50730148726): **failure / NON-COMPLIANT**, because `work/anyapp-live-branch-audit` remains as an extra branch. No branch was deleted or rewritten.
+
+This closes an atomic presentation-publication gate. It does **not** yet prove that live player pose updates drive Renderer observer evaluation, that Renderer refresh tickets gate Visualize output, or that collision/reachability and authorized interaction are implemented. SURPS #24 is the current concrete consumer; its book focus/take/held/basket state must remain host/session-authoritative.
 
 NuGet remains frozen. No merge, release, tag, `master` write, or branch deletion is part of this verification record.
