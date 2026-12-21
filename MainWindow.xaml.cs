@@ -467,7 +467,8 @@ public partial class MainWindow : Window
         {
             Background = new SolidColorBrush(Color.FromRgb(18, 25, 36)),
             Margin = new Thickness(32),
-            VerticalAlignment = VerticalAlignment.Center
+            VerticalAlignment = VerticalAlignment.Center,
+            Focusable = true
         };
         panel.Children.Add(new TextBlock
         {
@@ -494,7 +495,8 @@ public partial class MainWindow : Window
         });
         RootHost.Children.Clear();
         RootHost.Children.Add(panel);
-        Focus();
+        panel.Focus();
+        Keyboard.Focus(panel);
     }
 
     private async Task StartDefaultExperienceAsync()
