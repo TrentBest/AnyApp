@@ -26,6 +26,20 @@ public sealed class FirstPersonHostControllerTests
     }
 
     [Fact]
+    public void DiagonalMovementDoesNotExceedConfiguredMovementSpeed()
+    {
+        var controller = new FirstPersonHostController("world", "metre");
+        var lease = controller.AcquireSource("keyboard");
+
+        Assert.True(Apply(controller, "keyboard", lease, Move(1d, 1d), 0.1d));
+
+        var distance = Math.Sqrt(
+            (controller.Snapshot.X * controller.Snapshot.X) +
+            (controller.Snapshot.Z * controller.Snapshot.Z));
+        Assert.Equal(0.35d, distance, 8);
+    }
+
+    [Fact]
     public void FocusLossInvalidatesOutstandingLeaseAndRequiresReacquisition()
     {
         var controller = new FirstPersonHostController("world", "metre");
