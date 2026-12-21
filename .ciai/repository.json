@@ -73,12 +73,12 @@
       "capability": "HTTP transport used by native audio and repository adapters"
     },
     {
-      "repository": "TrentBest/TheSingularityWorkshop.GUI",
-      "capability": "semantic GUI and WPF presentation adapter"
-    },
-    {
       "repository": "TrentBest/TheSingularityWorkshop.GrammarAi",
       "capability": "host semantic-intent grammar validation"
+    },
+    {
+      "repository": "TrentBest/TheSingularityWorkshop.GUI",
+      "capability": "semantic GUI and WPF presentation adapter"
     },
     {
       "repository": "TrentBest/TheSingularityWorkshop.MicroBundleDomain",
@@ -95,6 +95,10 @@
     {
       "repository": "TrentBest/TheSingularityWorkshop.Renderer",
       "capability": "Renderer MicroBundle source"
+    },
+    {
+      "repository": "TrentBest/TheSingularityWorkshop.SingularitySFX",
+      "capability": "recording-session manifests, propagation evidence, deterministic multichannel rendering, and rendered-take fingerprints"
     },
     {
       "repository": "TrentBest/TheSingularityWorkshop.Visualize",
@@ -129,6 +133,15 @@
       "targetRepository": "TrentBest/StoryBuilder",
       "artifactKind": "optional-source-mode-authoring-and-composition-package-adapter",
       "authorityRepository": "TrentBest/StoryBuilder"
+    },
+    {
+      "relationshipId": "anyapp-sfx-recording-session-contract",
+      "contractVersion": 1,
+      "kind": "BuildDependency",
+      "sourceRepository": "TrentBest/AnyApp",
+      "targetRepository": "TrentBest/TheSingularityWorkshop.SingularitySFX",
+      "artifactKind": "manifest-bound-local-recording-session-and-rendered-take-evidence",
+      "authorityRepository": "TrentBest/TheSingularityWorkshop.SingularitySFX"
     }
   ],
   "adp": null

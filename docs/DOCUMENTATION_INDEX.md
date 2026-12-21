@@ -23,6 +23,7 @@ This is the navigation map for AnyApp, the native Windows host in The Singularit
 - [Portable MicroBundle composition](PORTABLE-MICROBUNDLE-COMPOSITION.md) — digest-pinned portable roots, repository closure materialization, platform-to-Domain identity mapping, FSM_COS activation, and current evidence.
 - [Hermit creative-model host](HERMIT_CREATIVE_MODEL_HOST.md) — AnyApp-owned bounded generation service contract, HeadlessAi invoker seam, provenance, and the still-pending authenticated route/provider composition.
 - [Windows audio loopback diagnostic](WINDOWS_AUDIO_LOOPBACK_DIAGNOSTIC.md) — opt-in system-playback capture lifecycle, privacy boundary, and manual hardware verification procedure.
+- [Local recording session](LOCAL-RECORDING-SESSION.md) — explicit-consent microphone/loopback orchestration, SFX manifest binding, native-format retention, and current evidence limits.
 
 | Subject | Authoritative guide | Scope |
 |---|---|---|

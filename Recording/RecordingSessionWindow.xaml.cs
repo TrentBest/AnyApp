@@ -149,6 +149,12 @@ public partial class RecordingSessionWindow : Window
                 catch (Exception cleanup) { StatusText.Text += $" · cleanup pending: {cleanup.Message}"; }
                 if (_session.State == RecordingCaptureSessionState.Disposed)
                     _session = null;
+                else
+                {
+                    StopButton.IsEnabled = _session.State == RecordingCaptureSessionState.StopFailed;
+                    DiscardButton.IsEnabled = true;
+                    StartButton.IsEnabled = false;
+                }
             }
             else
             {

@@ -48,6 +48,10 @@ dotnet run --project AnyApp.csproj -- --experience-file=experiences/moniker/deve
 
 This launches the local development Moniker Experience path described below. It is a development proof, not a claim that the public executable distribution or every Experience is production-ready.
 
+## Native recording session
+
+The source-mode native recording bay is launched explicitly with `--recording-session`. It requires separate affirmative consent for microphone input and system playback, binds the capture to an illustrative SFX recording manifest, and keeps the independent native-format streams in process memory only. Conversion, Physics propagation, SFX rendering, and persistent take packaging remain future gates. See [Local recording session](docs/LOCAL-RECORDING-SESSION.md) and [AnyApp issue #74](https://github.com/TrentBest/AnyApp/issues/74).
+
 ## 05 — Choose your next step
 
 - [Documentation index](docs/DOCUMENTATION_INDEX.md) — focused subsystem guides, contracts, and verification.
