@@ -121,7 +121,7 @@ public sealed class FirstPersonHostControllerTests
     private static SemanticInteraction Interaction(
         string intent, double forward, double strafe, double yaw, double pitch)
     {
-        var payload = JsonSerializer.SerializeToUtf8Bytes(new NavigationDelta(forward, strafe, yaw, pitch));
+        var payload = JsonSerializer.SerializeToUtf8Bytes(new FirstPersonNavigationDelta(forward, strafe, yaw, pitch));
         return new SemanticInteraction(
             new SemanticIntent(intent),
             new InteractionContext(Guid.NewGuid(), ParticipantId: "test"),
@@ -129,6 +129,4 @@ public sealed class FirstPersonHostControllerTests
             new SemanticExpression("test.navigation", DateTimeOffset.UnixEpoch, "test-adapter"),
             new SemanticPayload("application/json", FirstPersonHostController.NavigationPayloadSchema, payload));
     }
-
-    private sealed record NavigationDelta(double Forward, double Strafe, double YawDegrees, double PitchDegrees);
 }
