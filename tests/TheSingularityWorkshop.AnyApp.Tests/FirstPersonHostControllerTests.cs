@@ -1,0 +1,120 @@
+using System.Text.Json;
+using System.Text;
+using TheSingularityWorkshop.FSM_UserIO;
+using Xunit;
+
+namespace TheSingularityWorkshop.AnyApp.Tests;
+
+public sealed class FirstPersonHostControllerTests
+{
+    [Fact]
+    public void MovementAndLookUpdateIndependentObserverFields()
+    {
+        var controller = new FirstPersonHostController("world", "metre");
+        var lease = controller.AcquireSource("keyboard");
+        var moved = Apply(controller, "keyboard", lease, Move(1d, 0d), 1d);
+        Assert.True(moved);
+        Assert.Equal(0d, controller.Snapshot.X, 8);
+        Assert.Equal(-3.5d, controller.Snapshot.Z, 8);
+
+        var position = controller.Snapshot;
+        Assert.True(Apply(controller, "keyboard", lease, Look(90d, -12d), 0d));
+        Assert.Equal(position.X, controller.Snapshot.X);
+        Assert.Equal(position.Z, controller.Snapshot.Z);
+        Assert.Equal(90d, controller.Snapshot.YawDegrees);
+        Assert.Equal(-12d, controller.Snapshot.PitchDegrees);
+        Assert.Equal(2L, controller.Snapshot.Revision);
+    }
+
+    [Fact]
+    public void FocusLossInvalidatesOutstandingLeaseAndRequiresReacquisition()
+    {
+        var controller = new FirstPersonHostController("world", "metre");
+        var stale = controller.AcquireSource("keyboard");
+        controller.LoseFocus();
+
+        Assert.False(Apply(controller, "keyboard", stale, Move(1d, 0d), 1d));
+        Assert.Throws<InvalidOperationException>(() => controller.AcquireSource("keyboard"));
+
+        controller.RegainFocus();
+        var current = controller.AcquireSource("keyboard");
+        Assert.False(Apply(controller, "keyboard", stale, Move(1d, 0d), 1d));
+        Assert.True(Apply(controller, "keyboard", current, Move(1d, 0d), 1d));
+    }
+
+    [Fact]
+    public void ReacquiringSameSourceMakesPreviousLeaseStale()
+    {
+        var controller = new FirstPersonHostController("world", "metre");
+        var first = controller.AcquireSource("pointer");
+        var second = controller.AcquireSource("pointer");
+
+        Assert.NotEqual(first, second);
+        Assert.False(Apply(controller, "pointer", first, Look(10d, 0d), 0d));
+        Assert.True(Apply(controller, "pointer", second, Look(10d, 0d), 0d));
+    }
+
+    [Fact]
+    public void RejectsNonFinitePayloadAndMovementLookCrossContamination()
+    {
+        var controller = new FirstPersonHostController("world", "metre");
+        var lease = controller.AcquireSource("keyboard");
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            controller.TryApply("keyboard", lease, Interaction(FirstPersonHostController.MoveIntent, double.NaN, 0d, 0d, 0d),
+                0.1d, DateTimeOffset.UnixEpoch, out _));
+        Assert.Throws<ArgumentException>(() =>
+            controller.TryApply("keyboard", lease, Interaction(FirstPersonHostController.MoveIntent, 1d, 0d, 5d, 0d),
+                0.1d, DateTimeOffset.UnixEpoch, out _));
+        Assert.Throws<ArgumentException>(() =>
+            controller.TryApply("keyboard", lease, Interaction(FirstPersonHostController.LookIntent, 1d, 0d, 0d, 0d),
+                0d, DateTimeOffset.UnixEpoch, out _));
+    }
+
+    [Fact]
+    public void LookClampsPitchAndWrapsYaw()
+    {
+        var controller = new FirstPersonHostController("world", "metre", initialYawDegrees: 170d);
+        var lease = controller.AcquireSource("pointer");
+
+        Assert.True(Apply(controller, "pointer", lease, Look(30d, 100d), 0d));
+
+        Assert.Equal(-160d, controller.Snapshot.YawDegrees);
+        Assert.Equal(80d, controller.Snapshot.PitchDegrees);
+    }
+
+    [Fact]
+    public void CancelledSourceCannotContinueMoving()
+    {
+        var controller = new FirstPersonHostController("world", "metre");
+        var lease = controller.AcquireSource("touch");
+        Assert.True(controller.CancelSource("touch", lease));
+        Assert.False(Apply(controller, "touch", lease, Move(1d, 0d), 1d));
+        Assert.Equal(0L, controller.Snapshot.Revision);
+    }
+
+    private static bool Apply(
+        FirstPersonHostController controller, string source, long lease,
+        SemanticInteraction interaction, double elapsed) =>
+        controller.TryApply(source, lease, interaction, elapsed, DateTimeOffset.UnixEpoch.AddSeconds(1), out _);
+
+    private static SemanticInteraction Move(double forward, double strafe) =>
+        Interaction(FirstPersonHostController.MoveIntent, forward, strafe, 0d, 0d);
+
+    private static SemanticInteraction Look(double yaw, double pitch) =>
+        Interaction(FirstPersonHostController.LookIntent, 0d, 0d, yaw, pitch);
+
+    private static SemanticInteraction Interaction(
+        string intent, double forward, double strafe, double yaw, double pitch)
+    {
+        var payload = JsonSerializer.SerializeToUtf8Bytes(new NavigationDelta(forward, strafe, yaw, pitch));
+        return new SemanticInteraction(
+            new SemanticIntent(intent),
+            new InteractionContext(Guid.NewGuid(), ParticipantId: "test"),
+            new SemanticObservation("test.input", DateTimeOffset.UnixEpoch, "test-adapter", 1d),
+            new SemanticExpression("test.navigation", DateTimeOffset.UnixEpoch, "test-adapter"),
+            new SemanticPayload("application/json", FirstPersonHostController.NavigationPayloadSchema, payload));
+    }
+
+    private sealed record NavigationDelta(double Forward, double Strafe, double YawDegrees, double PitchDegrees);
+}
