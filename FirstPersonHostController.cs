@@ -122,6 +122,9 @@ public sealed class FirstPersonHostController
             }
 
             var current = _snapshot;
+            if (observedAt < current.UpdatedAt)
+                throw new ArgumentOutOfRangeException(nameof(observedAt), "Observer observations must not move backward in time.");
+
             var next = interaction.Intent.Name switch
             {
                 MoveIntent => ApplyMove(current, delta, elapsedSeconds, observedAt),
