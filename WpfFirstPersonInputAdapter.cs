@@ -50,7 +50,7 @@ public sealed class WpfFirstPersonInputAdapter : IDisposable
     }
 
     /// <summary>Raised after an accepted observer update; subscribers receive an immutable snapshot.</summary>
-    public event EventHandler<FirstPersonObserverSnapshot>? SnapshotChanged;
+    public event Action<FirstPersonObserverSnapshot>? SnapshotChanged;
 
     private void OnKeyDown(object sender, KeyEventArgs args)
     {
@@ -96,7 +96,7 @@ public sealed class WpfFirstPersonInputAdapter : IDisposable
 
     private void OnMouseMove(object sender, MouseEventArgs args)
     {
-        if (_disposed || _pointerLease is null || !args.RightButton.HasFlag(MouseButtonState.Pressed))
+        if (_disposed || _pointerLease is null || args.RightButton != MouseButtonState.Pressed)
             return;
 
         var current = args.GetPosition(_window);
@@ -154,7 +154,7 @@ public sealed class WpfFirstPersonInputAdapter : IDisposable
             new SemanticPayload("application/json", FirstPersonHostController.NavigationPayloadSchema, payload));
 
         if (_controller.TryApply(source, lease, interaction, elapsed, observedAt, out var snapshot))
-            SnapshotChanged?.Invoke(this, snapshot);
+            SnapshotChanged?.Invoke(snapshot);
     }
 
     private void EnsureKeyboardLease() =>
