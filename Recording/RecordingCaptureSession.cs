@@ -101,7 +101,7 @@ public sealed class RecordingCaptureSession : IDisposable
     private Exception? _failure;
     private bool _disposed;
 
-    public RecordingCaptureSession(RecordingSessionManifest manifest, IEnumerable<IRecordingCaptureSource> sources)
+    internal RecordingCaptureSession(RecordingSessionManifest manifest, IEnumerable<IRecordingCaptureSource> sources)
     {
         Manifest = manifest ?? throw new ArgumentNullException(nameof(manifest));
         ArgumentNullException.ThrowIfNull(sources);

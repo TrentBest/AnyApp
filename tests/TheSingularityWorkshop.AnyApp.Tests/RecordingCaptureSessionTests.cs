@@ -1,4 +1,3 @@
-#if WORKSHOP_USE_REPOSITORY_SOURCES
 using TheSingularityWorkshop.AnyApp;
 using TheSingularityWorkshop.FSM_UserIO;
 using SingularitySFX.Core.Acoustics;
@@ -151,4 +150,3 @@ public sealed class RecordingCaptureSessionTests
         public void Dispose() { }
     }
 }
-#endif
