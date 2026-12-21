@@ -1,5 +1,6 @@
 using TheSingularityWorkshop.AnyApp;
 using TheSingularityWorkshop.FSM_UserIO;
+using TheSingularityWorkshop.FSM_UserIO.WindowsAudio;
 using SingularitySFX.Core.Acoustics;
 using Xunit;
 

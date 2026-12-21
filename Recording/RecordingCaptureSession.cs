@@ -1,6 +1,7 @@
 #if WORKSHOP_USE_REPOSITORY_SOURCES
 using System.Collections.ObjectModel;
 using TheSingularityWorkshop.FSM_UserIO;
+using TheSingularityWorkshop.FSM_UserIO.WindowsAudio;
 using SingularitySFX.Core.Acoustics;
 
 namespace TheSingularityWorkshop.AnyApp;
