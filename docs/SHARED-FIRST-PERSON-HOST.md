@@ -35,11 +35,11 @@ The versioned payload schema is `fsm-userio.first-person-navigation.v1`. The con
 
 Deterministic tests cover independent movement/look, diagonal speed invariance, invalid payloads, stale/reacquired leases, cancellation/focus loss, pitch/yaw limits, and timestamp ordering.
 
-This is a tested host-domain controller, **not yet a complete walkabout host**. The current native WPF window has not yet wired keyboard/mouse acquisition into this controller, and the controller snapshot is not yet atomically driving Renderer reevaluation and Visualize frame publication.
+This is a tested host-domain controller, **not yet a complete walkabout host**. An opt-in `WpfFirstPersonInputAdapter.cs` now wires native WPF keyboard and pointer acquisition into this controller. Launch AnyApp with `--first-person-input-proof` to exercise WASD/arrow movement and right-button mouse-look in a native pose display. This proves device acquisition and host pose updates only; the controller snapshot is not yet atomically driving Renderer reevaluation and Visualize frame publication.
 
 ## Remaining vertical-slice gates
 
-1. **Native WPF acquisition adapter:** own key-down/key-up and pointer capture/release; translate device events into the existing semantic envelope; stop input on focus loss, deactivation, cancellation, and shutdown.
+1. **Native WPF acquisition adapter:** an opt-in adapter and `--first-person-input-proof` mode now own key-down/key-up and right-pointer capture/release, translate device events into the existing semantic envelope, and stop input on focus loss, deactivation, and shutdown. Add automated adapter/lifecycle coverage and connect its accepted snapshots to the observer publication path.
 2. **Authoritative observer envelope:** carry stable observer identity, source/session revision, pose, coordinate frame/units, lifecycle validity, and the exact observer revision used for Renderer evaluation. Add view/projection data only at the owning host/render boundary; do not duplicate Renderer policy.
 3. **Renderer/Visualize handoff:** accepted host updates trigger Renderer reevaluation and bucket refresh. Prepare the corresponding Visualize frame and publish it only after all required refresh tickets complete. Stale observer/source revisions must not replace current presentation.
 4. **Interaction gate:** keep inspect/activate separate from locomotion. Host reachability/collision and authorization must approve interaction requests; semantic intent alone is not authority.
