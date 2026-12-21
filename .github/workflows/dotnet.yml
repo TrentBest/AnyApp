@@ -122,14 +122,15 @@ jobs:
         path: _dependencies/FSM_UserIO
 
     - name: Download SingularitySFX source dependency (SHA-256 Git repository)
-      if: steps.workshop-source.outputs.available == 'true'
       shell: pwsh
       env:
         GITHUB_PAT: ${{ secrets.GITHUB_PAT }}
       run: |
         $ErrorActionPreference = 'Stop'
-        if ([string]::IsNullOrWhiteSpace($env:GITHUB_PAT)) { throw 'GITHUB_PAT is required to fetch the private-capable source archive.' }
-        $headers = @{ Authorization = ('Bearer ' + $env:GITHUB_PAT); Accept = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28' }
+        $headers = @{ Accept = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28' }
+        if (-not [string]::IsNullOrWhiteSpace($env:GITHUB_PAT)) {
+          $headers.Authorization = 'Bearer ' + $env:GITHUB_PAT
+        }
         $commit = Invoke-RestMethod -Headers $headers -Uri 'https://api.github.com/repos/TrentBest/TheSingularityWorkshop.SingularitySFX/commits/development'
         $sha = [string]$commit.sha
         if ($sha.Length -lt 40 -or $sha.Length -gt 64) { throw 'GitHub returned an invalid SingularitySFX commit identity.' }
