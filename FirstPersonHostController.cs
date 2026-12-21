@@ -145,11 +145,15 @@ public sealed class FirstPersonHostController
         var forwardZ = -Math.Cos(yaw);
         var rightX = Math.Cos(yaw);
         var rightZ = Math.Sin(yaw);
+        // Normalize diagonal input centrally so every device adapter shares one speed policy.
+        var inputLength = Math.Sqrt((delta.Forward * delta.Forward) + (delta.Strafe * delta.Strafe));
+        var forward = inputLength > 1d ? delta.Forward / inputLength : delta.Forward;
+        var strafe = inputLength > 1d ? delta.Strafe / inputLength : delta.Strafe;
         var distance = MovementUnitsPerSecond * elapsedSeconds;
         return current with
         {
-            X = current.X + (forwardX * delta.Forward + rightX * delta.Strafe) * distance,
-            Z = current.Z + (forwardZ * delta.Forward + rightZ * delta.Strafe) * distance,
+            X = current.X + (forwardX * forward + rightX * strafe) * distance,
+            Z = current.Z + (forwardZ * forward + rightZ * strafe) * distance,
             UpdatedAt = observedAt
         };
     }
