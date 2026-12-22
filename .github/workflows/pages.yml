@@ -73,7 +73,7 @@ jobs:
               "explicit resampling policy marker": "linear-interpolation-v1",
               "conversion after stop marker": "The Recording Bay exposes explicit conversion after Stop",
               "bounded retention marker": "128 MiB total and 60 seconds per source",
-              "recording evidence boundary": "No acoustic render or persistent take package is claimed yet.",
+              "recording evidence boundary": "A source-mode host adapter now renders one converted source at a time through SFX using exact Physics evidence and emits a digest-bound in-memory take manifest; the Recording Bay UI does not expose that render action yet. No persistent take package, recovery, or playback is claimed yet.",
               "StoryBuilder Pages handoff": "https://trentbest.github.io/StoryBuilder/",
               "StoryBuilder handoff": 'href="https://trentbest.github.io/StoryBuilder/"',
               "reduced-motion support": "prefers-reduced-motion",
