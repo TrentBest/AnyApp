@@ -55,12 +55,22 @@ public static class PortableExperienceStartupCoordinator
                 : new PortableExperienceStartupDecision(cachedManifest, cached.Address, IsStale: true, ShouldBrowse: false);
         }
 
+        // A reachable catalog that confirms there is no publication is different from
+        // an unavailable catalog: do not silently launch a cached artifact that was unpublished.
         if (current is null)
+            return PortableExperienceStartupDecision.Browse;
+
+        try
+        {
+            ValidateAddress(experienceId, current);
+        }
+        catch
+        {
             return cached is null
                 ? PortableExperienceStartupDecision.Browse
                 : new PortableExperienceStartupDecision(cachedManifest, cached.Address, IsStale: true, ShouldBrowse: false);
+        }
 
-        ValidateAddress(experienceId, current);
         if (cached is not null && SameAddress(cached.Address, current))
             return new PortableExperienceStartupDecision(cachedManifest, current, IsStale: false, ShouldBrowse: false);
 
