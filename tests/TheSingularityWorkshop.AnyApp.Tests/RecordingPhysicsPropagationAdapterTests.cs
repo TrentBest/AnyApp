@@ -42,7 +42,38 @@ public sealed class RecordingPhysicsPropagationAdapterTests
         Assert.Contains("RoomGeometryFrameMismatch", error.Message);
     }
 
-    private static AcousticPropagationRequest CreateRequest()
+    [Fact]
+    public void Calculate_FailsClosedWhenPinnedVenueGeometryIsUnavailable()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            RecordingPhysicsPropagationAdapter.Calculate(CreateRequest(), new MissingResolver()));
+
+        Assert.Contains("RoomGeometryUnavailable", error.Message);
+    }
+
+    [Fact]
+    public void Calculate_FailsClosedWhenSourceIsOutsideResolvedRoom()
+    {
+        var request = CreateRequest(new AcousticPosition(21d, 5d, 5d));
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            RecordingPhysicsPropagationAdapter.Calculate(
+                request, new TestResolver(CreateBinding("studio-frame-v1"))));
+
+        Assert.Contains("SourceOutsideRoom", error.Message);
+    }
+
+    [Fact]
+    public void Calculate_FailsClosedWhenSourceAndReceiverAreCoincident()
+    {
+        var request = CreateRequest(new AcousticPosition(5d, 5d, 5d));
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            RecordingPhysicsPropagationAdapter.Calculate(
+                request, new TestResolver(CreateBinding("studio-frame-v1"))));
+
+        Assert.Contains("CoincidentSourceAndReceiver", error.Message);
+    }
+
+    private static AcousticPropagationRequest CreateRequest(AcousticPosition? sourcePosition = null)
     {
         var provenance = new AcousticDataProvenance(
             "AnyApp adapter test fixture", "1", "MIT",
@@ -55,7 +86,7 @@ public sealed class RecordingPhysicsPropagationAdapterTests
             new AcousticPosition(5d, 5d, 5d),
             new AcousticPosition(0d, 0d, -1d), 2);
         return new AcousticPropagationRequest(
-            "source-main", new AcousticPosition(2d, 5d, 5d),
+            "source-main", sourcePosition ?? new AcousticPosition(2d, 5d, 5d),
             84d, 1d, venue, new AcousticMicrophoneRig("rig-stereo", [microphone]));
     }
 
@@ -74,6 +105,11 @@ public sealed class RecordingPhysicsPropagationAdapterTests
         return new AcousticRoomBinding(
             "venue-studio", 3, frameId, "studio-geometry-r7",
             "metre", "+Z", "right", room);
+    }
+
+    private sealed class MissingResolver : IAcousticRoomResolver
+    {
+        public AcousticRoomBinding? Resolve(string venueId, int venueVersion) => null;
     }
 
     private sealed class TestResolver(AcousticRoomBinding binding) : IAcousticRoomResolver
