@@ -31,7 +31,8 @@ public sealed class PortableExperienceStartupFileStore : IPortableExperienceStar
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var pointerPath = Path.Combine(_rootDirectory, "active-generation.txt");
+            var experienceRoot = Path.Combine(_rootDirectory, "experiences", experienceId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            var pointerPath = Path.Combine(experienceRoot, "active-generation.txt");
             if (!File.Exists(pointerPath))
                 return null;
 
@@ -39,7 +40,7 @@ public sealed class PortableExperienceStartupFileStore : IPortableExperienceStar
             if (generation.Length != 32 || generation.Any(character => !Uri.IsHexDigit(character)))
                 throw new InvalidDataException("The portable Experience cache generation pointer is invalid.");
 
-            var generationPath = Path.Combine(_rootDirectory, "generations", generation);
+            var generationPath = Path.Combine(experienceRoot, "generations", generation);
             var addressPath = Path.Combine(generationPath, "publication.json");
             var manifestPath = Path.Combine(generationPath, "manifest.bin");
             if (!File.Exists(addressPath) || !File.Exists(manifestPath))
@@ -87,7 +88,10 @@ public sealed class PortableExperienceStartupFileStore : IPortableExperienceStar
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var generationsPath = Path.Combine(_rootDirectory, "generations");
+            var experienceRoot = Path.Combine(
+                _rootDirectory, "experiences",
+                snapshot.Address.ExperienceId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            var generationsPath = Path.Combine(experienceRoot, "generations");
             Directory.CreateDirectory(generationsPath);
             var generation = Guid.NewGuid().ToString("N");
             generationPath = Path.Combine(generationsPath, generation);
@@ -107,8 +111,8 @@ public sealed class PortableExperienceStartupFileStore : IPortableExperienceStar
                 cancellationToken).ConfigureAwait(false);
 
             cancellationToken.ThrowIfCancellationRequested();
-            var pointerPath = Path.Combine(_rootDirectory, "active-generation.txt");
-            var temporaryPointer = Path.Combine(_rootDirectory, $"active-generation.{generation}.tmp");
+            var pointerPath = Path.Combine(experienceRoot, "active-generation.txt");
+            var temporaryPointer = Path.Combine(experienceRoot, $"active-generation.{generation}.tmp");
             try
             {
                 await File.WriteAllTextAsync(temporaryPointer, generation, cancellationToken).ConfigureAwait(false);
