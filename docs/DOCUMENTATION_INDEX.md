@@ -24,6 +24,8 @@ This is the navigation map for AnyApp, the native Windows host in The Singularit
 - [Hermit creative-model host](HERMIT_CREATIVE_MODEL_HOST.md) — AnyApp-owned bounded generation service contract, HeadlessAi invoker seam, provenance, and the still-pending authenticated route/provider composition.
 - [Windows audio loopback diagnostic](WINDOWS_AUDIO_LOOPBACK_DIAGNOSTIC.md) — opt-in system-playback capture lifecycle, privacy boundary, and manual hardware verification procedure.
 - [Local recording session](LOCAL-RECORDING-SESSION.md) — explicit-consent microphone/loopback orchestration, SFX manifest binding, native-format retention, and current evidence limits.
+- [Shared first-person host boundary](SHARED-FIRST-PERSON-HOST.md) — authoritative host/input ownership, WebApp/MyVR manifestation seam, Renderer/Visualize publication gates, diagnostic limits, and cross-repository handoffs.
+- [Documentation coverage and standards audit](DOCUMENTATION-COVERAGE.md) — applicability inventory for the shared Workshop standard, current coverage, evidence gaps, and next documentation gates.
 
 | Subject | Authoritative guide | Scope |
 |---|---|---|
