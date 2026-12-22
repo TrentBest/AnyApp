@@ -96,3 +96,46 @@ Exact-head workflow evidence:
 This closes an atomic presentation-publication gate. It does **not** yet prove that live player pose updates drive Renderer observer evaluation, that Renderer refresh tickets gate Visualize output, or that collision/reachability and authorized interaction are implemented. SURPS #24 is the current concrete consumer; its book focus/take/held/basket state must remain host/session-authoritative.
 
 NuGet remains frozen. No merge, release, tag, `master` write, or branch deletion is part of this verification record.
+
+
+## Live host-to-Renderer publication status
+
+The first-person input path is implemented through the host pose snapshot. The downstream observer publication path is **not yet connected**. The following diagram separates the verified input path from the remaining integration; arrows after the host snapshot describe the required contract, not a claim of a running end-to-end implementation.
+
+```mermaid
+flowchart TD
+    A["WPF keyboard / pointer events"] --> B["WpfFirstPersonInputAdapter"]
+    B --> C["FSM_UserIO SemanticInteraction"]
+    C --> D["FirstPersonHostController"]
+    D --> E["Immutable FirstPersonObserverSnapshot"]
+    E -. "not yet connected" .-> F["RepresentationEvaluationAuthority + RepresentationObservation"]
+    G["Exact RenderSceneSnapshot"] -. "not yet connected" .-> F
+    F -.-> H["Renderer ObserverRepresentationPipeline.Evaluate"]
+    H -. "refresh required" .-> I["BucketRefreshTicket"]
+    H -. "no selection / no feasible candidate" .-> J["No publication"]
+    I -.-> K["Prepare provenance-matching RenderFrame"]
+    K -.-> L["Visualize RendererFrameAdapter + resource provider + exporter/backend"]
+    L -. "only after preparation succeeds" .-> M["EventHorizonBucket.TryCompleteRefresh"]
+    M -. "ticket accepted" .-> N["ObserverPanelFrameRouter.TryRoute"]
+```
+
+### Required integration contract
+
+Use the complete ObserverRepresentationPipeline.Evaluate path, not a direct call to ObserverRepresentationCoordinator.Evaluate. The pipeline requires all of the following to be tied to one exact evaluation:
+
+- RepresentationEvaluationAuthority: stable observer identity/kind, observer revision, source identity, and source revision.
+- RepresentationObservation: the same observer/source identity and revision tuple, plus candidate-policy signals.
+- Candidate profile, resource budget, offered candidates, explicit RepresentationCandidateTargetMap, and a domain-owned correctness floor.
+- Observer-to-subject distance, deterministic time, optional prior candidate decision, and optional horizon hysteresis.
+
+The pipeline performs authority validation, candidate-map coverage, feasible candidate selection, target mapping, correctness-floor promotion, and bucket cadence admission before it mutates the coordinator. A no-feasible-candidate result does not invoke the coordinator. This is an important fail-closed boundary: AnyApp must not bypass it with a direct coordinator call.
+
+For a refresh result, the host prepares the frame and resolves/exports or submits all referenced Visualize resources against the exact RenderSceneSnapshot and observer revision. Only after preparation succeeds may the host call EventHorizonBucket.TryCompleteRefresh(ticket, completedAt). If the ticket is rejected because the source or invalidation generation changed, discard the prepared output. Only an accepted completion may reach ObserverPanelFrameRouter.TryRoute or a presentation consumer. A missing refresh ticket is not permission to invent a new frame: reuse only a previously accepted frame with matching source and observer provenance.
+
+The host owns the authoritative pose and adapter lifecycle. The Experience/host supplies authoritative observation signals, correctness floors, and source snapshots. Renderer owns candidate/horizon/bucket policy. Visualize owns resource realization and backend submission. The source snapshot remains source-owned. Do not add a parallel camera, reducer, candidate policy, scheduler, resource system, or graphics backend.
+
+### Documentation/evidence checkpoint
+
+At code revision c2315e59529f60e2694353bb7baaeb96830080b7, the exact-head .NET #1109, AnyApp Pages #354, and CiAi evidence #585 workflows succeeded. Sith Policy #653 failed only because the additional work/anyapp-live-branch-audit branch remains. These runs verify that code revision; subsequent documentation commits trigger their own exact-head workflows and must be checked separately.
+
+The README and documentation index now link this host guide and the documentation coverage audit. The audit explicitly records that repository-wide type/UML inventory and generated documentation enforcement are not complete. See [Documentation coverage and standards audit](DOCUMENTATION-COVERAGE.md).
