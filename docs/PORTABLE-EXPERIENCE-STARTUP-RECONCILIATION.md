@@ -15,7 +15,7 @@ The `readExactAsync` callback returns raw bytes rather than a parsed model so th
 
 ## Atomic storage boundary
 
-`IPortableExperienceStartupStore.SaveAsync` is explicitly a whole-generation operation. A concrete store must commit the address and bytes atomically (for example, write a complete generation to a temporary location and atomically replace one generation pointer). A torn generation must never be returned from `LoadAsync`. This first slice defines and tests the contract; it does not claim a production disk store exists.
+`IPortableExperienceStartupStore.SaveAsync` is explicitly a whole-generation operation. A concrete store must commit the address and bytes atomically (for example, write a complete generation to a temporary location and atomically replace one generation pointer). A torn generation must never be returned from `LoadAsync`. `FilePortableExperienceStartupStore` now provides the concrete file-backed implementation: it writes one envelope containing address plus Base64 exact bytes to a temporary file in the same directory, flushes, then atomically replaces the generation file. Tests cover round-trip and mismatched/torn envelope rejection. The coordinator still revalidates the digest and identity after load.
 
 ## Composition and offline boundary
 
