@@ -68,7 +68,7 @@ jobs:
               "measured executable footprint": "distribution-footprint",
               "Power locally capability explanation": "POWER LOCALLY",
               "native recording bay marker": "09 / RECORDING BAY",
-              "explicit recording session entry point": "--recording-session",
+              "explicit recording session entry point": "explicit local recording-session entry point",
               "recording converter implementation marker": "RecordingNativeAudioConverter",
               "explicit resampling policy marker": "linear-interpolation-v1",
               "conversion after stop marker": "The Recording Bay exposes explicit conversion after Stop",
