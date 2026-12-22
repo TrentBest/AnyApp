@@ -23,11 +23,13 @@ The host enumerates active microphone input and system playback endpoints. Enume
 
 The current vertical slice captures native callback buffers into process memory, capped at 128 MiB total and 60 seconds per source, and preserves sample rate, channel count, bit depth, and adapter encoding for each buffer. `RecordingNativeAudioConverter` can convert one source stream at a time into an SFX mono `RenderedSignal`. It supports PCM 8/16/24/32-bit and IEEE float32/float64 input, requires a selected channel index (no implicit downmix), and requires an explicit sample-rate policy: reject mismatches or use deterministic linear interpolation. It does not normalize samples. The interpolation is a simple deterministic policy, not a band-limited studio resampler.
 
-The Recording Bay UI exposes conversion after Stop. The user selects a native channel index and chooses either reject-rate-mismatch or linear-interpolation-v1; the target rate is read from the SFX session manifest. Each result is a mono SFX RenderedSignal held in memory and bound to the session manifest ID, source kind, and exact endpoint ID. No automatic downmix or normalization occurs. The host still does not:
-- request or consume Physics propagation evidence;
-- render a take through SingularitySFX;
-- atomically persist a take package or recovery record;
-- play back, upload, publish, or hand the take to CreatorNetwork.
+The Recording Bay UI exposes conversion after Stop. The user selects a native channel index and chooses either reject-rate-mismatch or linear-interpolation-v1; the target rate is read from the SFX session manifest. Each result is a mono SFX RenderedSignal held in memory and bound to the session manifest ID, source kind, and exact endpoint ID. No automatic downmix or normalization occurs. A source-mode host adapter, `RecordingTakeRenderer`, now consumes the converted signal, exact Physics propagation evidence, and the pinned SFX session manifest. It invokes SFX `MultiReceiverConvolutionRenderer` and produces an evidence-bound `RenderedTakeManifest` with source/rendered SHA-256 digests. Each invocation handles exactly one capture source and retains its source kind and endpoint identity; microphone and system-loopback conversions are not mixed. The adapter is covered by focused source-mode tests for both source kinds, session identity, and request/evidence mismatch.
+
+This render adapter is currently an in-memory host boundary, not a Recording Bay UI action. The host still does not:
+- expose Physics-backed take rendering in the Recording Bay UI;
+- atomically persist a take package or crash-recovery record;
+- play back or inspect a completed take;
+- upload, publish, or hand the take to CreatorNetwork.
 
 The UI states these limits and offers **DISCARD SESSION**. Closing a live session attempts to stop and dispose native sources; if stop cannot be confirmed, closing is cancelled so the user can retry. No microphone or loopback capture begins automatically.
 
