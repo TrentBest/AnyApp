@@ -15,7 +15,7 @@ public static class PortableExperienceStartupCoordinator
         ulong experienceId,
         IPortableExperienceStartupStore store,
         Func<ulong, CancellationToken, Task<ExperienceArtifactAddress?>> getPublishedAddressAsync,
-        Func<ExperienceArtifactAddress, CancellationToken, Task<PortableExperienceManifest>> readExactAsync,
+        Func<ExperienceArtifactAddress, CancellationToken, Task<byte[]>> readExactAsync,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(store);
@@ -66,13 +66,12 @@ public static class PortableExperienceStartupCoordinator
 
         try
         {
-            var manifest = await readExactAsync(current, cancellationToken).ConfigureAwait(false);
-            manifest.Validate();
+            var bytes = await readExactAsync(current, cancellationToken).ConfigureAwait(false);
+            var manifest = PortableExperienceManifest.Parse(bytes);
             if (manifest.ExperienceId != current.ExperienceId ||
                 !string.Equals(manifest.Version, current.Version, StringComparison.Ordinal))
                 throw new InvalidDataException("The exact published portable manifest identity does not match its address.");
 
-            var bytes = manifest.Serialize();
             if (!string.Equals(Sha256(bytes), current.ContentHash, StringComparison.Ordinal))
                 throw new InvalidDataException("The exact published portable manifest bytes do not match the publication content hash.");
 
