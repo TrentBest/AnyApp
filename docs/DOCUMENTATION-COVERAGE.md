@@ -5,7 +5,7 @@
 
 **Normative standard:** [FSM_COS Workshop Documentation Standard](https://github.com/TrentBest/TheSingularityWorkshop.FSM_COS/blob/master/DOCUMENTATION_STANDARD.md). This page inventories applicability and known gaps; it is not a claim that repository-wide documentation generation or CI enforcement exists.
 
-**Audit basis:** AnyApp development source tree and documentation index at commit d8eaac3f900e6a440ebea16928c9c6de7fe45ee4. Source and tests remain authoritative. Coverage labels describe documentation state, not implementation maturity.
+**Audit basis:** AnyApp development source tree and documentation index at commit ccd36a03720f39d40711dab149b5dd9414531fbc. Source and tests remain authoritative. Coverage labels describe documentation state, not implementation maturity.
 
 ## Reader journey
 
@@ -24,7 +24,7 @@
 
 ### README badge audit
 
-The current README has a Sith Policy badge, but it does not yet have the standard compact badge row. The .NET workflow is the meaningful build/test validation workflow; Sith Policy is a separate governance signal. AnyApp does not currently establish a published NuGet package badge or a verified Codecov upload. The MIT license file exists but still contains the template copyright placeholders ([year] [fullname]), so a license badge should not imply that the license metadata is fully curated. Add only source-backed badges; do not manufacture missing measurements.
+The README now has a compact source-backed row: .NET workflow status first, last-commit activity second, and Sith Policy governance third. NuGet badges are not applicable because AnyApp is a host application rather than a published package; a Codecov badge is omitted because a verified upload is not established. The MIT license file exists but still contains template copyright placeholders ([year] [fullname]), so a license badge is withheld until that metadata is curated. Add only source-backed badges; do not manufacture missing measurements.
 
 ## Required UML and documentation-view inventory
 
