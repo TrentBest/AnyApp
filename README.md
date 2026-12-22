@@ -3,8 +3,13 @@
 
 # AnyApp
 
+[![.NET](https://github.com/TrentBest/AnyApp/actions/workflows/dotnet.yml/badge.svg?branch=development)](https://github.com/TrentBest/AnyApp/actions/workflows/dotnet.yml)
+[![Last commit](https://img.shields.io/github/last-commit/TrentBest/AnyApp/development?style=flat-square)](https://github.com/TrentBest/AnyApp/commits/development)
 [![Sith Policy](assets/sith-policy.svg)](https://github.com/TrentBest/AnyApp/actions/workflows/sith-policy.yml)
-AnyApp is the desktop proof of the composition architecture.
+
+## 00 — Identity
+
+AnyApp is the native Windows desktop host for manifest-composed Workshop Experiences: the desktop home of the Workshop, not a second composition engine.
 
 **Development staging preview (not a published Pages deployment):** the root Pages destination is being rebuilt as the **Native Host Bay**, a first-person mission with a four-beat cinematic arrival, WASD/arrow movement, optional mouse look, and three interactive host relays. The accessible [Host Deck](index.html) remains the information/evidence companion, not the primary experience; its separate conceptual threshold introduction has five beats. The FPS is an explicitly local teaching model—not a live native runtime or telemetry surface. Its **GET ANYAPP** header action is offered only to detected Windows desktop browsers; mobile/tablet and non-Windows visitors do not see an AnyApp download prompt. The action verifies static `download.json` and `build.json` metadata before enabling the direct Windows x64 `AnyApp.exe` download; the companion Host Deck retains the same verified action. The executable is packaged only from a successful build of the exact Pages source revision, with actual byte count, MiB size, and SHA-256 read from the packaged artifact. It is not a signed installer or GitHub Release. Pages deployment now follows validated pushes to `development`: the exact-source .NET/browser workflow, CiAi repository/progress contracts, and static artifact validation must pass. The separate Sith Policy workflow continues to report branch governance; extra refs do not suppress an explicitly authorized development preview. Pull requests remain artifact-only. NuGet publication, releases, and `master` changes remain frozen.
 
