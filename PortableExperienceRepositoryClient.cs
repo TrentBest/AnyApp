@@ -103,6 +103,39 @@ public sealed class PortableExperienceRepositoryClient : IDisposable
         return experience;
     }
 
+    /// <summary>
+    /// Composes the exact manifest selected by portable startup reconciliation. This method
+    /// deliberately does not re-read Repository's mutable publication pointer.
+    /// </summary>
+    /// <remarks>
+    /// A stale cached decision is still only a cached manifest identity. Composition must
+    /// independently retrieve and verify its pinned MicroBundle closure; this method does not
+    /// claim offline activation when that closure is unavailable locally.
+    /// </remarks>
+    public Task<RuntimeAssembly> ComposeSelectedAsync(
+        PortableExperienceStartupDecision decision,
+        string platformSlotStoreRoot,
+        IMicroBundleConfigurationSource? hostLocalConfigurationSource = null,
+        HttpClient? httpClient = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(decision);
+        if (decision.ShouldBrowse || decision.Manifest is null || decision.Address is null)
+            throw new InvalidOperationException("Startup did not select a portable Experience for composition.");
+
+        decision.Manifest.Validate();
+        ValidateAddress(decision.Address);
+        ValidateDocumentAddress(decision.Manifest, decision.Address);
+
+        return AnyAppRuntime.ComposePortableAsync(
+            decision.Manifest,
+            _repositoryEndpoint,
+            platformSlotStoreRoot,
+            hostLocalConfigurationSource,
+            httpClient,
+            cancellationToken);
+    }
+
     /// <summary>Reads the current publication pointer and validates the immutable document it names.</summary>
     public async Task<PortableExperienceManifest?> ReadPublishedAsync(
         ulong experienceId,
