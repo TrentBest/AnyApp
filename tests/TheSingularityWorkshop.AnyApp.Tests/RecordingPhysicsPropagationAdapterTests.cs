@@ -1,3 +1,4 @@
+#if WORKSHOP_USE_REPOSITORY_SOURCES
 using SingularitySFX.Core.Acoustics;
 using TheSingularityWorkshop.AnyApp.Recording;
 using TheSingularityWorkshop.Physics.Acoustics;
@@ -11,9 +12,8 @@ public sealed class RecordingPhysicsPropagationAdapterTests
     public void Calculate_ResolvesPinnedRoomAndReturnsChannelBoundEvidence()
     {
         var request = CreateRequest();
-        var resolver = new TestResolver(CreateBinding("studio-frame-v1"));
-
-        var evidence = RecordingPhysicsPropagationAdapter.Calculate(request, resolver);
+        var evidence = RecordingPhysicsPropagationAdapter.Calculate(
+            request, new TestResolver(CreateBinding("studio-frame-v1")));
 
         Assert.Equal("source-main", evidence.SourceId);
         Assert.Equal("venue-studio", evidence.VenueId);
@@ -28,16 +28,16 @@ public sealed class RecordingPhysicsPropagationAdapterTests
         Assert.Equal("studio-room", channel.RoomId);
         Assert.Contains(channel.Taps, tap => tap.PathId == "direct");
         Assert.Equal(64, evidence.EvidenceSha256.Length);
+        Assert.Equal(64, evidence.RequestSha256.Length);
     }
 
     [Fact]
     public void Calculate_FailsClosedWhenResolvedRoomUsesDifferentCoordinateFrame()
     {
         var request = CreateRequest();
-        var resolver = new TestResolver(CreateBinding("different-frame"));
-
-        var error = Assert.Throws<InvalidOperationException>(
-            () => RecordingPhysicsPropagationAdapter.Calculate(request, resolver));
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            RecordingPhysicsPropagationAdapter.Calculate(
+                request, new TestResolver(CreateBinding("different-frame"))));
 
         Assert.Contains("RoomGeometryFrameMismatch", error.Message);
     }
@@ -82,3 +82,4 @@ public sealed class RecordingPhysicsPropagationAdapterTests
             binding.VenueId == venueId && binding.VenueVersion == venueVersion ? binding : null;
     }
 }
+#endif
