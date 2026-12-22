@@ -31,11 +31,11 @@ public sealed class PortableExperienceStartupCompositionTests
     }
 
     [Fact]
-    public void BrowseDecisionCannotReachCompositionBoundary()
+    public async Task BrowseDecisionCannotReachCompositionBoundary()
     {
         var invoked = false;
 
-        Assert.Throws<InvalidOperationException>(() =>
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
             PortableExperienceStartupComposition.InvokeSelectedAsync(
                 PortableExperienceStartupDecision.Browse,
                 _ =>
