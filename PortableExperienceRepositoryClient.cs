@@ -127,13 +127,15 @@ public sealed class PortableExperienceRepositoryClient : IDisposable
         ValidateAddress(decision.Address);
         ValidateDocumentAddress(decision.Manifest, decision.Address);
 
-        return AnyAppRuntime.ComposePortableAsync(
-            decision.Manifest,
-            _repositoryEndpoint,
-            platformSlotStoreRoot,
-            hostLocalConfigurationSource,
-            httpClient,
-            cancellationToken);
+        return PortableExperienceStartupComposition.InvokeSelectedAsync(
+            decision,
+            manifest => AnyAppRuntime.ComposePortableAsync(
+                manifest,
+                _repositoryEndpoint,
+                platformSlotStoreRoot,
+                hostLocalConfigurationSource,
+                httpClient,
+                cancellationToken));
     }
 
     /// <summary>Reads the current publication pointer and validates the immutable document it names.</summary>
@@ -194,5 +196,20 @@ public sealed class PortableExperienceRepositoryClient : IDisposable
         Convert.ToHexString(SHA256.HashData(content)).ToLowerInvariant();
 
     public void Dispose() => _ownedHttpClient?.Dispose();
+}
+
+/// <summary>Small seam that guarantees startup composition consumes the selected manifest instance.</summary>
+internal static class PortableExperienceStartupComposition
+{
+    internal static Task<RuntimeAssembly> InvokeSelectedAsync(
+        PortableExperienceStartupDecision decision,
+        Func<PortableExperienceManifest, Task<RuntimeAssembly>> compose)
+    {
+        ArgumentNullException.ThrowIfNull(decision);
+        ArgumentNullException.ThrowIfNull(compose);
+        if (decision.ShouldBrowse || decision.Manifest is null || decision.Address is null)
+            throw new InvalidOperationException("Startup did not select a portable Experience for composition.");
+        return compose(decision.Manifest);
+    }
 }
 #endif
