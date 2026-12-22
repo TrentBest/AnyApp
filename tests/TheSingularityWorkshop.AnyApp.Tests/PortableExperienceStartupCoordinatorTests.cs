@@ -100,6 +100,25 @@ public sealed class PortableExperienceStartupCoordinatorTests
     }
 
     [Fact]
+    public async Task ConfirmedUnpublicationReturnsBrowseInsteadOfLaunchingCachedManifest()
+    {
+        var manifest = CreateManifest("1.0.0");
+        var bytes = manifest.Serialize();
+        var address = Address(manifest, bytes);
+        var store = new MemoryStore();
+        await store.SaveAsync(new PortableExperienceStartupSnapshot(address, bytes));
+
+        var decision = await PortableExperienceStartupCoordinator.ReconcileAsync(
+            81, store,
+            (_, _) => Task.FromResult<ExperienceArtifactAddress?>(null),
+            (_, _) => throw new InvalidOperationException("No artifact fetch expected."));
+
+        Assert.True(decision.ShouldBrowse);
+        Assert.Null(decision.Manifest);
+        Assert.Equal(address, store.Snapshot!.Address);
+    }
+
+    [Fact]
     public async Task CatalogUnavailableRetainsValidCacheAsStaleNotFresh()
     {
         var manifest = CreateManifest("1.0.0");
