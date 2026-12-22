@@ -21,7 +21,7 @@ public sealed class RecordingTakeRendererTests
             request, new TestResolver(CreateBinding()));
         var policy = new RecordingAudioConversionPolicy(
             session.SampleRateHz, 0, RecordingResamplingMode.RejectRateMismatch);
-        var signal = RenderedSignal.FromSamples(session.SampleRateHz, new float[] { 0.25f, -0.25f, 0.5f, 0f });
+        var signal = RenderedSignal.FromSamples(session.SampleRateHz, new ReadOnlyMemory<float>(new float[] { 0.25f, -0.25f, 0.5f, 0f }));
         var conversion = new RecordingAudioConversionResult(
             session.Id, sourceKind, endpointId, session.SampleRateHz, 1, 32, "IeeeFloat", policy, signal);
 
@@ -75,7 +75,7 @@ public sealed class RecordingTakeRendererTests
         return new RecordingAudioConversionResult(
             manifestId, AudioCaptureSourceKind.Microphone, "mic-endpoint",
             session.SampleRateHz, 1, 32, "IeeeFloat", policy,
-            RenderedSignal.FromSamples(session.SampleRateHz, new float[] { 0.1f, 0.2f, -0.1f }));
+            RenderedSignal.FromSamples(session.SampleRateHz, new ReadOnlyMemory<float>(new float[] { 0.1f, 0.2f, -0.1f })));
     }
 
     private static (RecordingSessionManifest Session, AcousticPropagationRequest Request)
