@@ -35,6 +35,34 @@ public sealed class PortableExperienceStartupFileStoreTests
     }
 
     [Fact]
+    public async Task DifferentExperiencesKeepIndependentActiveGenerations()
+    {
+        var root = CreateRoot();
+        try
+        {
+            var store = new PortableExperienceStartupFileStore(root);
+            var firstBytes = "experience-81"u8.ToArray();
+            var secondBytes = "experience-82"u8.ToArray();
+            var firstAddress = Address(81, "1.0.0", firstBytes);
+            var secondAddress = Address(82, "3.0.0", secondBytes);
+
+            await store.SaveAsync(new PortableExperienceStartupSnapshot(firstAddress, firstBytes));
+            await store.SaveAsync(new PortableExperienceStartupSnapshot(secondAddress, secondBytes));
+
+            var first = await store.LoadAsync(81);
+            var second = await store.LoadAsync(82);
+            Assert.Equal(firstAddress, first!.Address);
+            Assert.Equal(firstBytes, first.ManifestBytes);
+            Assert.Equal(secondAddress, second!.Address);
+            Assert.Equal(secondBytes, second.ManifestBytes);
+        }
+        finally
+        {
+            DeleteRoot(root);
+        }
+    }
+
+    [Fact]
     public async Task Load_ReturnsNullWhenNoGenerationExistsForRequestedExperience()
     {
         var root = CreateRoot();
@@ -59,7 +87,7 @@ public sealed class PortableExperienceStartupFileStoreTests
         try
         {
             Directory.CreateDirectory(root);
-            await File.WriteAllTextAsync(Path.Combine(root, "active-generation.txt"), Guid.NewGuid().ToString("N"));
+            await File.WriteAllTextAsync(Path.Combine(root, "experiences", "81", "active-generation.txt"), Guid.NewGuid().ToString("N"));
             var store = new PortableExperienceStartupFileStore(root);
 
             await Assert.ThrowsAsync<InvalidDataException>(() => store.LoadAsync(81));
