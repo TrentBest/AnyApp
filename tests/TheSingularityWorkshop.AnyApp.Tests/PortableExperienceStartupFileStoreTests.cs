@@ -86,8 +86,9 @@ public sealed class PortableExperienceStartupFileStoreTests
         var root = CreateRoot();
         try
         {
-            Directory.CreateDirectory(root);
-            await File.WriteAllTextAsync(Path.Combine(root, "experiences", "81", "active-generation.txt"), Guid.NewGuid().ToString("N"));
+            var experienceRoot = Path.Combine(root, "experiences", "81");
+            Directory.CreateDirectory(experienceRoot);
+            await File.WriteAllTextAsync(Path.Combine(experienceRoot, "active-generation.txt"), Guid.NewGuid().ToString("N"));
             var store = new PortableExperienceStartupFileStore(root);
 
             await Assert.ThrowsAsync<InvalidDataException>(() => store.LoadAsync(81));
@@ -108,7 +109,7 @@ public sealed class PortableExperienceStartupFileStoreTests
             var originalBytes = "original"u8.ToArray();
             var originalAddress = Address(81, "1.0.0", originalBytes);
             await store.SaveAsync(new PortableExperienceStartupSnapshot(originalAddress, originalBytes));
-            var originalPointer = await File.ReadAllTextAsync(Path.Combine(root, "active-generation.txt"));
+            var originalPointer = await File.ReadAllTextAsync(Path.Combine(root, "experiences", "81", "active-generation.txt"));
 
             using var cancellation = new CancellationTokenSource();
             cancellation.Cancel();
