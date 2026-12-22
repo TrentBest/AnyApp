@@ -145,6 +145,14 @@ jobs:
         Get-ChildItem -LiteralPath $root.FullName -Force | Move-Item -Destination $destination
         Set-Content -LiteralPath (Join-Path $destination 'SOURCE_COMMIT.txt') -Value $sha -Encoding ascii
         Write-Host ('Downloaded SingularitySFX source at ' + $sha + ' through the GitHub archive API.')
+    - name: Checkout Physics source dependency for acoustic propagation
+      uses: actions/checkout@v5
+      with:
+        repository: TrentBest/TheSingularityWorkshop.Physics
+        ref: development
+        path: _dependencies/TheSingularityWorkshop.Physics
+        persist-credentials: false
+
     - name: Checkout FSM_REST source dependency
       uses: actions/checkout@v5
       with:
