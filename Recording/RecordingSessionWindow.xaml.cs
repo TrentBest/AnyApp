@@ -536,7 +536,7 @@ public partial class RecordingSessionWindow : Window
                 DefaultExt = ".wav",
                 AddExtension = true,
                 OverwritePrompt = false,
-                FileName = $"AnyApp-{channel.MicrophoneId}-channel-{channel.ChannelIndex}.wav",
+                FileName = $"AnyApp-channel-{channel.ChannelIndex}.wav",
                 Filter = "PCM WAV audio (*.wav)|*.wav"
             };
             if (saveDialog.ShowDialog(this) != true)
