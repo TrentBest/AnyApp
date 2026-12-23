@@ -501,6 +501,64 @@ public partial class RecordingSessionWindow : Window
         }
     }
 
+    private void ExportTake_Click(object sender, RoutedEventArgs e)
+    {
+        if (!int.TryParse(RenderedChannelIndexBox.Text, out var channelIndex) || channelIndex < 0)
+        {
+            StatusText.Text = "EXPORT REJECTED · receiver channel index must be a non-negative integer.";
+            return;
+        }
+
+        var packageDialog = new OpenFileDialog
+        {
+            Title = "Select a verified AnyApp take to export",
+            DefaultExt = ".take",
+            CheckFileExists = true,
+            Multiselect = false,
+            Filter = "AnyApp rendered take (*.take)|*.take|All files (*.*)|*.*"
+        };
+        if (packageDialog.ShowDialog(this) != true)
+            return;
+
+        try
+        {
+            var package = RecordingTakePackageStore.Read(packageDialog.FileName);
+            var channel = package.Channels.SingleOrDefault(candidate => candidate.ChannelIndex == channelIndex);
+            if (channel is null)
+            {
+                StatusText.Text = $"EXPORT REJECTED · package has no receiver channel {channelIndex}.";
+                return;
+            }
+
+            var saveDialog = new SaveFileDialog
+            {
+                Title = "Export selected verified receiver channel",
+                DefaultExt = ".wav",
+                AddExtension = true,
+                OverwritePrompt = false,
+                FileName = $"AnyApp-{channel.MicrophoneId}-channel-{channel.ChannelIndex}.wav",
+                Filter = "PCM WAV audio (*.wav)|*.wav"
+            };
+            if (saveDialog.ShowDialog(this) != true)
+                return;
+            if (File.Exists(saveDialog.FileName))
+            {
+                StatusText.Text = "EXPORT REJECTED · destination already exists; choose a new filename. Existing files are never overwritten.";
+                return;
+            }
+
+            var wave = RecordingTakeWaveFileWriter.WriteMonoPcm16(saveDialog.FileName, channel.Signal);
+            StatusText.Text = $"EXPORTED · {channel.MicrophoneId} / channel {channel.ChannelIndex} · " +
+                $"{wave.FrameCount:N0} frames @ {wave.SampleRateHz:N0} Hz · " +
+                $"{wave.ClippedSampleCount:N0} clipped samples · {wave.LengthBytes:N0} bytes. " +
+                "The verified .take archive is unchanged. This file is a local export, not an upload or publication.";
+        }
+        catch (Exception exception)
+        {
+            StatusText.Text = $"EXPORT FAILED · {exception.GetType().Name}: {exception.Message}";
+        }
+    }
+
     private void StopTakePlayback_Click(object sender, RoutedEventArgs e) => StopTakePlayback();
 
     private void StopTakePlayback()
