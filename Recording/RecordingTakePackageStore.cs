@@ -17,7 +17,13 @@ public sealed record RecordingTakePackageReceipt(
     int SampleRateHz,
     int SourceFrameCount,
     int RenderedFrameCount,
-    int ChannelCount);
+    int ChannelCount,
+    int NativeSampleRateHz,
+    int NativeChannelCount,
+    int NativeBitsPerSample,
+    string NativeEncoding,
+    int SelectedChannelIndex,
+    string ResamplingPolicy);
 
 /// <summary>
 /// Stores a rendered take as one versioned, self-checking file. A same-directory
@@ -34,6 +40,15 @@ public static class RecordingTakePackageStore
         string Schema,
         string Source,
         string EndpointId,
+        int NativeSampleRateHz,
+        int NativeChannelCount,
+        int NativeBitsPerSample,
+        string NativeEncoding,
+        int ConversionTargetSampleRateHz,
+        int SelectedChannelIndex,
+        string ResamplingPolicy,
+        string SampleInterpretation,
+        string ChannelPolicy,
         string SessionManifestId,
         string PropagationEvidenceSha256,
         int SampleRateHz,
@@ -77,6 +92,15 @@ public static class RecordingTakePackageStore
             "anyapp.recording-take.v1",
             take.Source.ToString(),
             take.EndpointId,
+            take.NativeSampleRateHz,
+            take.NativeChannelCount,
+            take.NativeBitsPerSample,
+            take.NativeEncoding,
+            take.ConversionPolicy.TargetSampleRateHz,
+            take.ConversionPolicy.SelectedChannelIndex,
+            take.ConversionPolicy.ResamplingPolicy,
+            take.ConversionPolicy.SampleInterpretation,
+            take.ConversionPolicy.ChannelPolicy,
             take.SessionManifestId,
             take.PropagationEvidenceSha256,
             manifest.SampleRateHz,
@@ -209,7 +233,9 @@ public static class RecordingTakePackageStore
         return new RecordingTakePackageReceipt(
             path, packageDigest, stream.Length, metadata.SessionManifestId,
             metadata.Source, metadata.EndpointId, metadata.SampleRateHz,
-            metadata.SourceFrameCount, metadata.RenderedFrameCount, metadata.ChannelCount);
+            metadata.SourceFrameCount, metadata.RenderedFrameCount, metadata.ChannelCount,
+            metadata.NativeSampleRateHz, metadata.NativeChannelCount, metadata.NativeBitsPerSample,
+            metadata.NativeEncoding, metadata.SelectedChannelIndex, metadata.ResamplingPolicy);
     }
 
     /// <summary>
