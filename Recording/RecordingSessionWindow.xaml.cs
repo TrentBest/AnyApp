@@ -4,6 +4,8 @@ using TheSingularityWorkshop.AnyApp;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using Microsoft.Win32;
+using TheSingularityWorkshop.Physics.Acoustics;
 using SingularitySFX.Core.Acoustics;
 using TheSingularityWorkshop.FSM_UserIO;
 using TheSingularityWorkshop.FSM_UserIO.WindowsAudio;
@@ -157,6 +159,8 @@ public partial class RecordingSessionWindow : Window
             ConvertSystemAudioButton.IsEnabled = false;
             _microphoneConversion = null;
             _systemAudioConversion = null;
+            RenderSaveMicrophoneButton.IsEnabled = false;
+            RenderSaveSystemAudioButton.IsEnabled = false;
             RefreshConversionSummary();
             _telemetryTimer.Start();
             RefreshTelemetry();
@@ -253,6 +257,8 @@ public partial class RecordingSessionWindow : Window
             SystemAudioFormatText.Text = "Native format: not observed";
             _microphoneConversion = null;
             _systemAudioConversion = null;
+            RenderSaveMicrophoneButton.IsEnabled = false;
+            RenderSaveSystemAudioButton.IsEnabled = false;
             RefreshConversionSummary();
             ConvertMicrophoneButton.IsEnabled = false;
             ConvertSystemAudioButton.IsEnabled = false;
@@ -309,9 +315,15 @@ public partial class RecordingSessionWindow : Window
                 _session.Manifest.Id, source, _session.GetBuffers(source), policy);
 
             if (source == AudioCaptureSourceKind.Microphone)
+            {
                 _microphoneConversion = result;
+                RenderSaveMicrophoneButton.IsEnabled = true;
+            }
             else
+            {
                 _systemAudioConversion = result;
+                RenderSaveSystemAudioButton.IsEnabled = true;
+            }
 
             RefreshConversionSummary();
             StatusText.Text = $"{source} mono signal prepared in memory.";
@@ -319,6 +331,91 @@ public partial class RecordingSessionWindow : Window
         catch (Exception exception)
         {
             ConvertedSignalText.Text = $"CONVERSION REJECTED · {exception.GetType().Name}: {exception.Message}";
+        }
+    }
+
+    private void RenderSaveMicrophone_Click(object sender, RoutedEventArgs e) =>
+        RenderAndSave(AudioCaptureSourceKind.Microphone);
+
+    private void RenderSaveSystemAudio_Click(object sender, RoutedEventArgs e) =>
+        RenderAndSave(AudioCaptureSourceKind.SystemAudio);
+
+    private void RenderAndSave(AudioCaptureSourceKind source)
+    {
+        if (_session is null || _session.State != RecordingCaptureSessionState.Stopped)
+        {
+            StatusText.Text = "Stop the capture session before rendering a take.";
+            return;
+        }
+
+        var conversion = source == AudioCaptureSourceKind.Microphone
+            ? _microphoneConversion
+            : _systemAudioConversion;
+        if (conversion is null)
+        {
+            StatusText.Text = $"Prepare the {source} mono signal before rendering.";
+            return;
+        }
+
+        var dialog = new SaveFileDialog
+        {
+            Title = $"Save {source} rendered take",
+            FileName = $"{_session.Manifest.Id}-{source}.take",
+            DefaultExt = ".take",
+            AddExtension = true,
+            OverwritePrompt = false,
+            Filter = "AnyApp rendered take (*.take)|*.take"
+        };
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        try
+        {
+            var request = CreateIllustrativePropagationRequest(_session.Manifest);
+            var evidence = RecordingPhysicsPropagationAdapter.Calculate(
+                request, new IllustrativeRoomResolver(_session.Manifest.Venue));
+            var take = RecordingTakeRenderer.Render(
+                _session.Manifest, request, conversion, evidence);
+            var receipt = RecordingTakePackageStore.Write(dialog.FileName, take);
+            StatusText.Text = $"TAKE SAVED · {receipt.Source} · {receipt.LengthBytes:N0} bytes · SHA-256 {receipt.Sha256}";
+            ConvertedSignalText.Text = DescribeConversion(conversion) + Environment.NewLine +
+                $"Rendered {take.RenderedAudio.ChannelCount} channels · {take.RenderedAudio.FrameCount:N0} frames · evidence {take.PropagationEvidenceSha256} · package verified at {receipt.Path}";
+        }
+        catch (Exception exception)
+        {
+            StatusText.Text = $"RENDER / SAVE FAILED · {exception.GetType().Name}: {exception.Message}";
+        }
+    }
+
+    private static AcousticPropagationRequest CreateIllustrativePropagationRequest(
+        RecordingSessionManifest manifest) =>
+        new(
+            "anyapp-local-source", new AcousticPosition(2d, 1.5d, 2d),
+            84d, 1d, manifest.Venue, manifest.MicrophoneRig);
+
+    private sealed class IllustrativeRoomResolver(AcousticVenueProfile venue) : IAcousticRoomResolver
+    {
+        private readonly AcousticCoordinateFrame _frame = venue.CoordinateFrame;
+        private readonly AcousticRoomBinding _binding = CreateBinding(venue);
+
+        public AcousticRoomBinding? Resolve(string venueId, int venueVersion) =>
+            string.Equals(venue.Id, venueId, StringComparison.Ordinal) && venue.Version == venueVersion
+                ? _binding
+                : null;
+
+        private static AcousticRoomBinding CreateBinding(AcousticVenueProfile venue)
+        {
+            var frame = venue.CoordinateFrame;
+            var room = new AcousticRoomBox(
+                "anyapp-illustrative-room",
+                new AcousticPosition3(0d, 0d, 0d),
+                new AcousticPosition3(12d, 4d, 10d),
+                xMinReflectionCoefficient: 0.15d, xMaxReflectionCoefficient: 0.15d,
+                yMinReflectionCoefficient: 0.10d, yMaxReflectionCoefficient: 0.10d,
+                zMinReflectionCoefficient: 0.12d, zMaxReflectionCoefficient: 0.12d);
+            return new AcousticRoomBinding(
+                venue.Id, venue.Version, frame.Id, "anyapp-illustrative-geometry-r1",
+                frame.LengthUnit, frame.UpAxis, frame.Handedness, room);
         }
     }
 
