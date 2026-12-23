@@ -120,6 +120,7 @@
                                     <TextBlock Text="RECEIVER CHANNEL" Foreground="#8CA6BB" VerticalAlignment="Center" Margin="14,0,8,0"/>
                                     <TextBox x:Name="RenderedChannelIndexBox" Text="0" Width="48" Height="30" VerticalContentAlignment="Center" Margin="0,0,8,0"/>
                                     <Button x:Name="PlayTakeButton" Content="PLAY VERIFIED CHANNEL" Click="PlayTake_Click" Padding="12,7" Background="#123B4A" Foreground="#D7F6FF" BorderBrush="#58C7FA"/>
+                                    <Button x:Name="ExportTakeButton" Content="EXPORT VERIFIED CHANNEL WAV" Click="ExportTake_Click" Padding="12,7" Margin="8,0,0,0" Background="#1B302B" Foreground="#D8F5E8" BorderBrush="#79D9B0"/>
                                     <Button x:Name="StopTakePlaybackButton" Content="STOP PLAYBACK" Click="StopTakePlayback_Click" Padding="12,7" Margin="8,0,0,0" Background="#3A2028" Foreground="#FFE0E4" BorderBrush="#B85B6C" IsEnabled="False"/>
                                 </WrapPanel>
                             </StackPanel>
