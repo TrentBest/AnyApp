@@ -79,6 +79,8 @@ public static class RecordingTakePackageStore
         if (File.Exists(pending))
             throw new IOException("A pending take package already exists; recover or inspect it before writing another take.");
 
+        if (take.ConversionPolicy is null)
+            throw new InvalidDataException("A take package requires the explicit native-audio conversion policy.");
         var manifest = take.Manifest;
         var channels = take.RenderedAudio.Channels.OrderBy(channel => channel.ChannelIndex).ToArray();
         if (channels.Length != manifest.ChannelCount ||
@@ -207,6 +209,10 @@ public static class RecordingTakePackageStore
             string.IsNullOrWhiteSpace(metadata.SessionManifestId) ||
             string.IsNullOrWhiteSpace(metadata.EndpointId) ||
             string.IsNullOrWhiteSpace(metadata.Source) ||
+            !IsSha256(metadata.SourceSignalSha256) ||
+            !IsSha256(metadata.RenderedAudioSha256) ||
+            !IsSha256(metadata.PropagationEvidenceSha256) ||
+            !string.Equals(metadata.PropagationEvidenceSha256, metadata.PropagationEvidenceDigest, StringComparison.OrdinalIgnoreCase) ||
             metadata.SampleRateHz is < 8_000 or > 192_000 ||
             metadata.SourceFrameCount < 1 || metadata.RenderedFrameCount < metadata.SourceFrameCount ||
             metadata.ChannelCount < 1 ||
@@ -227,7 +233,8 @@ public static class RecordingTakePackageStore
             metadata.ChannelIndices.Length != metadata.ChannelCount ||
             metadata.MicrophoneIds.Any(string.IsNullOrWhiteSpace) ||
             metadata.ChannelIndices.Any(index => index < 0) ||
-            metadata.ChannelIndices.Distinct().Count() != metadata.ChannelCount)
+            metadata.ChannelIndices.Distinct().Count() != metadata.ChannelCount ||
+            metadata.MicrophoneIds.Distinct(StringComparer.Ordinal).Count() != metadata.ChannelCount)
             throw new InvalidDataException("The take package metadata violates the v1 contract.");
 
         long expectedPayloadBytes = checked((long)metadata.SourceFrameCount * sizeof(float));
@@ -269,6 +276,9 @@ public static class RecordingTakePackageStore
         File.Move(pending, destination, overwrite: false);
         return receipt with { Path = destination, LengthBytes = new FileInfo(destination).Length };
     }
+
+    private static bool IsSha256(string? value) =>
+        value is { Length: 64 } && value.All(Uri.IsHexDigit);
 
     private static string ComputeSourcePayloadDigest(Stream stream, int sampleRateHz, int frameCount)
     {
