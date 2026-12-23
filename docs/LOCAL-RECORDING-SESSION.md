@@ -25,10 +25,9 @@ The current vertical slice captures native callback buffers into process memory,
 
 The Recording Bay UI exposes conversion after Stop. The user selects a native channel index and chooses either reject-rate-mismatch or linear-interpolation-v1; the target rate is read from the SFX session manifest. Each result is a mono SFX RenderedSignal held in memory and bound to the session manifest ID, source kind, and exact endpoint ID. No automatic downmix or normalization occurs. A source-mode host adapter, `RecordingTakeRenderer`, now consumes the converted signal, exact Physics propagation evidence, and the pinned SFX session manifest. It invokes SFX `MultiReceiverConvolutionRenderer` and produces an evidence-bound `RenderedTakeManifest` with source/rendered SHA-256 digests. Each invocation handles exactly one capture source and retains its source kind and endpoint identity; microphone and system-loopback conversions are not mixed. The adapter is covered by focused source-mode tests for both source kinds, session identity, and request/evidence mismatch.
 
-This render adapter is currently an in-memory host boundary, not a Recording Bay UI action. The host still does not:
-- expose Physics-backed take rendering in the Recording Bay UI;
-- atomically persist a take package or crash-recovery record;
-- play back or inspect a completed take;
+`RecordingTakePackageStore` now persists one rendered source as a versioned `anyapp.recording-take.v1` file. The package contains source/endpoint/session identity, the SFX source and rendered digests, channel identities, propagation evidence identity, and canonical little-endian float32 source/rendered payloads. It writes to a same-directory `.pending` file, flushes the payload, appends a SHA-256 integrity digest, verifies the completed pending package, and atomically renames it without overwriting an existing take. `RecoverPending` promotes only a fully written, digest-valid pending package; invalid pending data is preserved for inspection. `Verify` checks the envelope digest, schema, channel identity, and payload dimensions. This is a durable storage API, not yet a Recording Bay UI action. The host still does not:
+- expose Physics-backed take rendering or package saving in the Recording Bay UI;
+- reconstruct a rendered take for playback or provide a playback/inspection surface;
 - upload, publish, or hand the take to CreatorNetwork.
 
 The UI states these limits and offers **DISCARD SESSION**. Closing a live session attempts to stop and dispose native sources; if stop cannot be confirmed, closing is cancelled so the user can retry. No microphone or loopback capture begins automatically.
