@@ -487,6 +487,7 @@ public partial class RecordingSessionWindow : Window
         }
         catch (Exception exception)
         {
+            _playbackSession = null;
             StopTakePlaybackButton.IsEnabled = false;
             StatusText.Text = $"PLAYBACK FAILED · {exception.GetType().Name}: {exception.Message}";
         }
