@@ -4,6 +4,7 @@ using TheSingularityWorkshop.AnyApp;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using System.Windows.Media;
 using Microsoft.Win32;
 using TheSingularityWorkshop.Physics.Acoustics;
 using SingularitySFX.Core.Acoustics;
@@ -19,6 +20,9 @@ namespace TheSingularityWorkshop.AnyApp.Recording;
 public partial class RecordingSessionWindow : Window
 {
     private readonly DispatcherTimer _telemetryTimer;
+    private readonly MediaPlayer _takePlayer = new();
+    private string? _playbackWavePath;
+    private bool _pendingPlaybackStart;
     private RecordingCaptureSession? _session;
     private RecordingAudioConversionResult? _microphoneConversion;
     private RecordingAudioConversionResult? _systemAudioConversion;
@@ -33,7 +37,34 @@ public partial class RecordingSessionWindow : Window
         };
         _telemetryTimer.Tick += (_, _) => RefreshTelemetry();
         Loaded += (_, _) => RefreshDevices();
-        Closed += (_, _) => _telemetryTimer.Stop();
+        Closed += (_, _) =>
+        {
+            _telemetryTimer.Stop();
+            StopTakePlayback();
+        };
+        _takePlayer.MediaOpened += (_, _) =>
+        {
+            if (!_pendingPlaybackStart) return;
+            _pendingPlaybackStart = false;
+            _takePlayer.Play();
+        };
+        _takePlayer.MediaEnded += (_, _) =>
+        {
+            _takePlayer.Stop();
+            _takePlayer.Close();
+            _pendingPlaybackStart = false;
+            CleanupPlaybackWave();
+            StopTakePlaybackButton.IsEnabled = false;
+            StatusText.Text = "PLAYBACK COMPLETE · selected receiver channel finished.";
+        };
+        _takePlayer.MediaFailed += (_, args) =>
+        {
+            _pendingPlaybackStart = false;
+            _takePlayer.Close();
+            CleanupPlaybackWave();
+            StopTakePlaybackButton.IsEnabled = false;
+            StatusText.Text = $"PLAYBACK FAILED · {args.ErrorException?.Message ?? "Windows media playback error"}";
+        };
     }
 
     private void RefreshDevices_Click(object sender, RoutedEventArgs e) => RefreshDevices();
@@ -416,6 +447,79 @@ public partial class RecordingSessionWindow : Window
         {
             StatusText.Text = $"TAKE VERIFICATION FAILED · {exception.GetType().Name}: {exception.Message}";
         }
+    }
+
+    private void PlayTake_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Play one verified receiver channel",
+            DefaultExt = ".take",
+            CheckFileExists = true,
+            Multiselect = false,
+            Filter = "AnyApp rendered take (*.take)|*.take|All files (*.*)|*.*"
+        };
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        if (!int.TryParse(RenderedChannelIndexBox.Text, out var channelIndex) || channelIndex < 0)
+        {
+            StatusText.Text = "PLAYBACK REJECTED · receiver channel index must be a non-negative integer.";
+            return;
+        }
+
+        try
+        {
+            StopTakePlayback();
+            var package = RecordingTakePackageStore.Read(dialog.FileName);
+            var channel = package.Channels.SingleOrDefault(candidate => candidate.ChannelIndex == channelIndex);
+            if (channel is null)
+            {
+                StatusText.Text = $"PLAYBACK REJECTED · package has no receiver channel {channelIndex}.";
+                return;
+            }
+
+            var temporaryWave = Path.Combine(
+                Path.GetTempPath(), $"AnyAppTakePlayback-{Guid.NewGuid():N}.wav");
+            var wave = RecordingTakeWaveFileWriter.WriteMonoPcm16(temporaryWave, channel.Signal);
+            _playbackWavePath = wave.Path;
+            _pendingPlaybackStart = true;
+            _takePlayer.Open(new Uri(wave.Path, UriKind.Absolute));
+            StopTakePlaybackButton.IsEnabled = true;
+            StatusText.Text = $"PLAYING · {channel.MicrophoneId} / channel {channel.ChannelIndex} · " +
+                $"{wave.FrameCount:N0} frames @ {wave.SampleRateHz:N0} Hz · " +
+                $"{wave.ClippedSampleCount:N0} clipped samples in playback derivative · Windows default output. " +
+                "The verified archival .take remains unchanged.";
+        }
+        catch (Exception exception)
+        {
+            _pendingPlaybackStart = false;
+            _takePlayer.Close();
+            CleanupPlaybackWave();
+            StopTakePlaybackButton.IsEnabled = false;
+            StatusText.Text = $"PLAYBACK FAILED · {exception.GetType().Name}: {exception.Message}";
+        }
+    }
+
+    private void StopTakePlayback_Click(object sender, RoutedEventArgs e) => StopTakePlayback();
+
+    private void StopTakePlayback()
+    {
+        _pendingPlaybackStart = false;
+        _takePlayer.Stop();
+        _takePlayer.Close();
+        StopTakePlaybackButton.IsEnabled = false;
+        CleanupPlaybackWave();
+    }
+
+    private void CleanupPlaybackWave()
+    {
+        var path = _playbackWavePath;
+        _playbackWavePath = null;
+        if (path is null) return;
+        try { File.Delete(path); }
+        catch (IOException) { /* Temporary playback data is best-effort cleanup. */ }
+        catch (UnauthorizedAccessException) { /* Leave the OS-managed temp file for later cleanup. */ }
     }
 
     private static AcousticPropagationRequest CreateIllustrativePropagationRequest(
