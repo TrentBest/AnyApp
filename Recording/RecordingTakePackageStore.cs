@@ -313,10 +313,10 @@ public static class RecordingTakePackageStore
     private static void AppendFiniteSamples(Stream stream, IncrementalHash hash, int frameCount)
     {
         var buffer = new byte[64 * 1024];
-        var remaining = checked(frameCount * sizeof(float));
+        long remaining = checked((long)frameCount * sizeof(float));
         while (remaining > 0)
         {
-            var count = Math.Min(buffer.Length, remaining);
+            var count = (int)Math.Min(buffer.Length, remaining);
             var chunk = buffer.AsSpan(0, count);
             stream.ReadExactly(chunk);
             for (var offset = 0; offset < count; offset += sizeof(float))
