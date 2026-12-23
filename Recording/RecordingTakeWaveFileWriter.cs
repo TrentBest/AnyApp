@@ -4,7 +4,7 @@ using SingularitySFX.Core.Synthesis;
 
 namespace TheSingularityWorkshop.AnyApp.Recording;
 
-/// <summary>Receipt for a temporary playback-only mono PCM16 WAV derivative.</summary>
+/// <summary>Receipt for a mono PCM16 WAV derivative used for playback or explicit export.</summary>
 public sealed record RecordingTakePlaybackWaveReceipt(
     string Path, int SampleRateHz, int FrameCount, int ClippedSampleCount, long LengthBytes);
 
