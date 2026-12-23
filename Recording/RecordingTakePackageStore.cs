@@ -101,7 +101,9 @@ public static class RecordingTakePackageStore
             take.SourceSignal.SampleRateHz != manifest.SampleRateHz ||
             take.RenderedAudio.SampleRateHz != manifest.SampleRateHz ||
             take.SourceSignal.FrameCount <= 0 ||
-            take.RenderedAudio.FrameCount <= 0)
+            take.RenderedAudio.FrameCount <= 0 ||
+            take.SourceSignal.FrameCount > checked(manifest.SampleRateHz * 60) ||
+            take.RenderedAudio.FrameCount > checked(manifest.SampleRateHz * 60))
             throw new InvalidDataException("The take signals do not match their rendered-take manifest.");
 
         var metadata = new PackageMetadata(
@@ -238,6 +240,8 @@ public static class RecordingTakePackageStore
             !string.Equals(metadata.PropagationEvidenceSha256, metadata.PropagationEvidenceDigest, StringComparison.OrdinalIgnoreCase) ||
             metadata.SampleRateHz is < 8_000 or > 192_000 ||
             metadata.SourceFrameCount < 1 || metadata.RenderedFrameCount < metadata.SourceFrameCount ||
+            metadata.SourceFrameCount > checked(metadata.SampleRateHz * 60) ||
+            metadata.RenderedFrameCount > checked(metadata.SampleRateHz * 60) ||
             metadata.ChannelCount < 1 ||
             !Enum.TryParse<AudioCaptureSourceKind>(metadata.Source, out var sourceKind) ||
             !Enum.IsDefined(sourceKind) ||
@@ -307,14 +311,16 @@ public static class RecordingTakePackageStore
         var metadata = JsonSerializer.Deserialize<PackageMetadata>(metadataBytes)
             ?? throw new InvalidDataException("The take package metadata is empty.");
 
-        var source = new RenderedSignal(metadata.SampleRateHz, ReadSamples(reader, metadata.SourceFrameCount));
+        var source = RenderedSignal.FromSamples(
+            metadata.SampleRateHz, new ReadOnlyMemory<float>(ReadSamples(reader, metadata.SourceFrameCount)));
         var channels = new RecordingTakePackageChannel[metadata.ChannelCount];
         for (var index = 0; index < channels.Length; index++)
         {
             channels[index] = new RecordingTakePackageChannel(
                 metadata.MicrophoneIds[index],
                 metadata.ChannelIndices[index],
-                new RenderedSignal(metadata.SampleRateHz, ReadSamples(reader, metadata.RenderedFrameCount)));
+                RenderedSignal.FromSamples(
+                    metadata.SampleRateHz, new ReadOnlyMemory<float>(ReadSamples(reader, metadata.RenderedFrameCount))));
         }
 
         return new RecordingTakePackageReadResult(receipt, source, Array.AsReadOnly(channels));
