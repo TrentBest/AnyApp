@@ -237,6 +237,13 @@ public static class RecordingTakePackageStore
         if (contentLength - payloadStart != expectedPayloadBytes)
             throw new InvalidDataException("The take package payload dimensions do not match its metadata.");
 
+        stream.Position = payloadStart;
+        var sourceDigest = ComputeSourcePayloadDigest(stream, metadata.SampleRateHz, metadata.SourceFrameCount);
+        var renderedDigest = ComputeRenderedPayloadDigest(stream, metadata);
+        if (!string.Equals(sourceDigest, metadata.SourceSignalSha256, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(renderedDigest, metadata.RenderedAudioSha256, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("The take payload does not match its SFX source/rendered signal digests.");
+
         stream.Position = contentLength;
         var packageDigest = Convert.ToHexString(expectedDigest).ToLowerInvariant();
         return new RecordingTakePackageReceipt(
@@ -261,6 +268,62 @@ public static class RecordingTakePackageStore
         var receipt = Verify(pending);
         File.Move(pending, destination, overwrite: false);
         return receipt with { Path = destination, LengthBytes = new FileInfo(destination).Length };
+    }
+
+    private static string ComputeSourcePayloadDigest(Stream stream, int sampleRateHz, int frameCount)
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        AppendInt32(hash, sampleRateHz);
+        AppendInt32(hash, frameCount);
+        AppendFiniteSamples(stream, hash, frameCount);
+        return Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
+    }
+
+    private static string ComputeRenderedPayloadDigest(Stream stream, PackageMetadata metadata)
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        AppendInt32(hash, metadata.SampleRateHz);
+        AppendInt32(hash, metadata.RenderedFrameCount);
+        AppendInt32(hash, metadata.ChannelCount);
+        var ordered = metadata.ChannelIndices
+            .Select((channelIndex, index) => (channelIndex, microphoneId: metadata.MicrophoneIds[index]))
+            .OrderBy(channel => channel.channelIndex);
+        foreach (var channel in ordered)
+        {
+            var id = System.Text.Encoding.UTF8.GetBytes(channel.microphoneId);
+            AppendInt32(hash, id.Length);
+            hash.AppendData(id);
+            AppendInt32(hash, channel.channelIndex);
+            AppendFiniteSamples(stream, hash, metadata.RenderedFrameCount);
+        }
+        return Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
+    }
+
+    private static void AppendFiniteSamples(Stream stream, IncrementalHash hash, int frameCount)
+    {
+        var buffer = new byte[64 * 1024];
+        var remaining = checked(frameCount * sizeof(float));
+        while (remaining > 0)
+        {
+            var count = Math.Min(buffer.Length, remaining);
+            var chunk = buffer.AsSpan(0, count);
+            stream.ReadExactly(chunk);
+            for (var offset = 0; offset < count; offset += sizeof(float))
+            {
+                var bits = BinaryPrimitives.ReadInt32LittleEndian(chunk.Slice(offset, sizeof(float)));
+                if (!float.IsFinite(BitConverter.Int32BitsToSingle(bits)))
+                    throw new InvalidDataException("The take package contains non-finite audio samples.");
+            }
+            hash.AppendData(chunk);
+            remaining -= count;
+        }
+    }
+
+    private static void AppendInt32(IncrementalHash hash, int value)
+    {
+        Span<byte> bytes = stackalloc byte[sizeof(int)];
+        BinaryPrimitives.WriteInt32LittleEndian(bytes, value);
+        hash.AppendData(bytes);
     }
 
     private static void WriteSamples(BinaryWriter writer, ReadOnlySpan<float> samples)
