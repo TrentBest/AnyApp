@@ -46,6 +46,56 @@ public sealed class RecordingTakePackageStoreTests
     }
 
     [Fact]
+    public void Read_ReconstructsVerifiedSourceAndIndependentReceiverChannels()
+    {
+        var root = CreateTemporaryDirectory();
+        try
+        {
+            var destination = Path.Combine(root, "episode.take");
+            var take = CreateTake();
+            RecordingTakePackageStore.Write(destination, take);
+
+            var reconstructed = RecordingTakePackageStore.Read(destination);
+
+            Assert.Equal(take.SourceSignal.SampleRateHz, reconstructed.SourceSignal.SampleRateHz);
+            Assert.Equal(take.SourceSignal.Samples.ToArray(), reconstructed.SourceSignal.Samples.ToArray());
+            Assert.Equal(take.RenderedAudio.ChannelCount, reconstructed.Channels.Count);
+            foreach (var expected in take.RenderedAudio.Channels)
+            {
+                var actual = Assert.Single(reconstructed.Channels, channel => channel.ChannelIndex == expected.ChannelIndex);
+                Assert.Equal(expected.MicrophoneId, actual.MicrophoneId);
+                Assert.Equal(expected.Signal.SampleRateHz, actual.Signal.SampleRateHz);
+                Assert.Equal(expected.Signal.Samples.ToArray(), actual.Signal.Samples.ToArray());
+            }
+            Assert.Equal(64, reconstructed.Receipt.Sha256.Length);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Read_RejectsPackageBeforeReconstructionWhenIntegrityFails()
+    {
+        var root = CreateTemporaryDirectory();
+        try
+        {
+            var destination = Path.Combine(root, "episode.take");
+            RecordingTakePackageStore.Write(destination, CreateTake());
+            var bytes = File.ReadAllBytes(destination);
+            bytes[bytes.Length / 2] ^= 0x10;
+            File.WriteAllBytes(destination, bytes);
+
+            Assert.Throws<InvalidDataException>(() => RecordingTakePackageStore.Read(destination));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void Verify_RejectsChangedPackageBytes()
     {
         var root = CreateTemporaryDirectory();
