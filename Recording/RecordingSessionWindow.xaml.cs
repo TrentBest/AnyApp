@@ -5,7 +5,7 @@ using TheSingularityWorkshop.AnyApp;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
-using System.Windows.Media;
+using System.Runtime.InteropServices;
 using Microsoft.Win32;
 using TheSingularityWorkshop.Physics.Acoustics;
 using SingularitySFX.Core.Acoustics;
@@ -21,9 +21,8 @@ namespace TheSingularityWorkshop.AnyApp.Recording;
 public partial class RecordingSessionWindow : Window
 {
     private readonly DispatcherTimer _telemetryTimer;
-    private readonly MediaPlayer _takePlayer = new();
-    private string? _playbackWavePath;
-    private bool _pendingPlaybackStart;
+    private readonly WindowsAudioOutput _playbackOutput = new();
+    private WindowsAudioOutputSession? _playbackSession;
     private RecordingCaptureSession? _session;
     private RecordingAudioConversionResult? _microphoneConversion;
     private RecordingAudioConversionResult? _systemAudioConversion;
@@ -42,29 +41,7 @@ public partial class RecordingSessionWindow : Window
         {
             _telemetryTimer.Stop();
             StopTakePlayback();
-        };
-        _takePlayer.MediaOpened += (_, _) =>
-        {
-            if (!_pendingPlaybackStart) return;
-            _pendingPlaybackStart = false;
-            _takePlayer.Play();
-        };
-        _takePlayer.MediaEnded += (_, _) =>
-        {
-            _takePlayer.Stop();
-            _takePlayer.Close();
-            _pendingPlaybackStart = false;
-            CleanupPlaybackWave();
-            StopTakePlaybackButton.IsEnabled = false;
-            StatusText.Text = "PLAYBACK COMPLETE · selected receiver channel finished.";
-        };
-        _takePlayer.MediaFailed += (_, args) =>
-        {
-            _pendingPlaybackStart = false;
-            _takePlayer.Close();
-            CleanupPlaybackWave();
-            StopTakePlaybackButton.IsEnabled = false;
-            StatusText.Text = $"PLAYBACK FAILED · {args.ErrorException?.Message ?? "Windows media playback error"}";
+            _playbackOutput.Dispose();
         };
     }
 
@@ -112,7 +89,7 @@ public partial class RecordingSessionWindow : Window
 
         try
         {
-            var outputs = WindowsSystemAudioLoopbackCapture.GetOutputEndpoints();
+            var outputs = _playbackOutput.EnumerateEndpoints();
             OutputPicker.ItemsSource = outputs;
             OutputPicker.SelectedItem = outputs.FirstOrDefault(item => item.IsDefault)
                 ?? outputs.FirstOrDefault();
@@ -469,6 +446,12 @@ public partial class RecordingSessionWindow : Window
             return;
         }
 
+        if (OutputPicker.SelectedItem is not WindowsAudioOutputEndpoint endpoint)
+        {
+            StatusText.Text = "PLAYBACK REJECTED · select an active Windows output endpoint first.";
+            return;
+        }
+
         try
         {
             StopTakePlayback();
@@ -480,26 +463,84 @@ public partial class RecordingSessionWindow : Window
                 return;
             }
 
-            var temporaryWave = Path.Combine(
-                Path.GetTempPath(), $"AnyAppTakePlayback-{Guid.NewGuid():N}.wav");
-            _playbackWavePath = temporaryWave;
-            var wave = RecordingTakeWaveFileWriter.WriteMonoPcm16(temporaryWave, channel.Signal);
-            _pendingPlaybackStart = true;
-            _takePlayer.Open(new Uri(wave.Path, UriKind.Absolute));
+            // Read() verifies the complete package before any samples reach the device boundary.
+            // The native adapter receives the exact float32 samples; no WAV conversion,
+            // clipping, resampling, downmixing, or implicit default-device routing occurs.
+            var format = new WindowsAudioOutputFormat(
+                channel.Signal.SampleRateHz, 1, 32, WindowsAudioSampleEncoding.IeeeFloat);
+            var buffer = new WindowsAudioOutputBuffer(
+                format, MemoryMarshal.AsBytes(channel.Signal.Samples.Span));
+            var session = _playbackOutput.CreateSession(endpoint.Id, buffer);
+            _playbackSession = session;
+            session.Start();
             StopTakePlaybackButton.IsEnabled = true;
             StatusText.Text = $"PLAYING · {channel.MicrophoneId} / channel {channel.ChannelIndex} · " +
-                $"{wave.FrameCount:N0} frames @ {wave.SampleRateHz:N0} Hz · " +
-                $"{wave.ClippedSampleCount:N0} clipped samples in playback derivative · Windows default output. " +
-                "The verified archival .take remains unchanged.";
+                $"{channel.Signal.FrameCount:N0} frames @ {channel.Signal.SampleRateHz:N0} Hz · " +
+                $"endpoint {endpoint.FriendlyName}. Verified archival .take remains unchanged.";
+            _ = ObservePlaybackAsync(session, endpoint.FriendlyName, channel.MicrophoneId, channel.ChannelIndex);
         }
         catch (Exception exception)
         {
-            _pendingPlaybackStart = false;
-            _takePlayer.Close();
-            CleanupPlaybackWave();
             StopTakePlaybackButton.IsEnabled = false;
             StatusText.Text = $"PLAYBACK FAILED · {exception.GetType().Name}: {exception.Message}";
         }
+    }
+
+    private async Task ObservePlaybackAsync(
+        WindowsAudioOutputSession session, string endpointName, string microphoneId, int channelIndex)
+    {
+        WindowsAudioPlaybackResult result;
+        try
+        {
+            result = await session.Completion.ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            result = WindowsAudioPlaybackResult.Failed(exception);
+        }
+
+        try
+        {
+            await session.DisposeAsync().ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            result = WindowsAudioPlaybackResult.Failed(exception);
+        }
+
+        await Dispatcher.InvokeAsync(() =>
+        {
+            if (ReferenceEquals(_playbackSession, session))
+            {
+                _playbackSession = null;
+                StopTakePlaybackButton.IsEnabled = false;
+                StatusText.Text = result.Status switch
+                {
+                    WindowsAudioPlaybackStatus.Completed =>
+                        $"PLAYBACK COMPLETE · {microphoneId} / channel {channelIndex} · {endpointName}.",
+                    WindowsAudioPlaybackStatus.Stopped =>
+                        $"PLAYBACK STOPPED · {microphoneId} / channel {channelIndex} · {endpointName}.",
+                    WindowsAudioPlaybackStatus.Cancelled =>
+                        $"PLAYBACK CANCELLED · {microphoneId} / channel {channelIndex} · {endpointName}.",
+                    _ => $"PLAYBACK FAILED · {result.Exception?.GetType().Name}: {result.Exception?.Message}"
+                };
+            }
+        });
+    }
+
+    private void StopTakePlayback_Click(object sender, RoutedEventArgs e) => StopTakePlayback();
+
+    private void StopTakePlayback()
+    {
+        var session = _playbackSession;
+        if (session is null)
+        {
+            StopTakePlaybackButton.IsEnabled = false;
+            return;
+        }
+
+        session.Stop();
+        StatusText.Text = "STOP REQUESTED · waiting for the selected Windows endpoint to confirm playback stopped.";
     }
 
     private void ExportTake_Click(object sender, RoutedEventArgs e)
@@ -558,27 +599,6 @@ public partial class RecordingSessionWindow : Window
         {
             StatusText.Text = $"EXPORT FAILED · {exception.GetType().Name}: {exception.Message}";
         }
-    }
-
-    private void StopTakePlayback_Click(object sender, RoutedEventArgs e) => StopTakePlayback();
-
-    private void StopTakePlayback()
-    {
-        _pendingPlaybackStart = false;
-        _takePlayer.Stop();
-        _takePlayer.Close();
-        StopTakePlaybackButton.IsEnabled = false;
-        CleanupPlaybackWave();
-    }
-
-    private void CleanupPlaybackWave()
-    {
-        var path = _playbackWavePath;
-        _playbackWavePath = null;
-        if (path is null) return;
-        try { File.Delete(path); }
-        catch (IOException) { /* Temporary playback data is best-effort cleanup. */ }
-        catch (UnauthorizedAccessException) { /* Leave the OS-managed temp file for later cleanup. */ }
     }
 
     private static AcousticPropagationRequest CreateIllustrativePropagationRequest(
