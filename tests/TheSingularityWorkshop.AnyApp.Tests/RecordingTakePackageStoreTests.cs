@@ -1,0 +1,155 @@
+#if WORKSHOP_USE_REPOSITORY_SOURCES
+using SingularitySFX.Core.Acoustics;
+using SingularitySFX.Core.Synthesis;
+using TheSingularityWorkshop.AnyApp.Recording;
+using TheSingularityWorkshop.FSM_UserIO;
+using TheSingularityWorkshop.Physics.Acoustics;
+using Xunit;
+
+namespace TheSingularityWorkshop.AnyApp.Tests;
+
+public sealed class RecordingTakePackageStoreTests
+{
+    [Fact]
+    public void Write_CreatesAtomicPackageThatVerifiesAndRetainsSourceIdentity()
+    {
+        var root = CreateTemporaryDirectory();
+        try
+        {
+            var destination = Path.Combine(root, "episode.take");
+            var take = CreateTake();
+
+            var receipt = RecordingTakePackageStore.Write(destination, take);
+
+            Assert.True(File.Exists(destination));
+            Assert.False(File.Exists(destination + ".pending"));
+            Assert.Equal(destination, receipt.Path);
+            Assert.Equal(take.SessionManifestId, receipt.SessionManifestId);
+            Assert.Equal(take.EndpointId, receipt.EndpointId);
+            Assert.Equal(take.Source.ToString(), receipt.Source);
+            Assert.Equal(take.Manifest.SampleRateHz, receipt.SampleRateHz);
+            Assert.Equal(take.SourceSignal.FrameCount, receipt.SourceFrameCount);
+            Assert.Equal(take.RenderedAudio.FrameCount, receipt.RenderedFrameCount);
+            Assert.Equal(take.RenderedAudio.ChannelCount, receipt.ChannelCount);
+            Assert.Equal(receipt, RecordingTakePackageStore.Verify(destination));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Verify_RejectsChangedPackageBytes()
+    {
+        var root = CreateTemporaryDirectory();
+        try
+        {
+            var destination = Path.Combine(root, "episode.take");
+            RecordingTakePackageStore.Write(destination, CreateTake());
+            var bytes = File.ReadAllBytes(destination);
+            bytes[bytes.Length / 2] ^= 0x40;
+            File.WriteAllBytes(destination, bytes);
+
+            Assert.Throws<InvalidDataException>(() => RecordingTakePackageStore.Verify(destination));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void RecoverPending_PromotesOnlyACompleteVerifiedPackage()
+    {
+        var root = CreateTemporaryDirectory();
+        try
+        {
+            var destination = Path.Combine(root, "episode.take");
+            var original = Path.Combine(root, "original.take");
+            RecordingTakePackageStore.Write(original, CreateTake());
+            File.Move(original, destination + ".pending");
+
+            var recovered = RecordingTakePackageStore.RecoverPending(destination);
+
+            Assert.True(File.Exists(destination));
+            Assert.False(File.Exists(destination + ".pending"));
+            Assert.Equal(destination, recovered.Path);
+            Assert.Equal(recovered, RecordingTakePackageStore.Verify(destination));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Write_NeverOverwritesAnExistingPackage()
+    {
+        var root = CreateTemporaryDirectory();
+        try
+        {
+            var destination = Path.Combine(root, "episode.take");
+            RecordingTakePackageStore.Write(destination, CreateTake());
+
+            Assert.Throws<IOException>(() => RecordingTakePackageStore.Write(destination, CreateTake()));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    private static RecordingRenderedTake CreateTake()
+    {
+        var provenance = new AcousticDataProvenance(
+            "AnyApp durable take test", "1", "MIT", "Synthetic test fixture only", true, true);
+        var frame = new AcousticCoordinateFrame("studio-frame-v1", "metre", "+Z", "right");
+        var venue = new AcousticVenueProfile(
+            "venue-studio", 3, "Illustrative test room", AcousticFidelity.PhysicsModel, frame, provenance);
+        var rig = new AcousticMicrophoneRig("rig-stereo",
+        [
+            new AcousticMicrophone("mic-left", "test", "omnidirectional",
+                new AcousticPosition(5d, 5d, 5d), new AcousticPosition(0d, 0d, -1d), 0),
+            new AcousticMicrophone("mic-right", "test", "omnidirectional",
+                new AcousticPosition(6d, 5d, 5d), new AcousticPosition(0d, 0d, -1d), 1)
+        ]);
+        var session = new RecordingSessionManifest(
+            "session-package-test", 1, "score-r1", "performance-r1",
+            new Dictionary<string, string> { ["source-main"] = "source-r1" },
+            venue, rig, 48_000, "stereo", 42);
+        var request = new AcousticPropagationRequest(
+            "source-main", new AcousticPosition(2d, 5d, 5d), 84d, 1d, venue, rig);
+        var room = new AcousticRoomBox(
+            "studio-room", new AcousticPosition3(0d, 0d, 0d), new AcousticPosition3(20d, 20d, 20d),
+            xMinReflectionCoefficient: 0d, xMaxReflectionCoefficient: 0d,
+            yMinReflectionCoefficient: 0d, yMaxReflectionCoefficient: 0d,
+            zMinReflectionCoefficient: 0d, zMaxReflectionCoefficient: 0d);
+        var binding = new AcousticRoomBinding(
+            "venue-studio", 3, "studio-frame-v1", "studio-geometry-r7",
+            "metre", "+Z", "right", room);
+        var evidence = RecordingPhysicsPropagationAdapter.Calculate(request, new TestResolver(binding));
+        var signal = RenderedSignal.FromSamples(
+            session.SampleRateHz, new ReadOnlyMemory<float>(new float[] { 0.25f, -0.25f, 0.5f, 0f }));
+        var policy = new RecordingAudioConversionPolicy(
+            session.SampleRateHz, 0, RecordingResamplingMode.RejectRateMismatch);
+        var conversion = new RecordingAudioConversionResult(
+            session.Id, AudioCaptureSourceKind.Microphone, "mic-endpoint",
+            session.SampleRateHz, 1, 32, "IeeeFloat", policy, signal);
+        return RecordingTakeRenderer.Render(session, request, conversion, evidence);
+    }
+
+    private static string CreateTemporaryDirectory()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "AnyAppTakeTests-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(path);
+        return path;
+    }
+
+    private sealed class TestResolver(AcousticRoomBinding binding) : IAcousticRoomResolver
+    {
+        public AcousticRoomBinding? Resolve(string venueId, int venueVersion) =>
+            binding.VenueId == venueId && binding.VenueVersion == venueVersion ? binding : null;
+    }
+}
+#endif
