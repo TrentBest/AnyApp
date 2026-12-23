@@ -73,7 +73,7 @@ jobs:
               "explicit resampling policy marker": "linear-interpolation-v1",
               "conversion after stop marker": "The Recording Bay exposes explicit conversion after Stop",
               "bounded retention marker": "128 MiB total and 60 seconds per source",
-              "recording evidence boundary": "A source-mode host adapter now renders one converted source at a time through SFX using exact Physics evidence and emits a digest-bound in-memory take manifest; the Recording Bay UI does not expose that render action yet. No persistent take package, recovery, or playback is claimed yet.",
+              "recording evidence boundary": "A source-mode host adapter now renders one converted source at a time through SFX using exact Physics evidence and emits a digest-bound take manifest. AnyApp can persist that render as a versioned single-file take package: it writes a same-directory pending file, flushes it, appends a SHA-256 integrity digest, verifies the package, and atomically renames it into place. A valid pending package can be recovered after interruption; incomplete or digest-invalid pending data is not promoted. This is a storage/API milestone, not yet a Recording Bay UI action or playback/inspection experience.",
               "StoryBuilder Pages handoff": "https://trentbest.github.io/StoryBuilder/",
               "StoryBuilder handoff": 'href="https://trentbest.github.io/StoryBuilder/"',
               "reduced-motion support": "prefers-reduced-motion",
