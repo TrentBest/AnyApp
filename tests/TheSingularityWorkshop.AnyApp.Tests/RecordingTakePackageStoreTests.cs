@@ -1,4 +1,8 @@
 #if WORKSHOP_USE_REPOSITORY_SOURCES
+using System.Buffers.Binary;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json.Nodes;
 using SingularitySFX.Core.Acoustics;
 using SingularitySFX.Core.Synthesis;
 using TheSingularityWorkshop.AnyApp.Recording;
@@ -215,6 +219,44 @@ public sealed class RecordingTakePackageStoreTests
             File.WriteAllBytes(destination, new byte[16]);
 
             Assert.Throws<InvalidDataException>(() => RecordingTakePackageStore.Read(destination));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Verify_RejectsDuplicateReceiverIdentityWhenOuterDigestIsRecomputed()
+    {
+        var root = CreateTemporaryDirectory();
+        try
+        {
+            var destination = Path.Combine(root, "duplicate-channel.take");
+            RecordingTakePackageStore.Write(destination, CreateTake());
+            var bytes = File.ReadAllBytes(destination);
+
+            var metadataLength = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(8, sizeof(int)));
+            var metadataStart = 8 + sizeof(int);
+            var metadata = JsonNode.Parse(bytes.AsSpan(metadataStart, metadataLength))
+                ?? throw new InvalidDataException("Test fixture metadata was empty.");
+            var channelIndices = metadata["ChannelIndices"]!.AsArray();
+            Assert.Equal(2, channelIndices.Count);
+            channelIndices[1] = channelIndices[0]!.GetValue<int>();
+
+            var changedMetadata = Encoding.UTF8.GetBytes(metadata.ToJsonString());
+            Assert.Equal(metadataLength, changedMetadata.Length);
+            changedMetadata.CopyTo(bytes, metadataStart);
+
+            var contentLength = bytes.Length - 32;
+            var digest = SHA256.HashData(bytes.AsSpan(0, contentLength));
+            digest.CopyTo(bytes, contentLength);
+            File.WriteAllBytes(destination, bytes);
+
+            var exception = Assert.Throws<InvalidDataException>(() =>
+                RecordingTakePackageStore.Verify(destination));
+
+            Assert.Contains("v1 contract", exception.Message, StringComparison.Ordinal);
         }
         finally
         {
