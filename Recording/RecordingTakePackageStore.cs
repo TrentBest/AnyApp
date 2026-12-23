@@ -1,3 +1,4 @@
+using System.IO;
 #if WORKSHOP_USE_REPOSITORY_SOURCES
 using System.Buffers.Binary;
 using System.Security.Cryptography;
