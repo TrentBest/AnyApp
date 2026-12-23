@@ -387,6 +387,37 @@ public partial class RecordingSessionWindow : Window
         }
     }
 
+    private void VerifyTake_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Verify an AnyApp rendered take",
+            DefaultExt = ".take",
+            CheckFileExists = true,
+            Multiselect = false,
+            Filter = "AnyApp rendered take (*.take)|*.take|All files (*.*)|*.*"
+        };
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        try
+        {
+            var receipt = RecordingTakePackageStore.Verify(dialog.FileName);
+            StatusText.Text = $"TAKE VERIFIED · {receipt.Source} · {receipt.LengthBytes:N0} bytes · SHA-256 {receipt.Sha256}";
+            ConvertedSignalText.Text =
+                $"Verified package · session {receipt.SessionManifestId} · endpoint {receipt.EndpointId} · " +
+                $"{receipt.SourceFrameCount:N0} source frames @ {receipt.SampleRateHz:N0} Hz · " +
+                $"{receipt.RenderedFrameCount:N0} rendered frames · {receipt.ChannelCount} channels · " +
+                $"native {receipt.NativeSampleRateHz:N0} Hz / {receipt.NativeChannelCount} ch / " +
+                $"{receipt.NativeBitsPerSample}-bit {receipt.NativeEncoding} · selected channel " +
+                $"{receipt.SelectedChannelIndex} · {receipt.ResamplingPolicy}. Integrity verified; audio is not reconstructed or played.";
+        }
+        catch (Exception exception)
+        {
+            StatusText.Text = $"TAKE VERIFICATION FAILED · {exception.GetType().Name}: {exception.Message}";
+        }
+    }
+
     private static AcousticPropagationRequest CreateIllustrativePropagationRequest(
         RecordingSessionManifest manifest, AudioCaptureSourceKind source) =>
         new(
