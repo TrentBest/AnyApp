@@ -60,6 +60,9 @@ public sealed class RecordingTakePackageStoreTests
             Assert.Equal(take.SourceSignal.SampleRateHz, reconstructed.SourceSignal.SampleRateHz);
             Assert.Equal(take.SourceSignal.Samples.ToArray(), reconstructed.SourceSignal.Samples.ToArray());
             Assert.Equal(take.RenderedAudio.ChannelCount, reconstructed.Channels.Count);
+            Assert.Equal(take.RenderedAudio.SampleRateHz, reconstructed.RenderedAudio.SampleRateHz);
+            Assert.Equal(take.RenderedAudio.FrameCount, reconstructed.RenderedAudio.FrameCount);
+            Assert.Equal(take.RenderedAudio.ChannelCount, reconstructed.RenderedAudio.ChannelCount);
             foreach (var expected in take.RenderedAudio.Channels)
             {
                 var actual = Assert.Single(reconstructed.Channels, channel => channel.ChannelIndex == expected.ChannelIndex);
