@@ -180,6 +180,45 @@ public sealed class RecordingTakePackageStoreTests
         }
     }
 
+
+    [Fact]
+    public void Verify_RejectsOversizedPackageBeforeHashingOrParsing()
+    {
+        var root = CreateTemporaryDirectory();
+        try
+        {
+            var destination = Path.Combine(root, "oversized.take");
+            using (var stream = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                stream.SetLength(256L * 1024 * 1024 + 1);
+
+            var exception = Assert.Throws<InvalidDataException>(() =>
+                RecordingTakePackageStore.Verify(destination));
+
+            Assert.Contains("256 MiB", exception.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Read_RejectsTruncatedPackageBeforeReturningSignals()
+    {
+        var root = CreateTemporaryDirectory();
+        try
+        {
+            var destination = Path.Combine(root, "truncated.take");
+            File.WriteAllBytes(destination, new byte[16]);
+
+            Assert.Throws<InvalidDataException>(() => RecordingTakePackageStore.Read(destination));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     private static RecordingRenderedTake CreateTake()
     {
         var provenance = new AcousticDataProvenance(
