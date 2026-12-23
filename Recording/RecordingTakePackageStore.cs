@@ -212,6 +212,15 @@ public static class RecordingTakePackageStore
             metadata.ChannelCount < 1 ||
             !Enum.TryParse<AudioCaptureSourceKind>(metadata.Source, out var sourceKind) ||
             !Enum.IsDefined(sourceKind) ||
+            metadata.NativeSampleRateHz < 1 ||
+            metadata.NativeChannelCount < 1 ||
+            metadata.NativeBitsPerSample < 8 ||
+            string.IsNullOrWhiteSpace(metadata.NativeEncoding) ||
+            metadata.ConversionTargetSampleRateHz != metadata.SampleRateHz ||
+            metadata.SelectedChannelIndex < 0 || metadata.SelectedChannelIndex >= metadata.NativeChannelCount ||
+            string.IsNullOrWhiteSpace(metadata.ResamplingPolicy) ||
+            string.IsNullOrWhiteSpace(metadata.SampleInterpretation) ||
+            string.IsNullOrWhiteSpace(metadata.ChannelPolicy) ||
             metadata.MicrophoneIds is null ||
             metadata.ChannelIndices is null ||
             metadata.MicrophoneIds.Length != metadata.ChannelCount ||
