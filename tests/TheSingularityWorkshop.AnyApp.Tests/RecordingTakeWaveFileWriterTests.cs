@@ -15,7 +15,7 @@ public sealed class RecordingTakeWaveFileWriterTests
         try
         {
             var path = Path.Combine(root, "channel.wav");
-            var signal = new RenderedSignal(48_000, new float[] { -1.2f, -0.5f, 0f, 0.5f, 1.2f });
+            var signal = RenderedSignal.FromSamples(48_000, new ReadOnlyMemory<float>(new float[] { -1.2f, -0.5f, 0f, 0.5f, 1.2f }));
 
             var receipt = RecordingTakeWaveFileWriter.WriteMonoPcm16(path, signal);
             var bytes = File.ReadAllBytes(path);
