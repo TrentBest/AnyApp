@@ -371,7 +371,7 @@ public partial class RecordingSessionWindow : Window
 
         try
         {
-            var request = CreateIllustrativePropagationRequest(_session.Manifest);
+            var request = CreateIllustrativePropagationRequest(_session.Manifest, source);
             var evidence = RecordingPhysicsPropagationAdapter.Calculate(
                 request, new IllustrativeRoomResolver(_session.Manifest.Venue));
             var take = RecordingTakeRenderer.Render(
@@ -388,14 +388,13 @@ public partial class RecordingSessionWindow : Window
     }
 
     private static AcousticPropagationRequest CreateIllustrativePropagationRequest(
-        RecordingSessionManifest manifest) =>
+        RecordingSessionManifest manifest, AudioCaptureSourceKind source) =>
         new(
-            "anyapp-local-source", new AcousticPosition(2d, 1.5d, 2d),
+            $"capture.{source}", new AcousticPosition(2d, 1.5d, 2d),
             84d, 1d, manifest.Venue, manifest.MicrophoneRig);
 
     private sealed class IllustrativeRoomResolver(AcousticVenueProfile venue) : IAcousticRoomResolver
     {
-        private readonly AcousticCoordinateFrame _frame = venue.CoordinateFrame;
         private readonly AcousticRoomBinding _binding = CreateBinding(venue);
 
         public AcousticRoomBinding? Resolve(string venueId, int venueVersion) =>
