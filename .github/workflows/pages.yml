@@ -73,7 +73,7 @@ jobs:
               "explicit resampling policy marker": "linear-interpolation-v1",
               "conversion after stop marker": "The Recording Bay exposes explicit conversion after Stop",
               "bounded retention marker": "128 MiB total and 60 seconds per source",
-              "recording evidence boundary": "The Recording Bay now exposes explicit per-source RENDER + SAVE actions: after Stop and explicit mono conversion, it creates Physics evidence against clearly labelled illustrative room geometry, renders through SFX, and writes a locally verified .take package. Playback/inspection and CreatorNetwork handoff remain future work.",
+              "recording evidence boundary": "The Recording Bay now exposes explicit per-source RENDER + SAVE actions: after Stop and explicit mono conversion, it creates Physics evidence against clearly labelled illustrative room geometry, renders through SFX, and writes a locally verified .take package. Saved takes can be reopened for integrity verification and metadata inspection; audio reconstruction/playback and CreatorNetwork handoff remain future work.",
               "StoryBuilder Pages handoff": "https://trentbest.github.io/StoryBuilder/",
               "StoryBuilder handoff": 'href="https://trentbest.github.io/StoryBuilder/"',
               "reduced-motion support": "prefers-reduced-motion",
