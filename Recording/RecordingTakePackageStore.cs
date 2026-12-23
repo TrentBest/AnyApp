@@ -37,6 +37,8 @@ public static class RecordingTakePackageStore
     private static readonly byte[] Magic = "ANYTAKE1"u8.ToArray();
     private const int DigestLength = 32;
     private const int MaximumMetadataBytes = 1024 * 1024;
+    // Bound disk, hashing, and future reconstruction work before reading or allocating payload buffers.
+    private const long MaximumPackageBytes = 256L * 1024 * 1024;
 
     private sealed record PackageMetadata(
         string Schema,
@@ -123,6 +125,13 @@ public static class RecordingTakePackageStore
         var metadataBytes = JsonSerializer.SerializeToUtf8Bytes(metadata);
         if (metadataBytes.Length > MaximumMetadataBytes)
             throw new InvalidDataException("The take metadata exceeds the supported package limit.");
+        var payloadBytes = checked(
+            (long)take.SourceSignal.FrameCount * sizeof(float) +
+            (long)take.RenderedAudio.FrameCount * channels.Length * sizeof(float));
+        var packageBytes = checked((long)Magic.Length + sizeof(int) + metadataBytes.Length +
+            payloadBytes + DigestLength);
+        if (packageBytes > MaximumPackageBytes)
+            throw new InvalidDataException("The take package exceeds the 256 MiB resource limit.");
 
         try
         {
@@ -174,6 +183,8 @@ public static class RecordingTakePackageStore
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         if (stream.Length < Magic.Length + sizeof(int) + DigestLength)
             throw new InvalidDataException("The take package is truncated.");
+        if (stream.Length > MaximumPackageBytes)
+            throw new InvalidDataException("The take package exceeds the 256 MiB resource limit.");
 
         var contentLength = stream.Length - DigestLength;
         stream.Position = contentLength;
