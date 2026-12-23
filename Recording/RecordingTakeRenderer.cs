@@ -17,7 +17,14 @@ public sealed record RecordingRenderedTake(
     RenderedSignal SourceSignal,
     MultiChannelRenderedSignal RenderedAudio,
     RenderedTakeManifest Manifest,
-    string PropagationEvidenceSha256);
+    string PropagationEvidenceSha256)
+{
+    public int NativeSampleRateHz { get; init; }
+    public int NativeChannelCount { get; init; }
+    public int NativeBitsPerSample { get; init; }
+    public string NativeEncoding { get; init; } = string.Empty;
+    public RecordingAudioConversionPolicy ConversionPolicy { get; init; } = null!;
+}
 
 /// <summary>
 /// Host orchestration from one explicitly converted capture source through the
@@ -58,7 +65,14 @@ public static class RecordingTakeRenderer
             conversion.Signal,
             rendered,
             manifest,
-            propagationEvidence.EvidenceSha256);
+            propagationEvidence.EvidenceSha256)
+        {
+            NativeSampleRateHz = conversion.NativeSampleRateHz,
+            NativeChannelCount = conversion.NativeChannelCount,
+            NativeBitsPerSample = conversion.NativeBitsPerSample,
+            NativeEncoding = conversion.NativeEncoding,
+            ConversionPolicy = conversion.Policy
+        };
     }
 }
 #endif
