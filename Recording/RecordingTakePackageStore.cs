@@ -4,6 +4,7 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text.Json;
 using SingularitySFX.Core.Acoustics;
+using SingularitySFX.Core.Synthesis;
 using TheSingularityWorkshop.FSM_UserIO;
 
 namespace TheSingularityWorkshop.AnyApp.Recording;
@@ -32,6 +33,15 @@ public sealed record RecordingTakePackageReceipt(
 /// pending file is flushed before an atomic rename publishes the completed package.
 /// Recovery never promotes a partial or digest-invalid pending file.
 /// </summary>
+/// <summary>One independently addressable receiver channel reconstructed from a verified take package.</summary>
+public sealed record RecordingTakePackageChannel(string MicrophoneId, int ChannelIndex, RenderedSignal Signal);
+
+/// <summary>Decoded audio signals and integrity receipt from one verified take package.</summary>
+public sealed record RecordingTakePackageReadResult(
+    RecordingTakePackageReceipt Receipt,
+    RenderedSignal SourceSignal,
+    IReadOnlyList<RecordingTakePackageChannel> Channels);
+
 public static class RecordingTakePackageStore
 {
     private static readonly byte[] Magic = "ANYTAKE1"u8.ToArray();
@@ -272,6 +282,55 @@ public static class RecordingTakePackageStore
             metadata.SourceFrameCount, metadata.RenderedFrameCount, metadata.ChannelCount,
             metadata.NativeSampleRateHz, metadata.NativeChannelCount, metadata.NativeBitsPerSample,
             metadata.NativeEncoding, metadata.SelectedChannelIndex, metadata.ResamplingPolicy);
+    }
+
+    /// <summary>
+    /// Verifies the complete package before reconstructing the original source signal
+    /// and each receiver channel. Channels remain independent and retain their IDs.
+    /// </summary>
+    public static RecordingTakePackageReadResult Read(string packagePath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(packagePath);
+        var path = Path.GetFullPath(packagePath);
+        // Hold a read-only sharing lock across verification and decoding so the bytes
+        // cannot be replaced between the integrity gate and reconstruction.
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        var receipt = Verify(path);
+        stream.Position = 0;
+        using var reader = new BinaryReader(stream, System.Text.Encoding.UTF8, leaveOpen: true);
+        if (!reader.ReadBytes(Magic.Length).AsSpan().SequenceEqual(Magic))
+            throw new InvalidDataException("The take package changed after verification.");
+        var metadataLength = reader.ReadInt32();
+        var metadataBytes = reader.ReadBytes(metadataLength);
+        if (metadataBytes.Length != metadataLength)
+            throw new InvalidDataException("The take package metadata changed after verification.");
+        var metadata = JsonSerializer.Deserialize<PackageMetadata>(metadataBytes)
+            ?? throw new InvalidDataException("The take package metadata is empty.");
+
+        var source = new RenderedSignal(metadata.SampleRateHz, ReadSamples(reader, metadata.SourceFrameCount));
+        var channels = new RecordingTakePackageChannel[metadata.ChannelCount];
+        for (var index = 0; index < channels.Length; index++)
+        {
+            channels[index] = new RecordingTakePackageChannel(
+                metadata.MicrophoneIds[index],
+                metadata.ChannelIndices[index],
+                new RenderedSignal(metadata.SampleRateHz, ReadSamples(reader, metadata.RenderedFrameCount)));
+        }
+
+        return new RecordingTakePackageReadResult(receipt, source, Array.AsReadOnly(channels));
+    }
+
+    private static float[] ReadSamples(BinaryReader reader, int frameCount)
+    {
+        var samples = new float[frameCount];
+        for (var index = 0; index < samples.Length; index++)
+        {
+            var sample = reader.ReadSingle();
+            if (!float.IsFinite(sample))
+                throw new InvalidDataException("The take package contains non-finite audio samples.");
+            samples[index] = sample;
+        }
+        return samples;
     }
 
     /// <summary>
