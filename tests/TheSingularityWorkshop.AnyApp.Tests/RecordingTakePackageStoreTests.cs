@@ -90,6 +90,30 @@ public sealed class RecordingTakePackageStoreTests
     }
 
     [Fact]
+    public void RecoverPending_PreservesAnInvalidPendingPackageForInspection()
+    {
+        var root = CreateTemporaryDirectory();
+        try
+        {
+            var destination = Path.Combine(root, "episode.take");
+            var original = Path.Combine(root, "original.take");
+            RecordingTakePackageStore.Write(original, CreateTake());
+            File.Move(original, destination + ".pending");
+            var bytes = File.ReadAllBytes(destination + ".pending");
+            bytes[bytes.Length / 2] ^= 0x20;
+            File.WriteAllBytes(destination + ".pending", bytes);
+
+            Assert.Throws<InvalidDataException>(() => RecordingTakePackageStore.RecoverPending(destination));
+            Assert.False(File.Exists(destination));
+            Assert.True(File.Exists(destination + ".pending"));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void Write_NeverOverwritesAnExistingPackage()
     {
         var root = CreateTemporaryDirectory();
