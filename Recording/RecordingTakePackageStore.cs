@@ -40,6 +40,7 @@ public sealed record RecordingTakePackageChannel(string MicrophoneId, int Channe
 public sealed record RecordingTakePackageReadResult(
     RecordingTakePackageReceipt Receipt,
     RenderedSignal SourceSignal,
+    MultiChannelRenderedSignal RenderedAudio,
     IReadOnlyList<RecordingTakePackageChannel> Channels);
 
 public static class RecordingTakePackageStore
@@ -323,7 +324,12 @@ public static class RecordingTakePackageStore
                     metadata.SampleRateHz, new ReadOnlyMemory<float>(ReadSamples(reader, metadata.RenderedFrameCount))));
         }
 
-        return new RecordingTakePackageReadResult(receipt, source, Array.AsReadOnly(channels));
+        var renderedAudio = MultiChannelRenderedSignal.FromChannels(
+            metadata.SampleRateHz,
+            channels.Select(channel => new RenderedChannel(
+                channel.MicrophoneId, channel.ChannelIndex, channel.Signal)));
+        return new RecordingTakePackageReadResult(
+            receipt, source, renderedAudio, Array.AsReadOnly(channels));
     }
 
     private static float[] ReadSamples(BinaryReader reader, int frameCount)
