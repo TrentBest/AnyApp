@@ -481,8 +481,8 @@ public partial class RecordingSessionWindow : Window
 
             var temporaryWave = Path.Combine(
                 Path.GetTempPath(), $"AnyAppTakePlayback-{Guid.NewGuid():N}.wav");
+            _playbackWavePath = temporaryWave;
             var wave = RecordingTakeWaveFileWriter.WriteMonoPcm16(temporaryWave, channel.Signal);
-            _playbackWavePath = wave.Path;
             _pendingPlaybackStart = true;
             _takePlayer.Open(new Uri(wave.Path, UriKind.Absolute));
             StopTakePlaybackButton.IsEnabled = true;
