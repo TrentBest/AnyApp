@@ -39,7 +39,7 @@
                            Foreground="#79D9B0"
                            FontFamily="Consolas"
                            FontWeight="Bold"/>
-                <TextBlock Text="Captured buffers remain in memory in this process, capped at 128 MiB total and 60 seconds per source. No upload, publication, file write, or automatic creator-project handoff occurs. Native sample formats are preserved as metadata and bytes; conversion, acoustic rendering, and persistent take packaging are not yet enabled."
+                <TextBlock Text="Captured buffers remain in memory in this process, capped at 128 MiB total and 60 seconds per source. Capture never uploads or publishes. After Stop, choose one channel and an explicit rate policy, then use RENDER + SAVE for an independently rendered source take. The host uses illustrative room geometry—not measured acoustic calibration—and writes a verified local .take package. Playback and CreatorNetwork handoff are not yet available."
                            Foreground="#C4D4E1"
                            TextWrapping="Wrap"
                            Margin="0,5,0,0"/>
@@ -112,7 +112,7 @@
                                     <Button x:Name="ConvertMicrophoneButton" Content="PREPARE MIC MONO" Click="ConvertMicrophone_Click" Padding="12,7" Margin="0,0,8,0" Background="#123B4A" Foreground="#D7F6FF" BorderBrush="#58C7FA" IsEnabled="False"/>
                                     <Button x:Name="ConvertSystemAudioButton" Content="PREPARE SYSTEM MONO" Click="ConvertSystemAudio_Click" Padding="12,7" Background="#2B2340" Foreground="#E8DDFF" BorderBrush="#9E83D8" IsEnabled="False"/>
                                 </WrapPanel>
-                                <TextBlock x:Name="ConvertedSignalText" Text="No converted signal prepared. Conversion remains in memory; no render or file write occurs." Foreground="#A8BBCB" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                                <TextBlock x:Name="ConvertedSignalText" Text="No converted signal prepared. After conversion, render and save one source as a verified local take package." Foreground="#A8BBCB" TextWrapping="Wrap" Margin="0,10,0,0"/>
                                 <WrapPanel Margin="0,10,0,0">
                                     <Button x:Name="RenderSaveMicrophoneButton" Content="RENDER + SAVE MIC TAKE" Click="RenderSaveMicrophone_Click" Padding="12,7" Margin="0,0,8,0" Background="#123B4A" Foreground="#D7F6FF" BorderBrush="#58C7FA" IsEnabled="False"/>
                                     <Button x:Name="RenderSaveSystemAudioButton" Content="RENDER + SAVE SYSTEM TAKE" Click="RenderSaveSystemAudio_Click" Padding="12,7" Background="#2B2340" Foreground="#E8DDFF" BorderBrush="#9E83D8" IsEnabled="False"/>
