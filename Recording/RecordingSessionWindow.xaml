@@ -39,7 +39,7 @@
                            Foreground="#79D9B0"
                            FontFamily="Consolas"
                            FontWeight="Bold"/>
-                <TextBlock Text="Captured buffers remain in memory in this process, capped at 128 MiB total and 60 seconds per source. Capture never uploads or publishes. After Stop, choose one channel and an explicit rate policy, then use RENDER + SAVE for an independently rendered source take. The host uses illustrative room geometry—not measured acoustic calibration—and writes a verified local .take package. Playback and CreatorNetwork handoff are not yet available."
+                <TextBlock Text="Captured buffers remain in memory in this process, capped at 128 MiB total and 60 seconds per source. Capture never uploads or publishes. After Stop, choose one channel and an explicit rate policy, then use RENDER + SAVE for an independently rendered source take. The host uses illustrative room geometry—not measured acoustic calibration—and writes a verified local .take package. A saved take can now be reconstructed after integrity verification; select a receiver channel to play a temporary mono PCM16 derivative through the Windows default playback device. The archival float32 package remains unchanged. CreatorNetwork handoff is not yet available."
                            Foreground="#C4D4E1"
                            TextWrapping="Wrap"
                            Margin="0,5,0,0"/>
@@ -117,6 +117,10 @@
                                     <Button x:Name="RenderSaveMicrophoneButton" Content="RENDER + SAVE MIC TAKE" Click="RenderSaveMicrophone_Click" Padding="12,7" Margin="0,0,8,0" Background="#123B4A" Foreground="#D7F6FF" BorderBrush="#58C7FA" IsEnabled="False"/>
                                     <Button x:Name="RenderSaveSystemAudioButton" Content="RENDER + SAVE SYSTEM TAKE" Click="RenderSaveSystemAudio_Click" Padding="12,7" Background="#2B2340" Foreground="#E8DDFF" BorderBrush="#9E83D8" IsEnabled="False"/>
                                     <Button x:Name="VerifyTakeButton" Content="VERIFY SAVED TAKE" Click="VerifyTake_Click" Padding="12,7" Margin="8,0,0,0" Background="#1B302B" Foreground="#D8F5E8" BorderBrush="#79D9B0"/>
+                                    <TextBlock Text="RECEIVER CHANNEL" Foreground="#8CA6BB" VerticalAlignment="Center" Margin="14,0,8,0"/>
+                                    <TextBox x:Name="RenderedChannelIndexBox" Text="0" Width="48" Height="30" VerticalContentAlignment="Center" Margin="0,0,8,0"/>
+                                    <Button x:Name="PlayTakeButton" Content="PLAY VERIFIED CHANNEL" Click="PlayTake_Click" Padding="12,7" Background="#123B4A" Foreground="#D7F6FF" BorderBrush="#58C7FA"/>
+                                    <Button x:Name="StopTakePlaybackButton" Content="STOP PLAYBACK" Click="StopTakePlayback_Click" Padding="12,7" Margin="8,0,0,0" Background="#3A2028" Foreground="#FFE0E4" BorderBrush="#B85B6C" IsEnabled="False"/>
                                 </WrapPanel>
                             </StackPanel>
                         </Border>
