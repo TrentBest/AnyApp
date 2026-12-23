@@ -3,6 +3,7 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text.Json;
 using SingularitySFX.Core.Acoustics;
+using TheSingularityWorkshop.FSM_UserIO;
 
 namespace TheSingularityWorkshop.AnyApp.Recording;
 
