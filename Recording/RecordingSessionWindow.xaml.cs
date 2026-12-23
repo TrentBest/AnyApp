@@ -452,9 +452,15 @@ public partial class RecordingSessionWindow : Window
             return;
         }
 
-        try
+        if (_playbackSession is not null)
         {
             StopTakePlayback();
+            StatusText.Text = "PLAYBACK STOPPING · wait for endpoint confirmation before starting another take.";
+            return;
+        }
+
+        try
+        {
             var package = RecordingTakePackageStore.Read(dialog.FileName);
             var channel = package.Channels.SingleOrDefault(candidate => candidate.ChannelIndex == channelIndex);
             if (channel is null)
