@@ -31,6 +31,12 @@ public sealed class RecordingTakePackageStoreTests
             Assert.Equal(take.SourceSignal.FrameCount, receipt.SourceFrameCount);
             Assert.Equal(take.RenderedAudio.FrameCount, receipt.RenderedFrameCount);
             Assert.Equal(take.RenderedAudio.ChannelCount, receipt.ChannelCount);
+            Assert.Equal(48_000, receipt.NativeSampleRateHz);
+            Assert.Equal(1, receipt.NativeChannelCount);
+            Assert.Equal(32, receipt.NativeBitsPerSample);
+            Assert.Equal("IeeeFloat", receipt.NativeEncoding);
+            Assert.Equal(0, receipt.SelectedChannelIndex);
+            Assert.Equal("reject-rate-mismatch-v1", receipt.ResamplingPolicy);
             Assert.Equal(receipt, RecordingTakePackageStore.Verify(destination));
         }
         finally
