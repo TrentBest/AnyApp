@@ -186,6 +186,10 @@ public static class RecordingTakePackageStore
             metadata.SampleRateHz is < 8_000 or > 192_000 ||
             metadata.SourceFrameCount < 1 || metadata.RenderedFrameCount < metadata.SourceFrameCount ||
             metadata.ChannelCount < 1 ||
+            !Enum.TryParse<AudioCaptureSourceKind>(metadata.Source, out var sourceKind) ||
+            !Enum.IsDefined(sourceKind) ||
+            metadata.MicrophoneIds is null ||
+            metadata.ChannelIndices is null ||
             metadata.MicrophoneIds.Length != metadata.ChannelCount ||
             metadata.ChannelIndices.Length != metadata.ChannelCount ||
             metadata.MicrophoneIds.Any(string.IsNullOrWhiteSpace) ||
