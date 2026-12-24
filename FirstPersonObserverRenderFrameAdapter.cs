@@ -56,12 +56,14 @@ public static class FirstPersonObserverRenderFrameAdapter
         return new RenderFrame(
             renderView,
             selectedCommands,
+            sourceId,
+            sourceRevision,
             Array.Empty<RenderImageComposition>(),
+            observerId,
+            observer.Revision,
             observer.CoordinateFrame,
             observer.SpatialUnit,
-            sourceRevisionId)
-        {
-        };
+            sourceRevisionId);
     }
 
     private static Vector3 ToFiniteVector(double x, double y, double z, string parameterName)
