@@ -36,6 +36,7 @@ public static class FirstPersonObserverRenderFrameAdapter
 
         var position = ToFiniteVector(observer.X, observer.Y, observer.Z, nameof(observer));
         if (!double.IsFinite(observer.YawDegrees) ||
+            observer.YawDegrees is < -180d or >= 180d ||
             !double.IsFinite(observer.PitchDegrees) ||
             observer.PitchDegrees is < -80d or > 80d)
         {
