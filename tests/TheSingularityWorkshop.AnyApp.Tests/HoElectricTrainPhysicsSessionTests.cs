@@ -1,4 +1,5 @@
 #if WORKSHOP_USE_REPOSITORY_SOURCES
+using Xunit;
 using TheSingularityWorkshop.AnyApp.Railway;
 using TheSingularityWorkshop.Physics.Mechanics;
 
