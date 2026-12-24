@@ -79,13 +79,13 @@ public sealed class WpfFirstPersonInputAdapter : IDisposable
         if (!IsMovementKey(key))
             return;
 
-        _heldKeys.Remove(key);
-        if (_heldKeys.Count == 0)
+        var wasHeld = _heldKeys.Remove(key);
+        if (wasHeld && _heldKeys.Count == 0)
         {
             _movementTimer.Stop();
             ReleaseKeyboardLease();
         }
-        args.Handled = !IsTextEntryTarget(Keyboard.FocusedElement);
+        args.Handled = wasHeld;
     }
 
     private void OnMouseDown(object sender, MouseButtonEventArgs args)
