@@ -277,6 +277,12 @@ The Forge manifest declares:
 
 AnyApp validates that intent against its host grammar before composition. This is a host integration; it does not create an upward dependency chain between the foundation packages.
 
+## HO model railway Physics host adapter
+
+The native source-mode host now has a fixed-step adapter over Physics' HO electric train solver. It samples track grade and electrical supply at the train's Physics-integrated route distance, then returns the authoritative state and force/power/slip evidence. Controller commands remain intent; no spline or render transform drives motion. See [HO model railway native Physics adapter](docs/HO_MODEL_RAILWAY_NATIVE_PHYSICS.md).
+
+**Boundary:** this adapter is not yet connected to the browser Model Railway playback loop. The current Pages train controller remains kinematic until a real host request/observation bridge invokes the C# solver. No duplicate JavaScript physics engine or NuGet package was added.
+
 ## Physical baseline
 
 AnyApp remains a proving ground rather than a finished product. Its current physical measurements are therefore baselines, not promises of final distribution size:
