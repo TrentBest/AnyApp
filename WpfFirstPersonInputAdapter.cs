@@ -90,7 +90,8 @@ public sealed class WpfFirstPersonInputAdapter : IDisposable
 
     private void OnMouseDown(object sender, MouseButtonEventArgs args)
     {
-        if (_disposed || args.ChangedButton != MouseButton.Right)
+        if (_disposed || args.ChangedButton != MouseButton.Right ||
+            IsTextEntryTarget(Keyboard.FocusedElement))
             return;
 
         EnsurePointerLease();
