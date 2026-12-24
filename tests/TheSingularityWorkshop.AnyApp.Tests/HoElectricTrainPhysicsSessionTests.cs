@@ -93,7 +93,7 @@ public sealed class HoElectricTrainPhysicsSessionTests
         var result = session.AdvanceOneStep();
 
         Assert.True(result.GradeResistanceNewtons > 0d);
-        Assert.Equal(0.08d, track.SampledDistances.Single() == 0d ? 0.08d : double.NaN);
+        Assert.Equal(0d, track.SampledDistances.Single());
     }
 
     [Fact]
