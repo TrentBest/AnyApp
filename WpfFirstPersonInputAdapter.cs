@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
 using TheSingularityWorkshop.FSM_UserIO;
@@ -43,10 +45,12 @@ public sealed class WpfFirstPersonInputAdapter : IDisposable
         _window.PreviewMouseDown += OnMouseDown;
         _window.PreviewMouseUp += OnMouseUp;
         _window.PreviewMouseMove += OnMouseMove;
+        _window.PreviewGotKeyboardFocus += OnPreviewGotKeyboardFocus;
         _window.Deactivated += OnDeactivated;
         _window.Activated += OnActivated;
         _window.Closed += OnClosed;
         _window.LostKeyboardFocus += OnLostKeyboardFocus;
+        _window.LostMouseCapture += OnLostMouseCapture;
     }
 
     /// <summary>Raised after an accepted observer update; subscribers receive an immutable snapshot.</summary>
@@ -54,7 +58,8 @@ public sealed class WpfFirstPersonInputAdapter : IDisposable
 
     private void OnKeyDown(object sender, KeyEventArgs args)
     {
-        if (_disposed || args.Key is Key.Escape or Key.LeftAlt or Key.RightAlt)
+        if (_disposed || args.Key is Key.Escape or Key.LeftAlt or Key.RightAlt ||
+            IsTextEntryTarget(Keyboard.FocusedElement))
             return;
 
         var key = args.Key == Key.System ? args.SystemKey : args.Key;
@@ -80,7 +85,7 @@ public sealed class WpfFirstPersonInputAdapter : IDisposable
             _movementTimer.Stop();
             ReleaseKeyboardLease();
         }
-        args.Handled = true;
+        args.Handled = !IsTextEntryTarget(Keyboard.FocusedElement);
     }
 
     private void OnMouseDown(object sender, MouseButtonEventArgs args)
@@ -90,13 +95,18 @@ public sealed class WpfFirstPersonInputAdapter : IDisposable
 
         EnsurePointerLease();
         _lastPointer = args.GetPosition(_window);
-        Mouse.Capture(_window, CaptureMode.Element);
+        if (!Mouse.Capture(_window, CaptureMode.Element))
+        {
+            ReleasePointerLease();
+            return;
+        }
         args.Handled = true;
     }
 
     private void OnMouseMove(object sender, MouseEventArgs args)
     {
-        if (_disposed || _pointerLease is null || args.RightButton != MouseButtonState.Pressed)
+        if (_disposed || _pointerLease is null || Mouse.Captured != _window ||
+            args.RightButton != MouseButtonState.Pressed)
             return;
 
         var current = args.GetPosition(_window);
@@ -117,6 +127,12 @@ public sealed class WpfFirstPersonInputAdapter : IDisposable
             Mouse.Capture(null);
         ReleasePointerLease();
         args.Handled = true;
+    }
+
+    private void OnLostMouseCapture(object sender, MouseEventArgs args)
+    {
+        if (_pointerLease is not null && Mouse.Captured != _window)
+            ReleasePointerLease();
     }
 
     private void OnMovementTick(object? sender, EventArgs args)
@@ -178,10 +194,19 @@ public sealed class WpfFirstPersonInputAdapter : IDisposable
     }
 
     private void OnDeactivated(object? sender, EventArgs args) => SuspendInput();
+
     private void OnLostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs args)
     {
         if (args.NewFocus is null)
             SuspendInput();
+    }
+
+    private void OnPreviewGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs args)
+    {
+        if (IsTextEntryTarget(args.NewFocus))
+            SuspendInput();
+        else if (!_disposed)
+            _controller.RegainFocus();
     }
 
     private void OnActivated(object? sender, EventArgs args)
@@ -203,6 +228,9 @@ public sealed class WpfFirstPersonInputAdapter : IDisposable
         _controller.LoseFocus();
     }
 
+    private static bool IsTextEntryTarget(IInputElement? target) =>
+        target is TextBoxBase or PasswordBox or ComboBox { IsEditable: true };
+
     private static bool IsMovementKey(Key key) =>
         key is Key.W or Key.A or Key.S or Key.D or Key.Up or Key.Down or Key.Left or Key.Right;
 
@@ -218,9 +246,11 @@ public sealed class WpfFirstPersonInputAdapter : IDisposable
         _window.PreviewMouseDown -= OnMouseDown;
         _window.PreviewMouseUp -= OnMouseUp;
         _window.PreviewMouseMove -= OnMouseMove;
+        _window.PreviewGotKeyboardFocus -= OnPreviewGotKeyboardFocus;
         _window.Deactivated -= OnDeactivated;
         _window.Activated -= OnActivated;
         _window.Closed -= OnClosed;
         _window.LostKeyboardFocus -= OnLostKeyboardFocus;
+        _window.LostMouseCapture -= OnLostMouseCapture;
     }
 }
