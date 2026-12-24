@@ -54,6 +54,19 @@ public sealed class FirstPersonObserverRenderFrameAdapterTests
     }
 
     [Fact]
+    public void AdapterRejectsUnnormalizedYawBeforeMatrixConversion()
+    {
+        var observer = new FirstPersonObserverSnapshot(
+            0, 0, 0, 1e300, 0, "world", "metre", 0, DateTimeOffset.UnixEpoch);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            FirstPersonObserverRenderFrameAdapter.Create(
+                "player", observer, "scene", 1,
+                Array.Empty<TheSingularityWorkshop.Renderer.RenderDrawCommand>(),
+                Matrix4x4.Identity));
+    }
+
+    [Fact]
     public void AdapterRejectsDefaultProjectionInsteadOfInventingBackendClipConventions()
     {
         var observer = new FirstPersonObserverSnapshot(
