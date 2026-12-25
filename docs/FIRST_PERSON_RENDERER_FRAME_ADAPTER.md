@@ -76,12 +76,11 @@ walkable spaces. It:
 - resolves X then Z against rectangular obstacles, allowing wall sliding;
 - rejects non-finite/empty room and obstacle bounds.
 
-The new tests exercise the 40 m × 28 m Grand Hall perimeter and a podium-sized
-rectangular obstacle. This is deliberately a small deterministic collision boundary,
+The tests exercise the 40 m × 28 m Grand Hall perimeter, podium-sized obstacles,
+full-step tunnelling, and diagonal sweeps. Obstacle movement is resolved as an axis-aligned
+sweep with wall sliding. This is deliberately a small deterministic collision boundary,
 not a general Physics solver, floor/ceiling collision system, navmesh, or proof of
-full room reachability. The next host slice must add authored obstacle placement,
-door/transition behavior, and host spatial targeting before the museum is called
-walkable and interactive.
+full room reachability. Door/transition behavior and vertical collision remain future work.
 ## Host spatial targeting of world-space GUI surfaces
 
 `FirstPersonSpatialTargeting` casts the current host observer ray against explicit
