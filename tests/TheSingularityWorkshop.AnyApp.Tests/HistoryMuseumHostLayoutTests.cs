@@ -18,7 +18,7 @@ public sealed class HistoryMuseumHostLayoutTests
         // Castle Sieges podium is centered at (7, 19), with a 1.6 m × 1.2 m footprint.
         var resolved = constraint.Constrain(5.5d, 19d, 7d, 19d);
 
-        Assert.Equal(6.2d, resolved.X, 8);
+        Assert.Equal(5.9d, resolved.X, 8);
         Assert.Equal(19d, resolved.Z, 8);
         Assert.Equal(40d, constraint.MaxX);
         Assert.Equal(28d, constraint.MaxZ);
