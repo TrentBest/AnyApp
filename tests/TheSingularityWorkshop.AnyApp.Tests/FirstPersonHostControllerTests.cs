@@ -159,6 +159,23 @@ public sealed class FirstPersonHostControllerTests
         Assert.Equal(3d, controller.Snapshot.Z, 8);
     }
 
+
+    [Fact]
+    public void RoomConstraintPreventsTunnellingThroughAnObstacleOnEitherAxis()
+    {
+        var room = new FirstPersonRoomConstraint(
+            minX: 0d, minZ: 0d, maxX: 40d, maxZ: 28d, visitorHalfExtent: 0.3d,
+            obstacles: [new FirstPersonObstacle(5d, 2d, 6d, 4d)]);
+
+        var crossedX = room.Constrain(4d, 3d, 8d, 3d);
+        var crossedZ = room.Constrain(5.5d, 0d, 5.5d, 8d);
+
+        Assert.Equal(4.7d, crossedX.X, 8);
+        Assert.Equal(3d, crossedX.Z, 8);
+        Assert.Equal(5.5d, crossedZ.X, 8);
+        Assert.Equal(1.7d, crossedZ.Z, 8);
+    }
+
     private static bool Apply(
         FirstPersonHostController controller, string source, long lease,
         SemanticInteraction interaction, double elapsed) =>
