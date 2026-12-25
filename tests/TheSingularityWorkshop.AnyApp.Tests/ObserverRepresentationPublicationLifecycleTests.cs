@@ -65,7 +65,7 @@ public sealed class ObserverRepresentationPublicationLifecycleTests
         Assert.True(refresh.WasEvaluated);
         Assert.True(refresh.Evaluation!.RefreshRequired);
         Assert.False(refresh.Evaluation.CanReuseCachedRepresentation);
-        var ticket = Assert.NotNull(refresh.Evaluation.RefreshTicket).Value;
+        var ticket = refresh.Evaluation.RefreshTicket!.Value;
 
         // A host may complete only the exact ticket after it has prepared the selected output.
         Assert.True(bucket.TryCompleteRefresh(ticket, now.AddMilliseconds(20)));
