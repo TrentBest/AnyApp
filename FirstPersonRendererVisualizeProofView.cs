@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Input;
 using TheSingularityWorkshop.Renderer;
 using TheSingularityWorkshop.Renderer.Diagnostics;
 using TheSingularityWorkshop.Renderer.VisualizeAdapter;
@@ -207,7 +208,7 @@ public sealed class FirstPersonRendererVisualizeProofView : FrameworkElement, ID
         drawingContext.DrawLine(pen, new Point(centerX, centerY + 3), new Point(centerX, centerY + 8));
     }
 
-    private static void DrawLabel(
+    private void DrawLabel(
         DrawingContext drawingContext,
         string value,
         double x,
@@ -222,7 +223,7 @@ public sealed class FirstPersonRendererVisualizeProofView : FrameworkElement, ID
             new Typeface("Consolas"),
             fontSize,
             new SolidColorBrush(color),
-            VisualTreeHelper.GetDpi(Application.Current.MainWindow ?? new Window()).PixelsPerDip);
+            VisualTreeHelper.GetDpi(this).PixelsPerDip);
         drawingContext.DrawText(formatted, new Point(x, y));
     }
 
