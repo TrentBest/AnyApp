@@ -153,7 +153,7 @@ public sealed class FirstPersonHostControllerTests
             initialYawDegrees: 90d, movementConstraint: room);
         var lease = controller.AcquireSource("keyboard");
 
-        Assert.True(Apply(controller, "keyboard", lease, Move(1d, 0d), 0.5d));
+        Assert.True(Apply(controller, "keyboard", lease, Move(1d, 0d), 10d));
 
         Assert.Equal(4.7d, controller.Snapshot.X, 8);
         Assert.Equal(3d, controller.Snapshot.Z, 8);
