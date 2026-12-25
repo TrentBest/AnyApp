@@ -34,6 +34,7 @@ public sealed class FirstPersonSpatialTargetingTests
     public void TryTargetHonorsObserverYawAndMaximumReach()
     {
         var target = new FirstPersonWorldTarget(
+            "history-museum.grand-hall.local-right-handed", "meters",
             "museum.surface.castle-sieges",
             "museum.podium.castle-sieges",
             new Vector3(2f, 1f, -0.5f),
@@ -52,6 +53,7 @@ public sealed class FirstPersonSpatialTargetingTests
     public void TryTargetRejectsTargetsOutsideTheLookRay()
     {
         var target = new FirstPersonWorldTarget(
+            "history-museum.grand-hall.local-right-handed", "meters",
             "surface.off-axis", "target.off-axis",
             new Vector3(2f, 1f, -4f), new Vector3(3f, 2f, -3f));
 
@@ -64,6 +66,7 @@ public sealed class FirstPersonSpatialTargetingTests
     public void TryTargetRejectsInvalidWorldTargetBounds()
     {
         var invalid = new FirstPersonWorldTarget(
+            "history-museum.grand-hall.local-right-handed", "meters",
             "surface.invalid", "target.invalid",
             new Vector3(1f, 1f, 1f), new Vector3(0f, 2f, 2f));
 
@@ -72,5 +75,6 @@ public sealed class FirstPersonSpatialTargetingTests
     }
 
     private static FirstPersonWorldTarget Target(string surface, string target, float minZ, float maxZ) =>
-        new(surface, target, new Vector3(-0.5f, 1f, minZ), new Vector3(0.5f, 2f, maxZ));
+        new("history-museum.grand-hall.local-right-handed", "meters", surface, target,
+            new Vector3(-0.5f, 1f, minZ), new Vector3(0.5f, 2f, maxZ));
 }
