@@ -52,7 +52,14 @@ For each accepted WPF input snapshot, the view:
 
 The diagnostic field is a deterministic grid of Renderer entities, not a production world or a mesh-rich walkabout environment. The WPF drawing is not an `IVisualizerBackend` execution and does not establish GPU rendering, collision, interaction authorization, or resource-backed geometry/material submission. The separate CPU-side `FirstPersonRendererVisualizeSubmissionTests` continues to cover resource resolution, submission export, refresh acceptance, and stale-frame rejection.
 
-Controls remain WASD/arrow keys to move and right mouse drag to look. Input acquisition remains opt-in and host-owned; it does not take over ordinary Experience input.
+### Native proof controls and lease behavior
+
+- WASD / arrow keys move through the host controller.
+- Hold the right mouse button and drag to look.
+- Releasing the right mouse button ends pointer-look acquisition immediately; it is not necessary to press Escape.
+- Focus loss, window deactivation, source cancellation/release, and shutdown invalidate outstanding input leases. A stale lease cannot continue applying navigation.
+- This proof remains opt-in through `--first-person-input-proof`; it does not take over ordinary Experience input.
+
 ## Host movement constraints and first room collision proof
 
 `FirstPersonHostController` accepts an optional `IFirstPersonMovementConstraint`.
