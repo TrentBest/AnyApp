@@ -100,7 +100,7 @@ NuGet remains frozen. No merge, release, tag, `master` write, or branch deletion
 
 ## Live host-to-Renderer publication status
 
-The first-person input path is implemented through the host pose snapshot. The downstream observer publication path is **not yet connected**. The following diagram separates the verified input path from the remaining integration; arrows after the host snapshot describe the required contract, not a claim of a running end-to-end implementation.
+The first-person input path and the CPU-side Renderer → Visualize submission seam now have exact-source test coverage. The lifecycle policy test also verifies refresh, reuse, and no-candidate outcomes. **The production publisher is still incomplete:** `FirstPersonRendererVisualizeProofView` continues to construct a fixed synthetic diagnostic command field and bypasses a manifest-loaded Experience scene source. The diagram below is therefore a design/ownership map, not a claim that the diagnostic view is already an Experience-backed walkabout. The next implementation is a host-owned scene publisher that connects the existing observer snapshot to the exact Experience source revision and Renderer policy lifecycle.
 
 ```mermaid
 flowchart TD
@@ -139,3 +139,15 @@ The host owns the authoritative pose and adapter lifecycle. The Experience/host 
 At code revision c2315e59529f60e2694353bb7baaeb96830080b7, the exact-head .NET #1109, AnyApp Pages #354, and CiAi evidence #585 workflows succeeded. Sith Policy #653 failed only because the additional work/anyapp-live-branch-audit branch remains. These runs verify that code revision; subsequent documentation commits trigger their own exact-head workflows and must be checked separately.
 
 The README and documentation index now link this host guide and the documentation coverage audit. The audit explicitly records that repository-wide type/UML inventory and generated documentation enforcement are not complete. See [Documentation coverage and standards audit](DOCUMENTATION-COVERAGE.md).
+
+
+## Exact integration checkpoint — 2026-12-25
+
+Development commit [b6558982329f8c4945626f78d0742f0f41567533](https://github.com/TrentBest/AnyApp/commit/b6558982329f8c4945626f78d0742f0f41567533) adds the independent policy-lifecycle regression test for three outcomes: exact refresh-ticket completion, reuse of a matching accepted cache, and no-feasible-candidate rejection without coordinator/bucket mutation.
+
+- [.NET build and tests](https://github.com/TrentBest/AnyApp/actions/runs/51715130861): **success**.
+- [CiAi exact-commit evidence](https://github.com/TrentBest/AnyApp/actions/runs/51715131001): **success**.
+- [AnyApp Pages](https://github.com/TrentBest/AnyApp/actions/runs/51715131273): **cancelled**; no deployment is claimed for this revision.
+- [Sith Policy](https://github.com/TrentBest/AnyApp/actions/runs/51715130921): **cancelled**; branch inventory remains owner-controlled.
+
+No NuGet package was published, `master` was not changed, and no branch was deleted.
