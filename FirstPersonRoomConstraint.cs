@@ -53,7 +53,7 @@ public sealed class FirstPersonRoomConstraint : IFirstPersonMovementConstraint
         var x = Math.Clamp(proposedX, MinX + VisitorHalfExtent, MaxX - VisitorHalfExtent);
         foreach (var obstacle in _obstacles)
         {
-            if (Overlaps(currentZ, obstacle.MinZ, obstacle.MaxZ) &&
+            if (SweptOverlaps(currentZ, proposedZ, VisitorHalfExtent, obstacle.MinZ, obstacle.MaxZ) &&
                 CrossesObstacle(currentX, proposedX, VisitorHalfExtent, obstacle.MinX, obstacle.MaxX))
             {
                 x = proposedX >= currentX
@@ -81,6 +81,11 @@ public sealed class FirstPersonRoomConstraint : IFirstPersonMovementConstraint
 
     private static bool Overlaps(double center, double min, double max) =>
         center + 0.0000001d > min && center - 0.0000001d < max;
+
+    private static bool SweptOverlaps(
+        double current, double proposed, double halfExtent, double minimum, double maximum) =>
+        Math.Max(current, proposed) + halfExtent > minimum &&
+        Math.Min(current, proposed) - halfExtent < maximum;
 
     private static bool CrossesObstacle(
         double current, double proposed, double halfExtent, double minimum, double maximum)
