@@ -37,8 +37,6 @@ public partial class MainWindow : Window
     private GuiNode? _currentMonikerRoot;
     private IMonikerMotion? _currentMonikerMotion;
     private bool _monikerMotionEnabled;
-    private FirstPersonHostController? _firstPersonController;
-    private WpfFirstPersonInputAdapter? _firstPersonInput;
 #if WORKSHOP_STORYBUILDER
     private StoryBuilderAuthoringSurface? _storyBuilderSurface;
     private readonly StoryBuilderDesktopPersistenceStore _storyBuilderPersistenceStore = new();
@@ -442,61 +440,16 @@ public partial class MainWindow : Window
     }
 #endif
 
-    /// <summary>Starts an explicit native input proof without taking over ordinary Experience input.</summary>
+    /// <summary>Starts the opt-in native first-person Renderer-to-Visualize integration proof.</summary>
     private void StartFirstPersonInputProof()
     {
-        Title = "AnyApp — First-person input acquisition proof";
-        _firstPersonController = new FirstPersonHostController("workshop.world", "metre");
-        _firstPersonInput = new WpfFirstPersonInputAdapter(this, _firstPersonController);
-
-        var pose = new TextBlock
-        {
-            Text = "Position: 0.000, 0.000, 0.000\nYaw: 0.0°   Pitch: 0.0°",
-            FontSize = 20,
-            Foreground = Brushes.White,
-            Margin = new Thickness(0, 18, 0, 18)
-        };
-        _firstPersonInput.SnapshotChanged += snapshot =>
-        {
-            pose.Text = $"Position: {snapshot.X:0.000}, {snapshot.Y:0.000}, {snapshot.Z:0.000}\n" +
-                        $"Yaw: {snapshot.YawDegrees:0.0}°   Pitch: {snapshot.PitchDegrees:0.0}°\n" +
-                        $"Observer revision: {snapshot.Revision}";
-        };
-
-        var panel = new StackPanel
-        {
-            Background = new SolidColorBrush(Color.FromRgb(18, 25, 36)),
-            Margin = new Thickness(32),
-            VerticalAlignment = VerticalAlignment.Center,
-            Focusable = true
-        };
-        panel.Children.Add(new TextBlock
-        {
-            Text = "NATIVE FIRST-PERSON INPUT",
-            FontSize = 28,
-            FontWeight = FontWeights.Bold,
-            Foreground = Brushes.White
-        });
-        panel.Children.Add(new TextBlock
-        {
-            Text = "WASD / arrow keys: move     Right mouse button + drag: look",
-            FontSize = 15,
-            Foreground = Brushes.LightSkyBlue,
-            Margin = new Thickness(0, 12, 0, 0)
-        });
-        panel.Children.Add(pose);
-        panel.Children.Add(new TextBlock
-        {
-            Text = "This proof exercises host pose and native input acquisition only. Collision, interaction authorization, and live Renderer/Visualize reevaluation remain separate gates.",
-            TextWrapping = TextWrapping.Wrap,
-            FontSize = 13,
-            Foreground = Brushes.LightGray,
-            MaxWidth = 760
-        });
+        Title = "AnyApp — Native First-person / Renderer → Visualize (CPU/WPF proof)";
+        var proof = new FirstPersonRendererVisualizeProofView(this);
+        Closed += (_, _) => proof.Dispose();
         RootHost.Children.Clear();
-        RootHost.Children.Add(panel);
-        panel.Focus();
-        Keyboard.Focus(panel);
+        RootHost.Children.Add(proof);
+        proof.Focus();
+        Keyboard.Focus(proof);
     }
 
     private async Task StartDefaultExperienceAsync()
