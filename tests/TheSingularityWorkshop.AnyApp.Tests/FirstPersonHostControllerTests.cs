@@ -121,6 +121,44 @@ public sealed class FirstPersonHostControllerTests
         Assert.Equal(0L, controller.Snapshot.Revision);
     }
 
+
+    [Fact]
+    public void RoomConstraintPreventsWalkingThroughTheGrandHallEnvelope()
+    {
+        var room = new FirstPersonRoomConstraint(
+            minX: 0d, minZ: 0d, maxX: 40d, maxZ: 28d, visitorHalfExtent: 0.3d);
+        var controller = new FirstPersonHostController(
+            "history-museum.grand-hall.local-right-handed", "meters",
+            initialX: 39d, initialY: 1.7d, initialZ: 14d,
+            initialYawDegrees: 90d, movementConstraint: room);
+        var lease = controller.AcquireSource("keyboard");
+
+        Assert.True(Apply(controller, "keyboard", lease, Move(1d, 0d), 0.25d));
+
+        Assert.Equal(39.7d, controller.Snapshot.X, 8);
+        Assert.Equal(14d, controller.Snapshot.Z, 8);
+        Assert.Equal(1.7d, controller.Snapshot.Y);
+        Assert.Equal(1L, controller.Snapshot.Revision);
+    }
+
+    [Fact]
+    public void RoomConstraintStopsAtPodiumObstacleInsteadOfPassingThroughIt()
+    {
+        var room = new FirstPersonRoomConstraint(
+            minX: 0d, minZ: 0d, maxX: 40d, maxZ: 28d, visitorHalfExtent: 0.3d,
+            obstacles: [new FirstPersonObstacle(5d, 2d, 6d, 4d)]);
+        var controller = new FirstPersonHostController(
+            "history-museum.grand-hall.local-right-handed", "meters",
+            initialX: 4d, initialY: 1.7d, initialZ: 3d,
+            initialYawDegrees: 90d, movementConstraint: room);
+        var lease = controller.AcquireSource("keyboard");
+
+        Assert.True(Apply(controller, "keyboard", lease, Move(1d, 0d), 0.5d));
+
+        Assert.Equal(4.7d, controller.Snapshot.X, 8);
+        Assert.Equal(3d, controller.Snapshot.Z, 8);
+    }
+
     private static bool Apply(
         FirstPersonHostController controller, string source, long lease,
         SemanticInteraction interaction, double elapsed) =>
