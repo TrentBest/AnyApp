@@ -185,7 +185,7 @@ public sealed class FirstPersonRendererVisualizeProofView : FrameworkElement, ID
             "ANYAPP // NATIVE FIRST-PERSON · RENDERER → VISUALIZE",
             18, 16, Color.FromRgb(0, 234, 255), 12);
         DrawLabel(drawingContext,
-            "WASD / ARROWS MOVE   ·   RIGHT MOUSE DRAG LOOK   ·   ESC RELEASES FOCUS",
+            "WASD / ARROWS MOVE   ·   RIGHT MOUSE DRAG LOOK   ·   RELEASE RIGHT BUTTON TO STOP LOOK",
             18, 38, Color.FromRgb(155, 184, 198), 10);
         DrawLabel(drawingContext,
             string.Create(CultureInfo.InvariantCulture,
