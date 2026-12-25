@@ -82,3 +82,20 @@ not a general Physics solver, floor/ceiling collision system, navmesh, or proof 
 full room reachability. The next host slice must add authored obstacle placement,
 door/transition behavior, and host spatial targeting before the museum is called
 walkable and interactive.
+## Host spatial targeting of world-space GUI surfaces
+
+`FirstPersonSpatialTargeting` casts the current host observer ray against explicit
+`FirstPersonWorldTarget` axis-aligned volumes. Every target carries the exact coordinate-frame
+and spatial-unit identity, surface ID, and semantic target ID. A mismatched frame or unit is
+rejected rather than silently transformed. The nearest intersected target wins, subject to
+the caller's maximum reach.
+
+The ray follows the controller convention (yaw 0° faces -Z; positive yaw turns toward +X;
+positive pitch looks downward). Tests cover nearest-target selection, yaw, maximum reach,
+off-axis rejection, invalid bounds, and coordinate-frame mismatch.
+
+A hit is not an authorization grant and does not itself dispatch GUI intent. The consuming
+host still must validate the current GUI tree/surface revision, focus/capture lifecycle,
+actual reachability, and capability authorization before issuing an action. The current
+target volumes are host-supplied; the Experience adapter still needs to map podium placement
+and live GUI panel geometry into these volumes.
