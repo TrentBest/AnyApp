@@ -69,9 +69,11 @@ public static class HistoryMuseumHostLayout
             if (!actual.Add(placement.SurfaceId))
                 throw new InvalidOperationException($"Museum surface '{placement.SurfaceId}' has more than one host panel placement.");
 
-            results.Add(new FirstPersonWorldTarget(
+            var target = new FirstPersonWorldTarget(
                 coordinateFrame, spatialUnit, surface.SurfaceKey, surface.TargetKey,
-                placement.Minimum, placement.Maximum));
+                placement.Minimum, placement.Maximum);
+            target.Validate();
+            results.Add(target);
         }
 
         if (actual.Count != expected.Count)
