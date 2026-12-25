@@ -54,8 +54,7 @@ public sealed class FirstPersonRoomConstraint : IFirstPersonMovementConstraint
         foreach (var obstacle in _obstacles)
         {
             if (Overlaps(currentZ, obstacle.MinZ, obstacle.MaxZ) &&
-                proposedX + VisitorHalfExtent > obstacle.MinX &&
-                proposedX - VisitorHalfExtent < obstacle.MaxX)
+                CrossesObstacle(currentX, proposedX, VisitorHalfExtent, obstacle.MinX, obstacle.MaxX))
             {
                 x = proposedX >= currentX
                     ? Math.Min(x, obstacle.MinX - VisitorHalfExtent)
@@ -68,8 +67,7 @@ public sealed class FirstPersonRoomConstraint : IFirstPersonMovementConstraint
         foreach (var obstacle in _obstacles)
         {
             if (Overlaps(x, obstacle.MinX, obstacle.MaxX) &&
-                proposedZ + VisitorHalfExtent > obstacle.MinZ &&
-                proposedZ - VisitorHalfExtent < obstacle.MaxZ)
+                CrossesObstacle(currentZ, proposedZ, VisitorHalfExtent, obstacle.MinZ, obstacle.MaxZ))
             {
                 z = proposedZ >= currentZ
                     ? Math.Min(z, obstacle.MinZ - VisitorHalfExtent)
@@ -83,6 +81,16 @@ public sealed class FirstPersonRoomConstraint : IFirstPersonMovementConstraint
 
     private static bool Overlaps(double center, double min, double max) =>
         center + 0.0000001d > min && center - 0.0000001d < max;
+
+    private static bool CrossesObstacle(
+        double current, double proposed, double halfExtent, double minimum, double maximum)
+    {
+        if (proposed > current)
+            return current + halfExtent <= minimum && proposed + halfExtent > minimum;
+        if (proposed < current)
+            return current - halfExtent >= maximum && proposed - halfExtent < maximum;
+        return false;
+    }
 
     private static void ValidateFinite(params double[] values)
     {
