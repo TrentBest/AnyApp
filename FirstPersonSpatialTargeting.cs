@@ -7,6 +7,8 @@ namespace TheSingularityWorkshop.AnyApp;
 /// Bounds are expressed in the observer's declared coordinate frame and spatial unit.
 /// </summary>
 public sealed record FirstPersonWorldTarget(
+    string CoordinateFrame,
+    string SpatialUnit,
     string SurfaceId,
     string TargetId,
     Vector3 Minimum,
@@ -14,6 +16,8 @@ public sealed record FirstPersonWorldTarget(
 {
     public void Validate()
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(CoordinateFrame);
+        ArgumentException.ThrowIfNullOrWhiteSpace(SpatialUnit);
         ArgumentException.ThrowIfNullOrWhiteSpace(SurfaceId);
         ArgumentException.ThrowIfNullOrWhiteSpace(TargetId);
         if (!IsFinite(Minimum) || !IsFinite(Maximum) ||
@@ -68,6 +72,9 @@ public static class FirstPersonSpatialTargeting
         {
             ArgumentNullException.ThrowIfNull(target);
             target.Validate();
+            if (!string.Equals(target.CoordinateFrame, observer.CoordinateFrame, StringComparison.Ordinal) ||
+                !string.Equals(target.SpatialUnit, observer.SpatialUnit, StringComparison.Ordinal))
+                throw new InvalidOperationException("World target and observer coordinate frame/unit must match exactly.");
             if (!TryIntersect(origin, direction, target.Minimum, target.Maximum, out var distance) ||
                 distance > nearest)
                 continue;
