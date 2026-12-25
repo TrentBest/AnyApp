@@ -53,3 +53,25 @@ For each accepted WPF input snapshot, the view:
 The diagnostic field is a deterministic grid of Renderer entities, not a production world or a mesh-rich walkabout environment. The WPF drawing is not an `IVisualizerBackend` execution and does not establish GPU rendering, collision, interaction authorization, or resource-backed geometry/material submission. The separate CPU-side `FirstPersonRendererVisualizeSubmissionTests` continues to cover resource resolution, submission export, refresh acceptance, and stale-frame rejection.
 
 Controls remain WASD/arrow keys to move and right mouse drag to look. Input acquisition remains opt-in and host-owned; it does not take over ordinary Experience input.
+## Host movement constraints and first room collision proof
+
+`FirstPersonHostController` accepts an optional `IFirstPersonMovementConstraint`.
+The constraint receives the current horizontal position and the proposed position after
+the shared movement-speed and diagonal-normalization policy. It returns the resolved
+position before the authoritative observer revision is published. A non-finite result
+is rejected. With no constraint supplied, existing unconstrained diagnostic behavior
+is preserved.
+
+`FirstPersonRoomConstraint` is the initial host-owned implementation for rectangular
+walkable spaces. It:
+- keeps the visitor footprint inside the room envelope;
+- uses a conservative square horizontal footprint;
+- resolves X then Z against rectangular obstacles, allowing wall sliding;
+- rejects non-finite/empty room and obstacle bounds.
+
+The new tests exercise the 40 m × 28 m Grand Hall perimeter and a podium-sized
+rectangular obstacle. This is deliberately a small deterministic collision boundary,
+not a general Physics solver, floor/ceiling collision system, navmesh, or proof of
+full room reachability. The next host slice must add authored obstacle placement,
+door/transition behavior, and host spatial targeting before the museum is called
+walkable and interactive.
