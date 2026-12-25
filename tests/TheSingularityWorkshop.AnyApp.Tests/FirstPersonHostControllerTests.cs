@@ -169,11 +169,14 @@ public sealed class FirstPersonHostControllerTests
 
         var crossedX = room.Constrain(4d, 3d, 8d, 3d);
         var crossedZ = room.Constrain(5.5d, 0d, 5.5d, 8d);
+        var crossedDiagonal = room.Constrain(4d, 0d, 8d, 8d);
 
         Assert.Equal(4.7d, crossedX.X, 8);
         Assert.Equal(3d, crossedX.Z, 8);
         Assert.Equal(5.5d, crossedZ.X, 8);
         Assert.Equal(1.7d, crossedZ.Z, 8);
+        Assert.Equal(4.7d, crossedDiagonal.X, 8);
+        Assert.Equal(8d, crossedDiagonal.Z, 8);
     }
 
     private static bool Apply(
