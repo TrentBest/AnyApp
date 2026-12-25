@@ -18,6 +18,7 @@ public sealed class FirstPersonHostController
     private readonly Dictionary<string, long> _activeSources = new(StringComparer.Ordinal);
     private readonly string _coordinateFrame;
     private readonly string _spatialUnit;
+    private readonly IFirstPersonMovementConstraint? _movementConstraint;
     private FirstPersonObserverSnapshot _snapshot;
     private long _nextLease;
     private bool _focused = true;
@@ -30,7 +31,8 @@ public sealed class FirstPersonHostController
         double initialY = 0d,
         double initialZ = 0d,
         double initialYawDegrees = 0d,
-        double initialPitchDegrees = 0d)
+        double initialPitchDegrees = 0d,
+        IFirstPersonMovementConstraint? movementConstraint = null)
     {
         _coordinateFrame = Required(coordinateFrame, nameof(coordinateFrame));
         _spatialUnit = Required(spatialUnit, nameof(spatialUnit));
@@ -41,6 +43,7 @@ public sealed class FirstPersonHostController
             throw new ArgumentOutOfRangeException(nameof(initialPitchDegrees));
 
         MovementUnitsPerSecond = movementUnitsPerSecond;
+        _movementConstraint = movementConstraint;
         _snapshot = new FirstPersonObserverSnapshot(
             initialX, initialY, initialZ, WrapDegrees(initialYawDegrees),
             initialPitchDegrees, _coordinateFrame, _spatialUnit, 0, DateTimeOffset.UnixEpoch);
@@ -131,6 +134,13 @@ public sealed class FirstPersonHostController
                 LookIntent => ApplyLook(current, delta, observedAt),
                 _ => throw new InvalidOperationException("Only first-person movement and look intents are accepted by this controller.")
             };
+            if (interaction.Intent.Name == MoveIntent && _movementConstraint is not null)
+            {
+                var resolved = _movementConstraint.Constrain(current.X, current.Z, next.X, next.Z);
+                if (!double.IsFinite(resolved.X) || !double.IsFinite(resolved.Z))
+                    throw new InvalidOperationException("The movement constraint returned a non-finite position.");
+                next = next with { X = resolved.X, Z = resolved.Z };
+            }
             _snapshot = next with { Revision = checked(current.Revision + 1) };
             snapshot = _snapshot;
             return true;
