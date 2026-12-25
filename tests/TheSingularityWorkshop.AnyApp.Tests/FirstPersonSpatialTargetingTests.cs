@@ -74,6 +74,18 @@ public sealed class FirstPersonSpatialTargetingTests
             FirstPersonSpatialTargeting.TryTarget(Visitor(), [invalid], 10d, out _));
     }
 
+
+    [Fact]
+    public void TryTargetRejectsAWorldTargetFromAnotherCoordinateFrameOrUnit()
+    {
+        var target = new FirstPersonWorldTarget(
+            "another-world", "meters", "surface.other-world", "target.other-world",
+            new Vector3(-0.5f, 1f, -4f), new Vector3(0.5f, 2f, -3f));
+
+        Assert.Throws<InvalidOperationException>(() =>
+            FirstPersonSpatialTargeting.TryTarget(Visitor(), [target], 10d, out _));
+    }
+
     private static FirstPersonWorldTarget Target(string surface, string target, float minZ, float maxZ) =>
         new("history-museum.grand-hall.local-right-handed", "meters", surface, target,
             new Vector3(-0.5f, 1f, minZ), new Vector3(0.5f, 2f, maxZ));
