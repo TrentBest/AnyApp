@@ -54,8 +54,13 @@ public static class FirstPersonSpatialTargeting
         if (!double.IsFinite(maximumDistance) || maximumDistance <= 0d)
             throw new ArgumentOutOfRangeException(nameof(maximumDistance));
         if (!double.IsFinite(observer.X) || !double.IsFinite(observer.Y) || !double.IsFinite(observer.Z) ||
-            !double.IsFinite(observer.YawDegrees) || !double.IsFinite(observer.PitchDegrees))
-            throw new ArgumentOutOfRangeException(nameof(observer), "Observer pose must be finite.");
+            observer.X < -float.MaxValue || observer.X > float.MaxValue ||
+            observer.Y < -float.MaxValue || observer.Y > float.MaxValue ||
+            observer.Z < -float.MaxValue || observer.Z > float.MaxValue ||
+            !double.IsFinite(observer.YawDegrees) || observer.YawDegrees is < -180d or >= 180d ||
+            !double.IsFinite(observer.PitchDegrees) || observer.PitchDegrees is < -80d or > 80d)
+            throw new ArgumentOutOfRangeException(nameof(observer),
+                "Observer pose must be finite, representable, and within the host controller's angle limits.");
 
         var yaw = observer.YawDegrees * (Math.PI / 180d);
         var pitch = observer.PitchDegrees * (Math.PI / 180d);
