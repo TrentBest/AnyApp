@@ -36,3 +36,20 @@ The caller must obtain the source revision and selected commands from one cohere
 `FirstPersonObserverRenderFrameAdapterTests` checks the host pose, yaw convention, source/observer provenance, coordinate metadata, rejection of non-finite host coordinates, and rejection of a missing backend projection.
 
 This is a tested frame-construction boundary, not yet a complete live walkabout scene, collision/reachability system, Visualize backend execution, or GPU proof. The existing WPF diagnostic projection remains separately labelled.
+
+## Native input → Renderer → Visualize proof view
+
+The opt-in `--first-person-input-proof` entry point now opens `FirstPersonRendererVisualizeProofView` instead of the pose-only text panel.
+
+For each accepted WPF input snapshot, the view:
+
+1. receives the immutable host-owned observer snapshot from `WpfFirstPersonInputAdapter`;
+2. runs the Renderer command reducer over the deterministic Renderer diagnostic field;
+3. creates a perspective projection for the current native panel size and calls `FirstPersonObserverRenderFrameAdapter` with the exact observer revision and diagnostic source revision;
+4. adapts that immutable Renderer frame through `RendererFrameAdapter.AdaptWithProvenance`;
+5. routes the same observer/source/frame envelope to the native panel router; and
+6. draws the adapted command positions in a CPU/WPF diagnostic projection.
+
+The diagnostic field is a deterministic grid of Renderer entities, not a production world or a mesh-rich walkabout environment. The WPF drawing is not an `IVisualizerBackend` execution and does not establish GPU rendering, collision, interaction authorization, or resource-backed geometry/material submission. The separate CPU-side `FirstPersonRendererVisualizeSubmissionTests` continues to cover resource resolution, submission export, refresh acceptance, and stale-frame rejection.
+
+Controls remain WASD/arrow keys to move and right mouse drag to look. Input acquisition remains opt-in and host-owned; it does not take over ordinary Experience input.
