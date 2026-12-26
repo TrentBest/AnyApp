@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using TheSingularityWorkshop.Experiences.Contracts;
 using Xunit;
 
 namespace TheSingularityWorkshop.AnyApp.Tests;
@@ -26,6 +27,44 @@ public sealed class AuthoredContentRevisionReaderTests
         Assert.Equal(
             $"https://raw.githubusercontent.com/TrentBest/TheSingularityWorkshop.Experiences/{Revision}/experiences/DominoStudio/README.md",
             requestedUri?.AbsoluteUri);
+    }
+
+
+    [Fact]
+    public async Task ConcreteGitHubReaderLoadsCuratedCorpusForBoundedSearchAndExactRetrieval()
+    {
+        var files = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["experiences/EXPERIENCE_DIRECTORY.md"] = "# Exhibit Directory\\n\\nExplore the exhibits.",
+            ["experiences/SingularityExploratorium/README.md"] = "# Singularity Exploratorium\\n\\nWonder first.",
+            ["experiences/DominoStudio/README.md"] = "# Domino Studio\\n\\nExplore discrete causality.",
+            ["experiences/MarbleRun/README.md"] = "# Marble Run\\n\\nExplore gravity, ramps, tracks, and collisions."
+        };
+        using var reader = CreateReader((request, _) =>
+        {
+            var marker = $"/{Revision}/";
+            var requestPath = request.RequestUri!.AbsolutePath;
+            var markerIndex = requestPath.IndexOf(marker, StringComparison.Ordinal);
+            Assert.True(markerIndex >= 0, "Every request must pin the exact commit SHA.");
+            var sourcePath = Uri.UnescapeDataString(requestPath[(markerIndex + marker.Length)..]);
+            return Task.FromResult(files.TryGetValue(sourcePath, out var content)
+                ? TextResponse(HttpStatusCode.OK, content)
+                : new HttpResponseMessage(HttpStatusCode.NotFound));
+        });
+
+        var source = CuratedAuthoredContentSource.CreateExploratorium(Revision);
+        var catalog = await source.LoadAsync(reader);
+        var page = catalog.Search(new AuthoredContentSearchRequest("gravity"));
+
+        var hit = Assert.Single(page.Items);
+        Assert.Equal("exploratorium.marble-run", hit.ContentId);
+        Assert.Equal(Revision, hit.SourceRevision);
+
+        var retrieved = catalog.Retrieve(hit.ContentId, hit.SourceRevision);
+        Assert.Equal(AuthoredContentRetrievalStatus.Found, retrieved.Status);
+        Assert.Equal(
+            "# Marble Run\\n\\nExplore gravity, ramps, tracks, and collisions.",
+            retrieved.Content);
     }
 
     [Fact]
