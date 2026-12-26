@@ -153,7 +153,10 @@ public sealed class FirstPersonHostControllerTests
             initialYawDegrees: 90d, movementConstraint: room);
         var lease = controller.AcquireSource("keyboard");
 
-        Assert.True(Apply(controller, "keyboard", lease, Move(1d, 0d), 10d));
+        // Simulate sustained input through valid host ticks; the controller deliberately caps
+        // each observation interval at 250 ms rather than accepting a synthetic 10-second tick.
+        for (var tick = 0; tick < 40; tick++)
+            Assert.True(Apply(controller, "keyboard", lease, Move(1d, 0d), 0.25d));
 
         Assert.Equal(4.7d, controller.Snapshot.X, 8);
         Assert.Equal(3d, controller.Snapshot.Z, 8);
