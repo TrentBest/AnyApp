@@ -83,7 +83,7 @@ public sealed class GitHubRawAuthoredContentRevisionReader : IAuthoredContentRev
     private static string ValidateAndEncodePath(string sourcePath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourcePath);
-        if (sourcePath.StartsWith('/', StringComparison.Ordinal) ||
+        if (sourcePath.StartsWith("/", StringComparison.Ordinal) ||
             sourcePath.Contains('\\') ||
             sourcePath.Contains('?') ||
             sourcePath.Contains('#'))
