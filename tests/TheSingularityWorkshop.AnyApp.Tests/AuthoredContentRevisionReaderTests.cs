@@ -97,7 +97,7 @@ public sealed class AuthoredContentRevisionReaderTests
             () => cancelledReader.ReadAsync("experiences/README.md", Revision, cancellation.Token).AsTask());
     }
 
-    private static GitHubRawAuthoredContentRevisionReader CreateReader(
+    private static TestReader CreateReader(
         Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> sendAsync) =>
         new(new HttpClient(new StubHandler(sendAsync)));
 
@@ -106,6 +106,19 @@ public sealed class AuthoredContentRevisionReaderTests
         {
             Content = new StringContent(content, Encoding.UTF8, "text/plain")
         };
+
+    private sealed class TestReader(HttpClient httpClient) : IDisposable
+    {
+        private readonly GitHubRawAuthoredContentRevisionReader _reader = new(httpClient);
+
+        public ValueTask<string?> ReadAsync(
+            string sourcePath,
+            string sourceRevision,
+            CancellationToken cancellationToken = default) =>
+            _reader.ReadAsync(sourcePath, sourceRevision, cancellationToken);
+
+        public void Dispose() => httpClient.Dispose();
+    }
 
     private sealed class StubHandler(
         Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> sendAsync) : HttpMessageHandler
