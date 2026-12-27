@@ -73,7 +73,7 @@ When AnyApp starts without an explicit Experience manifest or deep link, the int
 
 ## The Workshop Moniker and first-run destination
 
-The Workshop Moniker is the shared identity/presentation Experience and is used during Experience handoff. **The complete no-manifest first-run sequence is not yet implemented.** Source inspection shows that `StartDefaultExperienceAsync` currently reconciles the last manifest; when none is available, `ExperienceStartupCoordinator` returns the Experience Browser decision, and an empty/unavailable catalogue can fall back to the Forge Experience. The Workshop Garden is the intended diegetic default destination tracked by [issue #34](https://github.com/TrentBest/AnyApp/issues/34), but must not be described as the current no-manifest startup behavior until the host path and tests prove it. The planned arrival is Moniker threshold → spatial Workshop reveal → Hermit's guest/identity choice → Garden.
+The Workshop Moniker is the shared identity/presentation Experience and is used during Experience handoff. **The complete no-manifest first-run sequence is not yet implemented.** Source inspection shows that `StartDefaultExperienceAsync` currently reconciles the last manifest; when none is available, `ExperienceStartupCoordinator` returns the Experience Browser decision. A stale or mismatched saved publication also returns to the Browser. Forge remains a separate destination reachable through the explicit `WORKSHOP HOME` navigation action; it is never an automatic startup or recovery fallback. The Workshop Garden is the intended diegetic default destination tracked by [issue #34](https://github.com/TrentBest/AnyApp/issues/34), but must not be described as the current no-manifest startup behavior until the host path and tests prove it. The planned arrival is Moniker threshold → spatial Workshop reveal → Hermit's guest/identity choice → Garden.
 
 The native manifestation follows this boundary:
 
@@ -362,7 +362,7 @@ AnyApp's public distribution and code-signing strategy is documented in [docs/TR
 
 ## Experience startup and offline recovery
 
-The startup reconciliation rules, offline fallback behavior, and crash-safe cache-generation model are documented in [Experience Startup and Offline Recovery](docs/EXPERIENCE-STARTUP-AND-OFFLINE-RECOVERY.md). The guide distinguishes catalog unavailability from a publication change and explains when AnyApp returns to Forge.
+The startup reconciliation rules, offline recovery, explicit Forge navigation, and crash-safe cache-generation model are documented in [Experience Startup and Offline Recovery](docs/EXPERIENCE-STARTUP-AND-OFFLINE-RECOVERY.md). The guide distinguishes catalog unavailability from a publication change; neither condition silently redirects the visitor to Forge.
 
 ## Development
 
