@@ -25,6 +25,42 @@ public sealed class HistoryMuseumHostLayoutTests
     }
 
     [Fact]
+    public void CreateRoomConstraintUsesTheValidatedSpatialPlacementSchedule()
+    {
+        var definition = GrandHallDefinition.CreateInitial();
+        var podiums = definition.Podiums
+            .Select(podium => podium.PodiumKey == "castle-sieges"
+                ? podium with { Anchor = new MuseumPoint2(10d, 20d) }
+                : podium)
+            .ToArray();
+        var movedDefinition = definition with { Podiums = podiums };
+        var spatialLayout = GrandHallSpatialLayout.CreateInitial(movedDefinition);
+
+        var constraint = HistoryMuseumHostLayout.CreateRoomConstraint(
+            movedDefinition, spatialLayout, visitorHalfExtent: 0.3d);
+        var resolved = constraint.Constrain(8.5d, 20d, 10d, 20d);
+
+        Assert.Equal(8.9d, resolved.X, 8);
+        Assert.Equal(20d, resolved.Z, 8);
+    }
+
+    [Fact]
+    public void CreateRoomConstraintRejectsSpatialLayoutThatDoesNotMatchTheRoom()
+    {
+        var definition = GrandHallDefinition.CreateInitial();
+        var spatialLayout = GrandHallSpatialLayout.CreateInitial(definition);
+        var incomplete = spatialLayout with
+        {
+            Placements = spatialLayout.Placements
+                .Where(item => item.Kind != MuseumSpatialElementKind.Podium)
+                .ToArray()
+        };
+
+        Assert.Throws<InvalidOperationException>(() =>
+            HistoryMuseumHostLayout.CreateRoomConstraint(definition, incomplete));
+    }
+
+    [Fact]
     public void CreateWorldTargetsMapsEveryAuthoredSurfaceToHostPlacedPanelBounds()
     {
         var definition = GrandHallDefinition.CreateInitial();
