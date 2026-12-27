@@ -138,4 +138,29 @@ public sealed class FirstPersonObserverTransitionTests
             receipt!.TransitionId, after.Revision, after.UpdatedAt.AddTicks(-1), out var result));
         Assert.Equal(after, result);
     }
+    [Fact]
+    public void TryTransition_NormalizesYawAndRejectsInvalidPitch()
+    {
+        var controller = new FirstPersonHostController("world", "meter");
+        var before = controller.Snapshot;
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            controller.TryTransition(Request(before) with { PitchDegrees = 81 }, out _));
+        Assert.Equal(before, controller.Snapshot);
+
+        Assert.True(controller.TryTransition(
+            Request(before) with { YawDegrees = 450 }, out var receipt));
+        Assert.Equal(90, receipt!.After.YawDegrees);
+    }
+
+    [Fact]
+    public void TryTransition_RejectsNonFiniteDestinationCoordinates()
+    {
+        var controller = new FirstPersonHostController("world", "meter");
+        var before = controller.Snapshot;
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            controller.TryTransition(Request(before) with { X = double.NaN }, out _));
+        Assert.Equal(before, controller.Snapshot);
+    }
 }
