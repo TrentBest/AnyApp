@@ -20,7 +20,6 @@ public sealed class ExperienceStartupCoordinatorTests
             (_, _) => throw new InvalidOperationException("No manifest should be fetched."));
 
         Assert.True(decision.ShouldBrowseExperiences);
-        Assert.False(decision.ShouldLaunchForge);
         Assert.False(decision.PersistLastManifest);
         Assert.Equal(0, listCalls);
     }
@@ -139,11 +138,10 @@ public sealed class ExperienceStartupCoordinatorTests
         Assert.Same(manifest, decision.Manifest);
         Assert.Null(decision.Publication);
         Assert.False(decision.PersistLastManifest);
-        Assert.False(decision.ShouldLaunchForge);
     }
 
     [Fact]
-    public async Task MissingPreviouslyPublishedExperienceLaunchesForge()
+    public async Task MissingPreviouslyPublishedExperienceReturnsToBrowser()
     {
         var manifest = new ExperienceManifest(41, "1.0.0", 1, Array.Empty<ExperienceBundleRequest>());
         var publication = new PublishedExperience(41, "1.0.0", "abc123");
@@ -154,12 +152,13 @@ public sealed class ExperienceStartupCoordinatorTests
             _ => Task.FromResult<IReadOnlyList<PublishedExperience>>([]),
             (_, _) => throw new InvalidOperationException("No fetch should be attempted."));
 
-        Assert.True(decision.ShouldLaunchForge);
-        Assert.False(decision.ShouldBrowseExperiences);
+        Assert.True(decision.ShouldBrowseExperiences);
+        Assert.Null(decision.Manifest);
+        Assert.False(decision.PersistLastManifest);
     }
 
     [Fact]
-    public async Task CatalogIdentityChangeFetchesAndRejectsMismatchedManifest()
+    public async Task CatalogIdentityChangeFetchesAndReturnsToBrowserWhenManifestMismatches()
     {
         var cached = new ExperienceManifest(41, "1.0.0", 1, Array.Empty<ExperienceBundleRequest>());
         var mismatched = new ExperienceManifest(99, "2.0.0", 1, Array.Empty<ExperienceBundleRequest>());
@@ -172,7 +171,8 @@ public sealed class ExperienceStartupCoordinatorTests
             _ => Task.FromResult<IReadOnlyList<PublishedExperience>>([current]),
             (_, _) => Task.FromResult(mismatched));
 
-        Assert.True(decision.ShouldLaunchForge);
+        Assert.True(decision.ShouldBrowseExperiences);
+        Assert.Null(decision.Manifest);
     }
 
     [Fact]
@@ -189,7 +189,6 @@ public sealed class ExperienceStartupCoordinatorTests
         Assert.Same(manifest, decision.Manifest);
         Assert.Null(decision.Publication);
         Assert.True(decision.PersistLastManifest);
-        Assert.False(decision.ShouldLaunchForge);
     }
 
     [Fact]

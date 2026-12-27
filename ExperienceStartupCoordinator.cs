@@ -34,7 +34,7 @@ public static class ExperienceStartupCoordinator
         }
         catch
         {
-            return ExperienceStartupDecision.LaunchForge;
+            return ExperienceStartupDecision.BrowseExperiences;
         }
 
         if (cachedManifest is null)
@@ -63,14 +63,14 @@ public static class ExperienceStartupCoordinator
         }
         catch
         {
-            return ExperienceStartupDecision.LaunchForge;
+            return ExperienceStartupDecision.BrowseExperiences;
         }
 
         var current = publications.FirstOrDefault(item => item.ExperienceId == cachedManifest.ExperienceId);
         if (current is null)
         {
             return cachedPublication is not null
-                ? ExperienceStartupDecision.LaunchForge
+                ? ExperienceStartupDecision.BrowseExperiences
                 : new ExperienceStartupDecision(cachedManifest, null, PersistLastManifest: true);
         }
 
@@ -99,7 +99,7 @@ public static class ExperienceStartupCoordinator
         }
         catch
         {
-            return ExperienceStartupDecision.LaunchForge;
+            return ExperienceStartupDecision.BrowseExperiences;
         }
     }
 
@@ -117,6 +117,4 @@ public sealed record ExperienceStartupDecision(
     bool ShouldBrowseExperiences = false)
 {
     public static ExperienceStartupDecision BrowseExperiences { get; } = new(null, null, false, ShouldBrowseExperiences: true);
-    public static ExperienceStartupDecision LaunchForge { get; } = new(null, null, false);
-    public bool ShouldLaunchForge => Manifest is null && !ShouldBrowseExperiences;
 }

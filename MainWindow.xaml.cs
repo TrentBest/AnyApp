@@ -474,12 +474,6 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (decision.ShouldLaunchForge)
-        {
-            await LaunchForgeAsync();
-            return;
-        }
-
         await LaunchManifestAsync(
             decision.Manifest!,
             persistLastManifest: decision.PersistLastManifest,
