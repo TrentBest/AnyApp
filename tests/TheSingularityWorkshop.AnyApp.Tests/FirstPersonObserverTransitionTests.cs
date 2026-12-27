@@ -72,11 +72,14 @@ public sealed class FirstPersonObserverTransitionTests
         var before = controller.Snapshot;
 
         Assert.True(controller.TryTransition(Request(before), out var receipt));
+        var payload = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(
+            new FirstPersonNavigationDelta(1, 0, 0, 0));
         var interaction = new SemanticInteraction(
             new SemanticIntent(FirstPersonHostController.MoveIntent),
-            new SemanticPayload("application/json", FirstPersonHostController.NavigationPayloadSchema,
-                System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(
-                    new FirstPersonNavigationDelta(1, 0, 0, 0))));
+            new InteractionContext(Guid.NewGuid(), ParticipantId: "test"),
+            new SemanticObservation("test.input", before.UpdatedAt, "test-adapter", 0.1d),
+            new SemanticExpression("test.navigation", before.UpdatedAt, "test-adapter"),
+            new SemanticPayload("application/json", FirstPersonHostController.NavigationPayloadSchema, payload));
         Assert.False(controller.TryApply("keyboard", lease, interaction, 0.1,
             before.UpdatedAt.AddSeconds(2), out _));
         Assert.Throws<InvalidOperationException>(() => controller.AcquireSource("keyboard"));
