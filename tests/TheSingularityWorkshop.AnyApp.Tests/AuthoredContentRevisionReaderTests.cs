@@ -146,7 +146,7 @@ public sealed class AuthoredContentRevisionReaderTests
             Content = new StringContent(content, Encoding.UTF8, "text/plain")
         };
 
-    private sealed class TestReader(HttpClient httpClient) : IAuthoredContentRevisionReader, IDisposable
+    private sealed class TestReader(HttpClient httpClient) : TheSingularityWorkshop.Experiences.Contracts.IAuthoredContentRevisionReader, IDisposable
     {
         private readonly GitHubRawAuthoredContentRevisionReader _reader = new(httpClient);
 
