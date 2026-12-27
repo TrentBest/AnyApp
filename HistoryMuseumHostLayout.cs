@@ -26,11 +26,31 @@ public static class HistoryMuseumHostLayout
     {
         ArgumentNullException.ThrowIfNull(definition);
         definition.Validate();
-        var obstacles = definition.Podiums.Select(podium => new FirstPersonObstacle(
-            podium.Anchor.XMetres - podium.Footprint.WidthMetres / 2d,
-            podium.Anchor.ZMetres - podium.Footprint.DepthMetres / 2d,
-            podium.Anchor.XMetres + podium.Footprint.WidthMetres / 2d,
-            podium.Anchor.ZMetres + podium.Footprint.DepthMetres / 2d)).ToArray();
+
+        // The spatial schedule is the single source for physical podium placements.
+        // This convenience overload keeps callers on the canonical Experience-authored layout.
+        var spatialLayout = GrandHallSpatialLayout.CreateInitial(definition);
+        return CreateRoomConstraint(definition, spatialLayout, visitorHalfExtent);
+    }
+
+    public static FirstPersonRoomConstraint CreateRoomConstraint(
+        GrandHallDefinition definition,
+        GrandHallSpatialLayout spatialLayout,
+        double visitorHalfExtent = 0.3d)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        ArgumentNullException.ThrowIfNull(spatialLayout);
+        definition.Validate();
+        spatialLayout.Validate(definition);
+
+        var obstacles = spatialLayout.Placements
+            .Where(placement => placement.Kind == MuseumSpatialElementKind.Podium)
+            .Select(placement => new FirstPersonObstacle(
+                placement.Center.XMetres - placement.Size.WidthMetres / 2d,
+                placement.Center.ZMetres - placement.Size.DepthMetres / 2d,
+                placement.Center.XMetres + placement.Size.WidthMetres / 2d,
+                placement.Center.ZMetres + placement.Size.DepthMetres / 2d))
+            .ToArray();
 
         return new FirstPersonRoomConstraint(
             0d, 0d, definition.WidthMetres, definition.DepthMetres,
