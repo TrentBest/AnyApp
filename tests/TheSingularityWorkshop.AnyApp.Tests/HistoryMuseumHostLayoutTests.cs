@@ -6,7 +6,7 @@ namespace TheSingularityWorkshop.AnyApp.Tests;
 
 public sealed class HistoryMuseumHostLayoutTests
 {
-    private const string Frame = "history-museum.grand-hall.local-right-handed";
+    private const string Frame = GrandHallSpatialLayout.StableCoordinateFrame;
     private const string Unit = "meters";
 
     [Fact]
