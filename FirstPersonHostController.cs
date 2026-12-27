@@ -8,7 +8,7 @@ namespace TheSingularityWorkshop.AnyApp;
 /// FSM_UserIO semantic interaction envelope; this controller validates and applies navigation
 /// without depending on a device API, renderer, or presentation backend.
 /// </summary>
-public sealed class FirstPersonHostController
+public sealed partial class FirstPersonHostController
 {
     public const string MoveIntent = "workshop.navigation.move";
     public const string LookIntent = "workshop.navigation.look";
@@ -64,6 +64,8 @@ public sealed class FirstPersonHostController
         {
             if (!_focused)
                 throw new InvalidOperationException("Input cannot be acquired while the host is unfocused.");
+            if (_pendingTransition is not null)
+                throw new InvalidOperationException("Input cannot be acquired while an observer transition is awaiting completion or recovery.");
             var lease = checked(++_nextLease);
             _activeSources[sourceId] = lease;
             return lease;
@@ -118,7 +120,7 @@ public sealed class FirstPersonHostController
         var delta = ReadDelta(interaction);
         lock (_gate)
         {
-            if (!_focused || !_activeSources.TryGetValue(sourceId, out var activeLease) || activeLease != lease)
+            if (!_focused || _pendingTransition is not null || !_activeSources.TryGetValue(sourceId, out var activeLease) || activeLease != lease)
             {
                 snapshot = _snapshot;
                 return false;
