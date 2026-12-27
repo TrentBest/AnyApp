@@ -37,6 +37,10 @@ Deterministic tests cover independent movement/look, diagonal speed invariance, 
 
 This is a tested host-domain controller, **not yet a complete walkabout host**. An opt-in `WpfFirstPersonInputAdapter.cs` wires native WPF keyboard and pointer acquisition into this controller. Launch AnyApp with `--first-person-input-proof` to exercise WASD/arrow movement and right-button mouse-look in a native pose display. This proves device acquisition and host pose updates only; the controller snapshot is not yet atomically driving Renderer reevaluation and Visualize frame publication.
 
+The controller now also has a generic, host-owned observer-transition seam in `FirstPersonObserverTransition.cs`. A caller must first resolve and authorize a destination, then submit its pose with the exact expected observer revision, coordinate frame, spatial unit, and non-regressing timestamp. The controller atomically applies the pose, invalidates every input lease, and blocks new movement until the host explicitly completes the transition or recovers it. Recovery is revision-checked, restores the previous observer pose, advances rather than rewinds the revision, and is available only while that exact transition remains pending. Focused tests cover stale revisions, incompatible coordinate metadata, lease invalidation, explicit completion, recoverable rollback, and time regression.
+
+This is a real host-side observer-state transition primitive, **not** a destination resolver, scene loader, camera animation, or game-specific teleport command. It does not prove that the requested destination exists, that QuantumRealm has supplied a valid transition, or that any world state is moved. Those checks and orchestration remain with the Experience/host integration.
+
 ## Remaining vertical-slice gates
 
 1. **Native WPF acquisition adapter:** an opt-in adapter and `--first-person-input-proof` mode own key-down/key-up and right-pointer capture/release, translate device events into the existing semantic envelope, and stop input on focus loss, deactivation, and shutdown. Automated adapter/lifecycle coverage is present; connect accepted snapshots to the observer publication path.
