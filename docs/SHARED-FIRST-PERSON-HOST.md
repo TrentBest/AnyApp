@@ -104,7 +104,7 @@ NuGet remains frozen. No merge, release, tag, `master` write, or branch deletion
 
 ## Live host-to-Renderer publication status
 
-The first-person input path and the CPU-side Renderer → Visualize submission seam now have exact-source test coverage. The lifecycle policy test also verifies refresh, reuse, and no-candidate outcomes. **The production publisher is still incomplete:** `FirstPersonRendererVisualizeProofView` continues to construct a fixed synthetic diagnostic command field and bypasses a manifest-loaded Experience scene source. The diagram below is therefore a design/ownership map, not a claim that the diagnostic view is already an Experience-backed walkabout. The next implementation is a host-owned scene publisher that connects the existing observer snapshot to the exact Experience source revision and Renderer policy lifecycle.
+The first-person input path and the CPU-side Renderer → Visualize submission seam now have exact-source test coverage. An Experience-owned Grand Hall placement schedule and a fail-closed host-to-Renderer projection adapter also exist; they are not yet connected to the live observer publication pipeline. The lifecycle policy test also verifies refresh, reuse, and no-candidate outcomes. **The production publisher is still incomplete:** `FirstPersonRendererVisualizeProofView` continues to construct a fixed synthetic diagnostic command field and bypasses a manifest-loaded Experience scene source. The diagram below is therefore a design/ownership map, not a claim that the diagnostic view is already an Experience-backed walkabout. The next implementation is a host-owned scene publisher that connects the existing observer snapshot to the exact Experience source revision and Renderer policy lifecycle.
 
 ```mermaid
 flowchart TD
@@ -155,3 +155,19 @@ Development commit [b6558982329f8c4945626f78d0742f0f41567533](https://github.com
 - [Sith Policy](https://github.com/TrentBest/AnyApp/actions/runs/51715130921): **cancelled**; branch inventory remains owner-controlled.
 
 No NuGet package was published, `master` was not changed, and no branch was deleted.
+
+
+## Grand Hall authored-source projection checkpoint — 2026-12-26
+
+The History Museum now supplies `GrandHallSpatialLayout` from its canonical `GrandHallDefinition`. The layout owns stable object/content keys, dimensions, local-metre transforms, scene identity, revision, and the canonical right-handed Y-up coordinate frame. It remains an authored placement schedule—not a renderer scene graph, geometry package, material library, or GPU resource set.
+
+AnyApp consumes that source in two narrow ways:
+
+- `HistoryMuseumHostLayout.CreateRoomConstraint(definition, spatialLayout, visitorHalfExtent)` derives podium collision footprints from the Experience-owned placements. It no longer maintains a second set of podium anchors. A regression test moves an authored podium and verifies the host collision boundary follows it; an incomplete podium schedule is rejected.
+- `HistoryMuseumRenderSceneAdapter.Create(...)` projects every authored placement into a Renderer `RenderSceneSnapshot`. It requires exact coverage of all authored `ContentKey` and `ObjectKey` values, valid host-resolved geometry/material IDs, unique stable entity identities, and resource revisions no newer than the scene revision. It preserves the authored coordinate frame and placement transforms. Missing, extra, duplicate, or invalid bindings fail closed.
+
+The adapter deliberately does **not** translate a `ContentKey` into a made-up resource ID. The binding dictionaries are explicit host inputs. Current tests use controlled fixture bindings to verify projection and rejection behavior; they do not establish that production mesh/material assets have been authored, published, retrieved, or resolved. Likewise, the Visualize `RendererFrameAdapter` maps Renderer IDs into Visualize IDs but does not create resource content. A real Visualize resource provider/catalog must still be populated from verified source assets before a backend can render the Grand Hall.
+
+This advances the boundary from “authored placements are only collision metadata” to “the same authored placements can produce a validated Renderer snapshot.” It does **not** yet connect that snapshot to the live `FirstPersonObserverSnapshot` → `ObserverRepresentationPipeline` → refresh-ticket → Visualize preparation/publication path. The native proof view still uses its fixed synthetic diagnostic field, and no playable Grand Hall is claimed.
+
+Next vertical slice: establish the real, immutable source identity for the published Experience; resolve each authored content key to verified geometry/material content (or reject the scene); produce the source-provenanced Renderer snapshot; then connect it to the existing observer policy and refresh lifecycle. Keep the Experience manifest v1 unchanged and do not add a parallel asset registry.
