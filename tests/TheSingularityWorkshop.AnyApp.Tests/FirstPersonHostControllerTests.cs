@@ -1,5 +1,6 @@
 using System.Text.Json;
 using TheSingularityWorkshop.FSM_UserIO;
+using TheSingularityWorkshop.Experiences.HistoryMuseum;
 using Xunit;
 
 namespace TheSingularityWorkshop.AnyApp.Tests;
@@ -128,7 +129,7 @@ public sealed class FirstPersonHostControllerTests
         var room = new FirstPersonRoomConstraint(
             minX: 0d, minZ: 0d, maxX: 40d, maxZ: 28d, visitorHalfExtent: 0.3d);
         var controller = new FirstPersonHostController(
-            "history-museum.grand-hall.local-right-handed", "meters",
+            GrandHallSpatialLayout.StableCoordinateFrame, "meters",
             initialX: 39d, initialY: 1.7d, initialZ: 14d,
             initialYawDegrees: 90d, movementConstraint: room);
         var lease = controller.AcquireSource("keyboard");
@@ -148,7 +149,7 @@ public sealed class FirstPersonHostControllerTests
             minX: 0d, minZ: 0d, maxX: 40d, maxZ: 28d, visitorHalfExtent: 0.3d,
             obstacles: [new FirstPersonObstacle(5d, 2d, 6d, 4d)]);
         var controller = new FirstPersonHostController(
-            "history-museum.grand-hall.local-right-handed", "meters",
+            GrandHallSpatialLayout.StableCoordinateFrame, "meters",
             initialX: 4d, initialY: 1.7d, initialZ: 3d,
             initialYawDegrees: 90d, movementConstraint: room);
         var lease = controller.AcquireSource("keyboard");
