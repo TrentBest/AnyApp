@@ -5,11 +5,10 @@ using TheSingularityWorkshop.Renderer;
 namespace TheSingularityWorkshop.AnyApp;
 
 /// <summary>
-/// Renderer-owned resource and entity identities resolved for one Experience-authored logical
-/// museum content key. The host supplies these identities; this adapter never fabricates assets.
+/// Renderer-owned resource and draw-range identities resolved for one Experience-authored
+/// logical museum content key. The host supplies these identities; this adapter never fabricates assets.
 /// </summary>
 public sealed record HistoryMuseumRenderResourceBinding(
-    RenderEntityId Entity,
     RenderResourceId Geometry,
     RenderResourceId Material,
     int IndexCount,
@@ -17,28 +16,34 @@ public sealed record HistoryMuseumRenderResourceBinding(
     int BaseVertex,
     RendererRepresentation Representation,
     long GeometrySourceRevision,
-    long MaterialSourceRevision,
+    long MaterialSourceRevision);
+
+/// <summary>Host-provided stable render identity for one Experience-authored object key.</summary>
+public sealed record HistoryMuseumRenderEntityIdentity(
+    RenderEntityId Entity,
     RenderEntityPartId PartId = default);
 
 /// <summary>
 /// Projects the History Museum's authored placement schedule into Renderer source data.
-/// Experience owns content identity and placement; the host supplies resource resolution;
-/// Renderer owns the resulting scene snapshot contract and subsequent representation policy.
+/// Experience owns object/content identity and placement; the host supplies entity identities
+/// and resource resolution; Renderer owns the resulting scene snapshot and representation policy.
 /// </summary>
 /// <remarks>
-/// A missing logical-content binding is a hard failure. ContentKey is not interpreted as a
-/// geometry/material ID, and no placeholder resources or draw ranges are generated here.
+/// A missing logical-content or object-identity binding is a hard failure. ContentKey is not
+/// interpreted as a geometry/material ID, and no placeholder resources or draw ranges are generated.
 /// </remarks>
 public static class HistoryMuseumRenderSceneAdapter
 {
     public static RenderSceneSnapshot Create(
         GrandHallSpatialLayout layout,
         IReadOnlyDictionary<string, HistoryMuseumRenderResourceBinding> resourceBindings,
+        IReadOnlyDictionary<string, HistoryMuseumRenderEntityIdentity> entityIdentities,
         GrandHallDefinition? definition = null,
         string? sourceRevisionId = null)
     {
         ArgumentNullException.ThrowIfNull(layout);
         ArgumentNullException.ThrowIfNull(resourceBindings);
+        ArgumentNullException.ThrowIfNull(entityIdentities);
         layout.Validate(definition);
 
         if (layout.Revision > long.MaxValue)
@@ -47,36 +52,31 @@ public static class HistoryMuseumRenderSceneAdapter
         var sourceRevision = (long)layout.Revision;
         var entities = new List<RenderSceneEntity>(layout.Placements.Count);
         var resources = new Dictionary<RenderResourceId, RenderSceneResource>();
-        var entityIdentities = new HashSet<RenderEntityId>();
+        var entityIds = new HashSet<RenderEntityId>();
         var requiredContentKeys = layout.Placements
             .Select(placement => placement.ContentKey)
             .ToHashSet(StringComparer.Ordinal);
+        var requiredObjectKeys = layout.Placements
+            .Select(placement => placement.ObjectKey)
+            .ToHashSet(StringComparer.Ordinal);
 
-        foreach (var contentKey in requiredContentKeys)
-        {
-            if (!resourceBindings.ContainsKey(contentKey))
-                throw new InvalidOperationException(
-                    $"Grand Hall content '{contentKey}' has no host-resolved Renderer resource binding.");
-        }
-
-        var unexpected = resourceBindings.Keys
-            .Where(key => !requiredContentKeys.Contains(key))
-            .ToArray();
-        if (unexpected.Length > 0)
-            throw new InvalidOperationException(
-                $"Renderer resource bindings contain unused Grand Hall content keys: {string.Join(", ", unexpected)}.");
+        RequireExactKeys(resourceBindings.Keys, requiredContentKeys, "content resource");
+        RequireExactKeys(entityIdentities.Keys, requiredObjectKeys, "object identity");
 
         foreach (var placement in layout.Placements)
         {
             var binding = resourceBindings[placement.ContentKey]
                 ?? throw new InvalidOperationException(
                     $"Grand Hall content '{placement.ContentKey}' has a null Renderer resource binding.");
+            var identity = entityIdentities[placement.ObjectKey]
+                ?? throw new InvalidOperationException(
+                    $"Grand Hall object '{placement.ObjectKey}' has a null Renderer entity identity.");
 
-            if (!binding.Entity.IsValid)
+            if (!identity.Entity.IsValid)
                 throw new InvalidOperationException($"Grand Hall object '{placement.ObjectKey}' requires a source-assigned Renderer entity identity.");
-            if (!entityIdentities.Add(binding.Entity))
+            if (!entityIds.Add(identity.Entity))
                 throw new InvalidOperationException(
-                    $"Renderer entity identity '{binding.Entity.Value}' is assigned to more than one Grand Hall placement.");
+                    $"Renderer entity identity '{identity.Entity.Value}' is assigned to more than one Grand Hall placement.");
             if (!binding.Geometry.IsValid || !binding.Material.IsValid)
                 throw new InvalidOperationException(
                     $"Grand Hall content '{placement.ContentKey}' requires resolved geometry and material resources.");
@@ -99,7 +99,7 @@ public static class HistoryMuseumRenderSceneAdapter
                     (float)placement.Center.ZMetres);
 
             entities.Add(new RenderSceneEntity(
-                binding.Entity,
+                identity.Entity,
                 $"history-museum.{placement.Kind.ToString().ToLowerInvariant()}",
                 transform,
                 binding.Geometry,
@@ -108,7 +108,7 @@ public static class HistoryMuseumRenderSceneAdapter
                 binding.FirstIndex,
                 binding.BaseVertex,
                 binding.Representation,
-                partId: binding.PartId));
+                partId: identity.PartId));
         }
 
         return new RenderSceneSnapshot(
@@ -119,6 +119,20 @@ public static class HistoryMuseumRenderSceneAdapter
             entities,
             resources.Values,
             sourceRevisionId);
+    }
+
+    private static void RequireExactKeys(
+        IEnumerable<string> supplied,
+        IReadOnlySet<string> required,
+        string description)
+    {
+        var suppliedKeys = supplied.ToHashSet(StringComparer.Ordinal);
+        var missing = required.Where(key => !suppliedKeys.Contains(key)).ToArray();
+        var unexpected = suppliedKeys.Where(key => !required.Contains(key)).ToArray();
+        if (missing.Length > 0 || unexpected.Length > 0)
+            throw new InvalidOperationException(
+                $"Grand Hall {description} bindings must exactly cover the authored schedule. " +
+                $"Missing: [{string.Join(", ", missing)}]. Unexpected: [{string.Join(", ", unexpected)}].");
     }
 
     private static void AddResource(
