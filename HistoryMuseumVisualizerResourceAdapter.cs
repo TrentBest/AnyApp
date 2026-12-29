@@ -1,3 +1,4 @@
+using System.Numerics;
 using TheSingularityWorkshop.Experiences.HistoryMuseum;
 using TheSingularityWorkshop.Renderer;
 using TheSingularityWorkshop.Visualize;
@@ -36,6 +37,12 @@ public sealed record HistoryMuseumVisualizerResourceSet(
 /// </summary>
 public static class HistoryMuseumVisualizerResourceAdapter
 {
+/// <summary>Host-assigned Visualize resource identities for one Experience content key.</summary>
+public sealed record HistoryMuseumVisualizerResourceIds(
+    VisualizerResourceId Geometry,
+    VisualizerResourceId Material);
+
+
     public static HistoryMuseumVisualizerResourceSet Create(
         GrandHallSpatialLayout layout,
         IReadOnlyDictionary<string, HistoryMuseumVisualizerResourceBinding> contentBindings)
@@ -121,6 +128,166 @@ public static class HistoryMuseumVisualizerResourceAdapter
             catalog.SetMaterial(pair.Key, pair.Value);
 
         return new HistoryMuseumVisualizerResourceSet(catalog, rendererBindings);
+    }
+
+    /// <summary>
+    /// Resolves an Experience-owned Grand Hall asset publication into the existing Visualize
+    /// catalog and Renderer resource bindings. The host supplies all logical resource IDs.
+    /// </summary>
+    public static HistoryMuseumVisualizerResourceSet Create(
+        GrandHallSpatialLayout layout,
+        GrandHallAssetPublication publication,
+        IReadOnlyDictionary<string, HistoryMuseumVisualizerResourceIds> resourceIdsByContentKey)
+    {
+        ArgumentNullException.ThrowIfNull(layout);
+        ArgumentNullException.ThrowIfNull(publication);
+        ArgumentNullException.ThrowIfNull(resourceIdsByContentKey);
+        layout.Validate();
+
+        if (!string.Equals(publication.Schema, GrandHallAssetCompiler.PublicationSchema, StringComparison.Ordinal) ||
+            !string.Equals(publication.SceneIdentity, layout.SceneIdentity, StringComparison.Ordinal) ||
+            publication.SceneRevision != layout.Revision ||
+            !string.Equals(publication.CoordinateFrame, layout.CoordinateFrame, StringComparison.Ordinal) ||
+            !string.Equals(publication.SpatialUnit, layout.SpatialUnit, StringComparison.Ordinal))
+            throw new InvalidOperationException("Grand Hall asset publication must match the exact authored layout identity, revision, frame, and unit.");
+
+        var placementsByKey = layout.Placements.ToDictionary(item => item.ObjectKey, StringComparer.Ordinal);
+        var assetsByKey = new Dictionary<string, GrandHallPublishedAsset>(StringComparer.Ordinal);
+        foreach (var asset in publication.Assets)
+        {
+            if (asset is null || !assetsByKey.TryAdd(asset.ObjectKey, asset))
+                throw new InvalidOperationException("Grand Hall asset publication contains a null or duplicate object identity.");
+            if (!placementsByKey.TryGetValue(asset.ObjectKey, out var placement) ||
+                !string.Equals(placement.ContentKey, asset.ContentKey, StringComparison.Ordinal) ||
+                asset.SourceRevision != layout.Revision)
+                throw new InvalidOperationException($"Grand Hall asset '{asset.ObjectKey}' does not match its authored placement or source revision.");
+            if (asset.ContentDigest.Length != 64 || !asset.ContentDigest.All(Uri.IsHexDigit))
+                throw new InvalidOperationException($"Grand Hall asset '{asset.ObjectKey}' has an invalid SHA-256 content digest.");
+        }
+        if (assetsByKey.Count != placementsByKey.Count ||
+            placementsByKey.Keys.Any(key => !assetsByKey.ContainsKey(key)))
+            throw new InvalidOperationException("Grand Hall asset publication must exactly cover every authored object.");
+
+        var requiredContentKeys = layout.Placements.Select(item => item.ContentKey)
+            .ToHashSet(StringComparer.Ordinal);
+        var suppliedContentKeys = resourceIdsByContentKey.Keys.ToHashSet(StringComparer.Ordinal);
+        if (!requiredContentKeys.SetEquals(suppliedContentKeys))
+            throw new InvalidOperationException("Host Visualize resource IDs must exactly cover the authored Grand Hall ContentKeys.");
+
+        var orderedAssets = layout.Placements.Select(item => assetsByKey[item.ObjectKey]).ToArray();
+        var firstGeometry = orderedAssets[0].Geometry
+            ?? throw new InvalidOperationException("Grand Hall asset geometry cannot be null.");
+        foreach (var asset in orderedAssets)
+        {
+            if (asset.Geometry is null || asset.Material is null ||
+                !string.Equals(asset.Geometry.GeometryIdentity, firstGeometry.GeometryIdentity, StringComparison.Ordinal) ||
+                !asset.Geometry.Vertices.SequenceEqual(firstGeometry.Vertices) ||
+                !asset.Geometry.Indices.SequenceEqual(firstGeometry.Indices) ||
+                !string.Equals(asset.Geometry.CoordinateFrame, layout.CoordinateFrame, StringComparison.Ordinal) ||
+                !string.Equals(asset.Geometry.SpatialUnit, layout.SpatialUnit, StringComparison.Ordinal))
+                throw new InvalidOperationException("Grand Hall assets must share one exact canonical geometry payload for the current host resource bridge.");
+        }
+
+        var firstGeometryId = resourceIdsByContentKey.Values.First().Geometry;
+        if (!firstGeometryId.IsValid || resourceIdsByContentKey.Values.Any(item => item.Geometry != firstGeometryId))
+            throw new InvalidOperationException("The shared Grand Hall unit-box geometry requires one valid host-assigned Visualize resource ID.");
+
+        var geometry = CreateVisualizerGeometry(publication.SceneRevision, firstGeometry);
+        var materialIdsByIdentity = new Dictionary<string, VisualizerResourceId>(StringComparer.Ordinal);
+        var materialsByIdentity = new Dictionary<string, VisualizerMaterial>(StringComparer.Ordinal);
+        var bindings = new Dictionary<string, HistoryMuseumVisualizerResourceBinding>(StringComparer.Ordinal);
+        var usedMaterialIds = new HashSet<VisualizerResourceId>();
+
+        foreach (var contentKey in requiredContentKeys)
+        {
+            var asset = orderedAssets.First(item => string.Equals(item.ContentKey, contentKey, StringComparison.Ordinal));
+            var idBinding = resourceIdsByContentKey[contentKey];
+            if (!idBinding.Geometry.IsValid || !idBinding.Material.IsValid)
+                throw new InvalidOperationException($"Grand Hall ContentKey '{contentKey}' requires valid host resource IDs.");
+            if (idBinding.Material == firstGeometryId)
+                throw new InvalidOperationException("Grand Hall geometry and material resource IDs must not overlap.");
+            if (!string.Equals(asset.Material.ColorSpace, "sRGB", StringComparison.Ordinal))
+                throw new InvalidOperationException($"Grand Hall material '{asset.Material.MaterialIdentity}' uses an unsupported color space.");
+
+            if (materialIdsByIdentity.TryGetValue(asset.Material.MaterialIdentity, out var existingId))
+            {
+                if (existingId != idBinding.Material)
+                    throw new InvalidOperationException($"Grand Hall material '{asset.Material.MaterialIdentity}' must keep one host resource identity.");
+            }
+            else
+            {
+                if (!usedMaterialIds.Add(idBinding.Material))
+                    throw new InvalidOperationException("Distinct Grand Hall materials cannot share one host resource ID.");
+                materialIdsByIdentity.Add(asset.Material.MaterialIdentity, idBinding.Material);
+                materialsByIdentity.Add(asset.Material.MaterialIdentity, CreateVisualizerMaterial(asset.Material));
+            }
+
+            var material = materialsByIdentity[asset.Material.MaterialIdentity];
+            bindings.Add(contentKey, new HistoryMuseumVisualizerResourceBinding(
+                idBinding.Geometry,
+                geometry,
+                idBinding.Material,
+                material,
+                geometry.Indices.Count,
+                FirstIndex: 0,
+                BaseVertex: 0,
+                RendererRepresentation.Interactive,
+                GeometrySourceRevision: checked((long)publication.SceneRevision),
+                MaterialSourceRevision: checked((long)asset.Material.Revision)));
+        }
+
+        return Create(layout, bindings);
+    }
+
+    private static VisualizerGeometry CreateVisualizerGeometry(ulong revision, GrandHallMeshPayload mesh)
+    {
+        var vertices = new List<VisualizerVertex>();
+        var indices = new List<uint>();
+        for (var index = 0; index < mesh.Indices.Count; index += 3)
+        {
+            var a = ToVector(mesh.Vertices[mesh.Indices[index]]);
+            var b = ToVector(mesh.Vertices[mesh.Indices[index + 1]]);
+            var c = ToVector(mesh.Vertices[mesh.Indices[index + 2]]);
+            var normal = Vector3.Cross(b - a, c - a);
+            if (normal.LengthSquared() <= 1e-12f)
+                throw new InvalidOperationException("Grand Hall unit-box geometry contains a degenerate triangle.");
+            normal = Vector3.Normalize(normal);
+            AddVertex(a, normal);
+            AddVertex(b, normal);
+            AddVertex(c, normal);
+        }
+
+        return new VisualizerGeometry(revision, vertices, indices);
+
+        void AddVertex(Vector3 position, Vector3 normal)
+        {
+            var uv = new Vector2(position.X + 0.5f, position.Z + 0.5f);
+            indices.Add(checked((uint)vertices.Count));
+            vertices.Add(new VisualizerVertex(position, normal, uv, Vector4.One));
+        }
+    }
+
+    private static Vector3 ToVector(GrandHallMeshVertex vertex) =>
+        new((float)vertex.XMetres, (float)vertex.YMetres, (float)vertex.ZMetres);
+
+    private static VisualizerMaterial CreateVisualizerMaterial(GrandHallMaterialPayload material)
+    {
+        var color = material.BaseColorRgba;
+        var red = SrgbToLinear((byte)(color >> 24));
+        var green = SrgbToLinear((byte)(color >> 16));
+        var blue = SrgbToLinear((byte)(color >> 8));
+        var alpha = (byte)color / 255f;
+        // The current Visualize material contract accepts linear base color only. Metallic and
+        // roughness remain preserved in the Experience payload until Visualize supports them.
+        return new VisualizerMaterial(material.Revision, new Vector4(red, green, blue, alpha));
+    }
+
+    private static float SrgbToLinear(byte channel)
+    {
+        var value = channel / 255f;
+        return value <= 0.04045f
+            ? value / 12.92f
+            : MathF.Pow((value + 0.055f) / 1.055f, 2.4f);
     }
 
     private static void ValidateDrawRange(string key, HistoryMuseumVisualizerResourceBinding binding)
