@@ -82,6 +82,69 @@ public sealed class HistoryMuseumVisualizerResourceAdapterTests
     }
 
     [Fact]
+    public void ExperienceAssetPublicationBuildsTheRealVisualizeCatalogAndRendererBindings()
+    {
+        var layout = GrandHallSpatialLayout.CreateInitial();
+        var publication = GrandHallAssetCompiler.Compile(
+            layout, GrandHallAssetCompiler.CreateBlockoutProfiles());
+        var contentKeys = layout.Placements
+            .Select(item => item.ContentKey)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        var ids = contentKeys
+            .Select((key, index) => new
+            {
+                Key = key,
+                Ids = new HistoryMuseumVisualizerResourceIds(
+                    new VisualizerResourceId(1),
+                    new VisualizerResourceId((ulong)(100 + index)))
+            })
+            .ToDictionary(item => item.Key, item => item.Ids, StringComparer.Ordinal);
+
+        var result = HistoryMuseumVisualizerResourceAdapter.Create(layout, publication, ids);
+
+        Assert.Equal(contentKeys.Length, result.RendererBindings.Count);
+        Assert.True(result.Catalog.TryGetGeometry(new VisualizerResourceId(1), out var geometry));
+        Assert.NotNull(geometry);
+        Assert.Equal(36, geometry!.Vertices.Count);
+        Assert.Equal(36, geometry.Indices.Count);
+        foreach (var binding in result.RendererBindings.Values)
+        {
+            Assert.Equal(new RenderResourceId(1), binding.Geometry);
+            Assert.Equal(36, binding.IndexCount);
+            Assert.Equal((long)layout.Revision, binding.GeometrySourceRevision);
+        }
+        foreach (var id in ids.Values.Select(item => item.Material).Distinct())
+            Assert.True(result.Catalog.TryGetMaterial(id, out _));
+    }
+
+    [Fact]
+    public void PublicationBridgeRejectsMismatchedRevisionAndResourceIdentityCollisions()
+    {
+        var layout = GrandHallSpatialLayout.CreateInitial();
+        var publication = GrandHallAssetCompiler.Compile(
+            layout, GrandHallAssetCompiler.CreateBlockoutProfiles());
+        var contentKeys = layout.Placements.Select(item => item.ContentKey)
+            .Distinct(StringComparer.Ordinal).ToArray();
+        var ids = contentKeys.Select((key, index) => new
+        {
+            Key = key,
+            Ids = new HistoryMuseumVisualizerResourceIds(
+                new VisualizerResourceId(1),
+                new VisualizerResourceId((ulong)(100 + index)))
+        }).ToDictionary(item => item.Key, item => item.Ids, StringComparer.Ordinal);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            HistoryMuseumVisualizerResourceAdapter.Create(
+                layout, publication with { SceneRevision = publication.SceneRevision + 1 }, ids));
+
+        var firstKey = contentKeys[0];
+        ids[firstKey] = ids[firstKey] with { Material = new VisualizerResourceId(1) };
+        Assert.Throws<InvalidOperationException>(() =>
+            HistoryMuseumVisualizerResourceAdapter.Create(layout, publication, ids));
+    }
+
+    [Fact]
     public void CreateRejectsMissingAndUnexpectedAuthoredContentKeys()
     {
         var layout = GrandHallSpatialLayout.CreateInitial();
