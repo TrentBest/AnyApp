@@ -131,7 +131,20 @@ public sealed class FirstPersonRendererVisualizeSubmissionTests
 
         var visualizeAdapter = new RendererFrameAdapter();
         var adapted = visualizeAdapter.AdaptWithProvenance(hostFrame);
-        var resources = new WalkaboutResourceProvider();
+        var resources = new VisualizerResourceCatalog();
+        resources.SetGeometry(
+            new VisualizerResourceId(1),
+            new VisualizerGeometry(
+                9,
+                [
+                    new VisualizerVertex(new Vector3(-0.5f, -0.5f, 0), Vector3.UnitZ, Vector2.Zero, Vector4.One),
+                    new VisualizerVertex(new Vector3(0.5f, -0.5f, 0), Vector3.UnitZ, Vector2.UnitX, Vector4.One),
+                    new VisualizerVertex(new Vector3(0, 0.5f, 0), Vector3.UnitZ, Vector2.UnitY, Vector4.One)
+                ],
+                [0, 1, 2]));
+        resources.SetMaterial(
+            new VisualizerResourceId(2),
+            new VisualizerMaterial(9, new Vector4(0.1f, 0.8f, 1f, 1f)));
         var submission = VisualizerFrameSubmissionExporter.Export(
             adapted.Frame,
             resources,
@@ -193,34 +206,4 @@ public sealed class FirstPersonRendererVisualizeSubmissionTests
             _ => throw new ArgumentOutOfRangeException(nameof(target), target, "Unknown Renderer target.")
         };
 
-    private sealed class WalkaboutResourceProvider : IVisualizerResourceProvider
-    {
-        private readonly VisualizerGeometry _geometry = new(
-            9,
-            [
-                new VisualizerVertex(new Vector3(-0.5f, -0.5f, 0), Vector3.UnitZ, Vector2.Zero, Vector4.One),
-                new VisualizerVertex(new Vector3(0.5f, -0.5f, 0), Vector3.UnitZ, Vector2.UnitX, Vector4.One),
-                new VisualizerVertex(new Vector3(0, 0.5f, 0), Vector3.UnitZ, Vector2.UnitY, Vector4.One)
-            ],
-            [0, 1, 2]);
-        private readonly VisualizerMaterial _material = new(9, new Vector4(0.1f, 0.8f, 1f, 1f));
-
-        public bool TryGetGeometry(VisualizerResourceId id, out VisualizerGeometry? geometry)
-        {
-            geometry = id.Value == 1 ? _geometry : null;
-            return geometry is not null;
-        }
-
-        public bool TryGetMaterial(VisualizerResourceId id, out VisualizerMaterial? material)
-        {
-            material = id.Value == 2 ? _material : null;
-            return material is not null;
-        }
-
-        public bool TryGetInstances(VisualizerResourceId id, out VisualizerInstanceBuffer? instances)
-        {
-            instances = null;
-            return false;
-        }
-    }
 }
