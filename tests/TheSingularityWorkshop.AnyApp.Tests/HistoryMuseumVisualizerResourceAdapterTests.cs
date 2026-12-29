@@ -138,6 +138,15 @@ public sealed class HistoryMuseumVisualizerResourceAdapterTests
             HistoryMuseumVisualizerResourceAdapter.Create(
                 layout, publication with { SceneRevision = publication.SceneRevision + 1 }, ids));
 
+        var conflictingAssets = publication.Assets.ToArray();
+        conflictingAssets[3] = conflictingAssets[3] with
+        {
+            Material = conflictingAssets[3].Material with { BaseColorRgba = 0xFFFFFFFF }
+        };
+        Assert.Throws<InvalidOperationException>(() =>
+            HistoryMuseumVisualizerResourceAdapter.Create(
+                layout, publication with { Assets = conflictingAssets }, ids));
+
         var firstKey = contentKeys[0];
         ids[firstKey] = ids[firstKey] with { Material = new VisualizerResourceId(1) };
         Assert.Throws<InvalidOperationException>(() =>
