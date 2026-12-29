@@ -151,6 +151,9 @@ public sealed record HistoryMuseumVisualizerResourceIds(
             !string.Equals(publication.SpatialUnit, layout.SpatialUnit, StringComparison.Ordinal))
             throw new InvalidOperationException("Grand Hall asset publication must match the exact authored layout identity, revision, frame, and unit.");
 
+        if (publication.Assets is null || publication.Assets.Count == 0 || string.IsNullOrWhiteSpace(publication.EvidenceClass))
+            throw new InvalidOperationException("Grand Hall asset publication requires a non-empty asset set and evidence class.");
+
         var placementsByKey = layout.Placements.ToDictionary(item => item.ObjectKey, StringComparer.Ordinal);
         var assetsByKey = new Dictionary<string, GrandHallPublishedAsset>(StringComparer.Ordinal);
         foreach (var asset in publication.Assets)
@@ -161,7 +164,7 @@ public sealed record HistoryMuseumVisualizerResourceIds(
                 !string.Equals(placement.ContentKey, asset.ContentKey, StringComparison.Ordinal) ||
                 asset.SourceRevision != layout.Revision)
                 throw new InvalidOperationException($"Grand Hall asset '{asset.ObjectKey}' does not match its authored placement or source revision.");
-            if (asset.ContentDigest.Length != 64 || !asset.ContentDigest.All(Uri.IsHexDigit))
+            if (string.IsNullOrWhiteSpace(asset.ContentDigest) || asset.ContentDigest.Length != 64 || !asset.ContentDigest.All(Uri.IsHexDigit))
                 throw new InvalidOperationException($"Grand Hall asset '{asset.ObjectKey}' has an invalid SHA-256 content digest.");
         }
         if (assetsByKey.Count != placementsByKey.Count ||
@@ -177,6 +180,12 @@ public sealed record HistoryMuseumVisualizerResourceIds(
         var orderedAssets = layout.Placements.Select(item => assetsByKey[item.ObjectKey]).ToArray();
         var firstGeometry = orderedAssets[0].Geometry
             ?? throw new InvalidOperationException("Grand Hall asset geometry cannot be null.");
+        foreach (var group in orderedAssets.GroupBy(item => item.ContentKey, StringComparer.Ordinal))
+        {
+            var firstMaterial = group.First().Material;
+            if (firstMaterial is null || group.Any(item => item.Material != firstMaterial))
+                throw new InvalidOperationException($"Grand Hall ContentKey '{group.Key}' resolves to conflicting material payloads.");
+        }
         if (!string.Equals(firstGeometry.Schema, GrandHallAssetCompiler.GeometrySchema, StringComparison.Ordinal) ||
             string.IsNullOrWhiteSpace(firstGeometry.GeometryIdentity) || firstGeometry.Vertices.Count == 0 ||
             firstGeometry.Indices.Count == 0 || firstGeometry.Indices.Count % 3 != 0)
