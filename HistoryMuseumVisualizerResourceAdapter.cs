@@ -177,6 +177,14 @@ public sealed record HistoryMuseumVisualizerResourceIds(
         var orderedAssets = layout.Placements.Select(item => assetsByKey[item.ObjectKey]).ToArray();
         var firstGeometry = orderedAssets[0].Geometry
             ?? throw new InvalidOperationException("Grand Hall asset geometry cannot be null.");
+        if (!string.Equals(firstGeometry.Schema, GrandHallAssetCompiler.GeometrySchema, StringComparison.Ordinal) ||
+            string.IsNullOrWhiteSpace(firstGeometry.GeometryIdentity) || firstGeometry.Vertices.Count == 0 ||
+            firstGeometry.Indices.Count == 0 || firstGeometry.Indices.Count % 3 != 0)
+            throw new InvalidOperationException("Grand Hall geometry payload has an unsupported schema or invalid triangle data.");
+        if (firstGeometry.Indices.Any(index => index < 0 || index >= firstGeometry.Vertices.Count) ||
+            firstGeometry.Vertices.Any(vertex => vertex is null ||
+                !double.IsFinite(vertex.XMetres) || !double.IsFinite(vertex.YMetres) || !double.IsFinite(vertex.ZMetres)))
+            throw new InvalidOperationException("Grand Hall geometry payload contains invalid vertices or indices.");
         foreach (var asset in orderedAssets)
         {
             if (asset.Geometry is null || asset.Material is null ||
@@ -188,12 +196,16 @@ public sealed record HistoryMuseumVisualizerResourceIds(
                 throw new InvalidOperationException("Grand Hall assets must share one exact canonical geometry payload for the current host resource bridge.");
         }
 
-        var firstGeometryId = resourceIdsByContentKey.Values.First().Geometry;
-        if (!firstGeometryId.IsValid || resourceIdsByContentKey.Values.Any(item => item.Geometry != firstGeometryId))
+        var idBindings = resourceIdsByContentKey.Values.ToArray();
+        if (idBindings.Any(item => item is null))
+            throw new InvalidOperationException("Grand Hall host resource identity bindings cannot contain null entries.");
+        var firstGeometryId = idBindings[0].Geometry;
+        if (!firstGeometryId.IsValid || idBindings.Any(item => item.Geometry != firstGeometryId))
             throw new InvalidOperationException("The shared Grand Hall unit-box geometry requires one valid host-assigned Visualize resource ID.");
 
         var geometry = CreateVisualizerGeometry(publication.SceneRevision, firstGeometry);
         var materialIdsByIdentity = new Dictionary<string, VisualizerResourceId>(StringComparer.Ordinal);
+        var materialPayloadsByIdentity = new Dictionary<string, GrandHallMaterialPayload>(StringComparer.Ordinal);
         var materialsByIdentity = new Dictionary<string, VisualizerMaterial>(StringComparer.Ordinal);
         var bindings = new Dictionary<string, HistoryMuseumVisualizerResourceBinding>(StringComparer.Ordinal);
         var usedMaterialIds = new HashSet<VisualizerResourceId>();
@@ -206,19 +218,28 @@ public sealed record HistoryMuseumVisualizerResourceIds(
                 throw new InvalidOperationException($"Grand Hall ContentKey '{contentKey}' requires valid host resource IDs.");
             if (idBinding.Material == firstGeometryId)
                 throw new InvalidOperationException("Grand Hall geometry and material resource IDs must not overlap.");
+            if (!string.Equals(asset.Geometry.Schema, GrandHallAssetCompiler.GeometrySchema, StringComparison.Ordinal) ||
+                !string.Equals(asset.Material.Schema, GrandHallAssetCompiler.MaterialSchema, StringComparison.Ordinal) ||
+                string.IsNullOrWhiteSpace(asset.Material.MaterialIdentity) || asset.Material.Revision == 0 ||
+                asset.Material.Revision > publication.SceneRevision ||
+                !double.IsFinite(asset.Material.Metallic) || asset.Material.Metallic is < 0 or > 1 ||
+                !double.IsFinite(asset.Material.Roughness) || asset.Material.Roughness is < 0 or > 1)
+                throw new InvalidOperationException($"Grand Hall asset '{asset.ObjectKey}' has invalid material or schema metadata.");
             if (!string.Equals(asset.Material.ColorSpace, "sRGB", StringComparison.Ordinal))
                 throw new InvalidOperationException($"Grand Hall material '{asset.Material.MaterialIdentity}' uses an unsupported color space.");
 
             if (materialIdsByIdentity.TryGetValue(asset.Material.MaterialIdentity, out var existingId))
             {
-                if (existingId != idBinding.Material)
-                    throw new InvalidOperationException($"Grand Hall material '{asset.Material.MaterialIdentity}' must keep one host resource identity.");
+                if (existingId != idBinding.Material ||
+                    materialPayloadsByIdentity[asset.Material.MaterialIdentity] != asset.Material)
+                    throw new InvalidOperationException($"Grand Hall material '{asset.Material.MaterialIdentity}' must keep one resource identity and exact payload.");
             }
             else
             {
                 if (!usedMaterialIds.Add(idBinding.Material))
                     throw new InvalidOperationException("Distinct Grand Hall materials cannot share one host resource ID.");
                 materialIdsByIdentity.Add(asset.Material.MaterialIdentity, idBinding.Material);
+                materialPayloadsByIdentity.Add(asset.Material.MaterialIdentity, asset.Material);
                 materialsByIdentity.Add(asset.Material.MaterialIdentity, CreateVisualizerMaterial(asset.Material));
             }
 
