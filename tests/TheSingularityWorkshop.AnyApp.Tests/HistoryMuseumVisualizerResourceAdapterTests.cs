@@ -1,7 +1,10 @@
 using System.Numerics;
+using System.Text.Json;
 using TheSingularityWorkshop.Experiences.HistoryMuseum;
 using TheSingularityWorkshop.Renderer;
+using TheSingularityWorkshop.Renderer.VisualizeAdapter;
 using TheSingularityWorkshop.Visualize;
+using TheSingularityWorkshop.Visualize.GPU;
 using Xunit;
 
 namespace TheSingularityWorkshop.AnyApp.Tests;
@@ -29,6 +32,53 @@ public sealed class HistoryMuseumVisualizerResourceAdapterTests
             Assert.Equal((long)layout.Revision, binding.GeometrySourceRevision);
             Assert.Equal((long)layout.Revision, binding.MaterialSourceRevision);
         }
+    }
+
+
+    [Fact]
+    public void ExperienceLayoutFlowsThroughRendererAndTheCatalogIntoVisualizeSubmission()
+    {
+        var layout = GrandHallSpatialLayout.CreateInitial();
+        var geometry = CreateGeometry(layout.Revision);
+        var material = new VisualizerMaterial(layout.Revision, new Vector4(0.4f, 0.55f, 0.7f, 1f));
+        var resourceSet = HistoryMuseumVisualizerResourceAdapter.Create(
+            layout,
+            CreateBindings(layout, geometry, material));
+        var identities = layout.Placements
+            .Select((placement, index) => new
+            {
+                placement.ObjectKey,
+                Identity = new HistoryMuseumRenderEntityIdentity(new RenderEntityId((ulong)(10_000 + index)))
+            })
+            .ToDictionary(item => item.ObjectKey, item => item.Identity, StringComparer.Ordinal);
+
+        var scene = HistoryMuseumRenderSceneAdapter.Create(
+            layout,
+            resourceSet.RendererBindings,
+            identities,
+            sourceRevisionId: "grand-hall-fixture-blockout:revision-1");
+        var rendererFrame = scene.CreateFrame(
+            new RenderView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity));
+        var adapted = new RendererFrameAdapter().AdaptWithProvenance(rendererFrame);
+        var submission = VisualizerFrameSubmissionExporter.Export(
+            adapted.Frame,
+            resourceSet.Catalog,
+            new VisualizerFrameProvenance(
+                adapted.SourceId,
+                adapted.SourceRevision,
+                adapted.SourceRevisionId,
+                coordinateFrame: adapted.CoordinateFrame,
+                spatialUnit: adapted.SpatialUnit));
+
+        using var document = JsonDocument.Parse(submission);
+        var root = document.RootElement;
+        Assert.Equal(layout.SceneIdentity, root.GetProperty("source").GetProperty("sourceId").GetString());
+        Assert.Equal((long)layout.Revision, root.GetProperty("source").GetProperty("sourceRevision").GetInt64());
+        Assert.Equal("grand-hall-fixture-blockout:revision-1",
+            root.GetProperty("source").GetProperty("sourceRevisionId").GetString());
+        Assert.Equal(layout.Placements.Count, root.GetProperty("commands").GetArrayLength());
+        Assert.Single(root.GetProperty("geometries").EnumerateArray());
+        Assert.Single(root.GetProperty("materials").EnumerateArray());
     }
 
     [Fact]
