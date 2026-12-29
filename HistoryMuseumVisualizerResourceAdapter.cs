@@ -43,6 +43,8 @@ public static class HistoryMuseumVisualizerResourceAdapter
         ArgumentNullException.ThrowIfNull(layout);
         ArgumentNullException.ThrowIfNull(contentBindings);
         layout.Validate();
+        if (layout.Revision > long.MaxValue)
+            throw new ArgumentOutOfRangeException(nameof(layout), "The authored scene revision exceeds Renderer revision capacity.");
 
         var requiredKeys = layout.Placements
             .Select(placement => placement.ContentKey)
@@ -60,7 +62,8 @@ public static class HistoryMuseumVisualizerResourceAdapter
         var geometryById = new Dictionary<VisualizerResourceId, VisualizerGeometry>();
         var materialById = new Dictionary<VisualizerResourceId, VisualizerMaterial>();
         var rendererBindings = new Dictionary<string, HistoryMuseumRenderResourceBinding>(StringComparer.Ordinal);
-        var allIds = new HashSet<ulong>();
+        var geometryIds = new HashSet<VisualizerResourceId>();
+        var materialIds = new HashSet<VisualizerResourceId>();
 
         foreach (var key in requiredKeys)
         {
@@ -89,8 +92,8 @@ public static class HistoryMuseumVisualizerResourceAdapter
 
             ValidateDrawRange(key, binding);
 
-            if (!allIds.Add(binding.Geometry.Value) || !allIds.Add(binding.Material.Value))
-                throw new InvalidOperationException("Grand Hall Visualize resource IDs must be unique across geometry and material kinds.");
+            geometryIds.Add(binding.Geometry);
+            materialIds.Add(binding.Material);
 
             AddOrValidate(geometryById, binding.Geometry, binding.GeometryContent, key);
             AddOrValidate(materialById, binding.Material, binding.MaterialContent, key);
@@ -105,6 +108,9 @@ public static class HistoryMuseumVisualizerResourceAdapter
                 binding.GeometrySourceRevision,
                 binding.MaterialSourceRevision));
         }
+
+        if (geometryIds.Overlaps(materialIds))
+            throw new InvalidOperationException("Grand Hall Visualize resource IDs must be unique across geometry and material kinds.");
 
         // All input has been validated before mutating the catalog, so malformed bindings cannot
         // leave a partially populated catalog behind.
