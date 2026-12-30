@@ -35,14 +35,13 @@ public sealed record HistoryMuseumVisualizerResourceSet(
 /// existing resource catalog while producing Renderer resource identities from the same IDs.
 /// This is a host-side content bridge, not an asset loader or a source of production art.
 /// </summary>
-public static class HistoryMuseumVisualizerResourceAdapter
-{
 /// <summary>Host-assigned Visualize resource identities for one Experience content key.</summary>
 public sealed record HistoryMuseumVisualizerResourceIds(
     VisualizerResourceId Geometry,
     VisualizerResourceId Material);
 
-
+public static class HistoryMuseumVisualizerResourceAdapter
+{
     public static HistoryMuseumVisualizerResourceSet Create(
         GrandHallSpatialLayout layout,
         IReadOnlyDictionary<string, HistoryMuseumVisualizerResourceBinding> contentBindings)
