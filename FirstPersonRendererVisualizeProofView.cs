@@ -107,8 +107,6 @@ public sealed class FirstPersonRendererVisualizeProofView : FrameworkElement, ID
             projection,
             SourceRevisionId);
 
-        // Visualize receives the exact immutable Renderer frame; it does not recalculate camera policy.
-        var adapted = _visualizeAdapter.AdaptWithProvenance(rendererFrame);
         var envelope = new ObserverFrameEnvelope(
             ObserverId,
             observer.Revision,
@@ -121,7 +119,9 @@ public sealed class FirstPersonRendererVisualizeProofView : FrameworkElement, ID
             routed is null)
             return;
 
-        _frame = adapted.Frame;
+        // Visualize receives only the frame that survived host provenance routing.
+        // It does not recalculate camera or representation policy.
+        _frame = _visualizeAdapter.AdaptWithProvenance(routed.Frame).Frame;
         InvalidateVisual();
     }
 
