@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text.Json;
+using TheSingularityWorkshop.AnyApp;
 using TheSingularityWorkshop.Experiences.HistoryMuseum;
 using TheSingularityWorkshop.Renderer;
 using TheSingularityWorkshop.Renderer.VisualizeAdapter;
@@ -134,18 +135,18 @@ public sealed class HistoryMuseumVisualizerResourceAdapterTests
                 new VisualizerResourceId((ulong)(100 + index)))
         }).ToDictionary(item => item.Key, item => item.Ids, StringComparer.Ordinal);
 
-        Assert.Throws<InvalidOperationException>(() =>
+        Assert.Throws<InvalidOperationException>((Action)(() =>
         {
             _ = HistoryMuseumVisualizerResourceAdapter.Create(
                 layout, publication with { SceneRevision = publication.SceneRevision + 1 }, ids);
-        });
+        }));
 
         var conflictingAssets = publication.Assets.ToArray();
         conflictingAssets[3] = conflictingAssets[3] with
         {
             Material = conflictingAssets[3].Material with { BaseColorRgba = 0xFFFFFFFF }
         };
-        Assert.Throws<InvalidOperationException>(() =>
+        Assert.Throws<InvalidOperationException>((Action)(() =>
         {
             _ = HistoryMuseumVisualizerResourceAdapter.Create(
                 layout, publication with { Assets = conflictingAssets }, ids);
@@ -153,10 +154,10 @@ public sealed class HistoryMuseumVisualizerResourceAdapterTests
 
         var firstKey = contentKeys[0];
         ids[firstKey] = ids[firstKey] with { Material = new VisualizerResourceId(1) };
-        Assert.Throws<InvalidOperationException>(() =>
+        Assert.Throws<InvalidOperationException>((Action)(() =>
         {
             _ = HistoryMuseumVisualizerResourceAdapter.Create(layout, publication, ids);
-        });
+        }));
     }
 
     [Fact]
@@ -170,14 +171,14 @@ public sealed class HistoryMuseumVisualizerResourceAdapterTests
 
         var missing = new Dictionary<string, HistoryMuseumVisualizerResourceBinding>(bindings);
         missing.Remove(missing.Keys.First());
-        Assert.Throws<InvalidOperationException>(() =>
+        Assert.Throws<InvalidOperationException>((Action)(() =>
             HistoryMuseumVisualizerResourceAdapter.Create(layout, missing));
 
         var unexpected = new Dictionary<string, HistoryMuseumVisualizerResourceBinding>(bindings)
         {
             ["not-authored-by-experience"] = bindings.Values.First()
         };
-        Assert.Throws<InvalidOperationException>(() =>
+        Assert.Throws<InvalidOperationException>((Action)(() =>
             HistoryMuseumVisualizerResourceAdapter.Create(layout, unexpected));
     }
 
@@ -194,17 +195,17 @@ public sealed class HistoryMuseumVisualizerResourceAdapterTests
         {
             GeometryContent = CreateGeometry(layout.Revision + 1)
         };
-        Assert.Throws<InvalidOperationException>(() =>
+        Assert.Throws<InvalidOperationException>((Action)(() =>
             HistoryMuseumVisualizerResourceAdapter.Create(layout, bindings));
 
         bindings = CreateBindings(layout, geometry, material);
         bindings[firstKey] = bindings[firstKey] with { IndexCount = 4 };
-        Assert.Throws<InvalidOperationException>(() =>
+        Assert.Throws<InvalidOperationException>((Action)(() =>
             HistoryMuseumVisualizerResourceAdapter.Create(layout, bindings));
 
         bindings = CreateBindings(layout, geometry, material);
         bindings[firstKey] = bindings[firstKey] with { Material = new VisualizerResourceId(1) };
-        Assert.Throws<InvalidOperationException>(() =>
+        Assert.Throws<InvalidOperationException>((Action)(() =>
             HistoryMuseumVisualizerResourceAdapter.Create(layout, bindings));
     }
 
@@ -222,7 +223,7 @@ public sealed class HistoryMuseumVisualizerResourceAdapterTests
             GeometryContent = CreateGeometry(layout.Revision, 0.25f)
         };
 
-        Assert.Throws<InvalidOperationException>(() =>
+        Assert.Throws<InvalidOperationException>((Action)(() =>
             HistoryMuseumVisualizerResourceAdapter.Create(layout, bindings));
     }
 
