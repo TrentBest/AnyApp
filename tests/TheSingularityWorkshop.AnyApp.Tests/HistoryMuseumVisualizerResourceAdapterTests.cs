@@ -135,8 +135,10 @@ public sealed class HistoryMuseumVisualizerResourceAdapterTests
         }).ToDictionary(item => item.Key, item => item.Ids, StringComparer.Ordinal);
 
         Assert.Throws<InvalidOperationException>(() =>
-            HistoryMuseumVisualizerResourceAdapter.Create(
-                layout, publication with { SceneRevision = publication.SceneRevision + 1 }, ids));
+        {
+            _ = HistoryMuseumVisualizerResourceAdapter.Create(
+                layout, publication with { SceneRevision = publication.SceneRevision + 1 }, ids);
+        });
 
         var conflictingAssets = publication.Assets.ToArray();
         conflictingAssets[3] = conflictingAssets[3] with
@@ -144,13 +146,17 @@ public sealed class HistoryMuseumVisualizerResourceAdapterTests
             Material = conflictingAssets[3].Material with { BaseColorRgba = 0xFFFFFFFF }
         };
         Assert.Throws<InvalidOperationException>(() =>
-            HistoryMuseumVisualizerResourceAdapter.Create(
-                layout, publication with { Assets = conflictingAssets }, ids));
+        {
+            _ = HistoryMuseumVisualizerResourceAdapter.Create(
+                layout, publication with { Assets = conflictingAssets }, ids);
+        });
 
         var firstKey = contentKeys[0];
         ids[firstKey] = ids[firstKey] with { Material = new VisualizerResourceId(1) };
         Assert.Throws<InvalidOperationException>(() =>
-            HistoryMuseumVisualizerResourceAdapter.Create(layout, publication, ids));
+        {
+            _ = HistoryMuseumVisualizerResourceAdapter.Create(layout, publication, ids);
+        });
     }
 
     [Fact]
