@@ -22,6 +22,7 @@ public static class FirstPersonRenderSceneFrameAdapter
         ArgumentNullException.ThrowIfNull(sourceLease);
         ArgumentException.ThrowIfNullOrWhiteSpace(observerId);
         ArgumentNullException.ThrowIfNull(observer);
+        FirstPersonObserverRenderFrameAdapter.ValidateObserver(observer);
 
         var snapshot = sourceLease.Capture();
         var viewFrame = FirstPersonObserverRenderFrameAdapter.Create(
