@@ -172,7 +172,7 @@ public sealed class HistoryMuseumVisualizerResourceAdapterTests
         var missing = new Dictionary<string, HistoryMuseumVisualizerResourceBinding>(bindings);
         missing.Remove(missing.Keys.First());
         Assert.Throws<InvalidOperationException>((Action)(() =>
-            HistoryMuseumVisualizerResourceAdapter.Create(layout, missing));
+            HistoryMuseumVisualizerResourceAdapter.Create(layout, missing)));
 
         var unexpected = new Dictionary<string, HistoryMuseumVisualizerResourceBinding>(bindings)
         {
@@ -201,12 +201,12 @@ public sealed class HistoryMuseumVisualizerResourceAdapterTests
         bindings = CreateBindings(layout, geometry, material);
         bindings[firstKey] = bindings[firstKey] with { IndexCount = 4 };
         Assert.Throws<InvalidOperationException>((Action)(() =>
-            HistoryMuseumVisualizerResourceAdapter.Create(layout, bindings));
+            HistoryMuseumVisualizerResourceAdapter.Create(layout, bindings)));
 
         bindings = CreateBindings(layout, geometry, material);
         bindings[firstKey] = bindings[firstKey] with { Material = new VisualizerResourceId(1) };
         Assert.Throws<InvalidOperationException>((Action)(() =>
-            HistoryMuseumVisualizerResourceAdapter.Create(layout, bindings));
+            HistoryMuseumVisualizerResourceAdapter.Create(layout, bindings)));
     }
 
     [Fact]
@@ -224,7 +224,7 @@ public sealed class HistoryMuseumVisualizerResourceAdapterTests
         };
 
         Assert.Throws<InvalidOperationException>((Action)(() =>
-            HistoryMuseumVisualizerResourceAdapter.Create(layout, bindings));
+            HistoryMuseumVisualizerResourceAdapter.Create(layout, bindings)));
     }
 
     private static Dictionary<string, HistoryMuseumVisualizerResourceBinding> CreateBindings(
