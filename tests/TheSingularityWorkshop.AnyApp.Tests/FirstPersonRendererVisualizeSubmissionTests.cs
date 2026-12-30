@@ -129,8 +129,21 @@ public sealed class FirstPersonRendererVisualizeSubmissionTests
         Assert.Equal(sourceRevision, hostFrame.SourceRevision);
         Assert.Equal(observerId, hostFrame.ObserverId);
 
+        var envelope = new ObserverFrameEnvelope(
+            observerId,
+            observer.Revision,
+            sourceRevision,
+            frameSequence: 1,
+            hostFrame);
+        var router = new ObserverPanelFrameRouter();
+        Assert.True(router.TryRoute(envelope, ["walkabout-main-panel"]));
+        Assert.True(router.TryGetFrame("walkabout-main-panel", out var routed));
+        Assert.Same(envelope, routed);
+
         var visualizeAdapter = new RendererFrameAdapter();
-        var adapted = visualizeAdapter.AdaptWithProvenance(hostFrame);
+        var adapted = visualizeAdapter.AdaptWithProvenance(routed!.Frame);
+        Assert.Equal(observer.Revision, adapted.ObserverRevision);
+        Assert.Equal(sourceRevision, adapted.SourceRevision);
         var resources = new VisualizerResourceCatalog();
         resources.SetGeometry(
             new VisualizerResourceId(1),
@@ -207,17 +220,6 @@ public sealed class FirstPersonRendererVisualizeSubmissionTests
         Assert.True(handoff.TryCommit(sourceRevision, observer.Revision));
         Assert.Equal("walkabout-near-prepared", handoff.Snapshot.Current.Id);
         Assert.Null(handoff.Snapshot.Pending);
-
-        var envelope = new ObserverFrameEnvelope(
-            observerId,
-            observer.Revision,
-            sourceRevision,
-            frameSequence: 1,
-            hostFrame);
-        var router = new ObserverPanelFrameRouter();
-        Assert.True(router.TryRoute(envelope, ["walkabout-main-panel"]));
-        Assert.True(router.TryGetFrame("walkabout-main-panel", out var routed));
-        Assert.Same(envelope, routed);
 
         var stale = new ObserverFrameEnvelope(
             observerId,
