@@ -168,10 +168,45 @@ public sealed class FirstPersonRendererVisualizeSubmissionTests
         Assert.Single(root.GetProperty("geometries").EnumerateArray());
         Assert.Single(root.GetProperty("materials").EnumerateArray());
 
+        // The old representation remains visible while the replacement resources are prepared.
+        var handoff = new HorizonRepresentationHandoff(
+            new HorizonRepresentation(
+                "walkabout-near-initial",
+                "Near",
+                sourceRevision - 1,
+                observer.Revision - 1,
+                IsReady: true,
+                CoversObserverView: true)
+            {
+                SourceId = sourceId
+            });
+        handoff.Stage(new HorizonRepresentation(
+            "walkabout-near-prepared",
+            "Near",
+            sourceRevision,
+            observer.Revision,
+            IsReady: false,
+            CoversObserverView: false)
+        {
+            SourceId = sourceId
+        });
+        Assert.Equal("walkabout-near-initial", handoff.Snapshot.Current.Id);
+        Assert.Equal("walkabout-near-prepared", handoff.Snapshot.Pending!.Id);
+
         // Refresh acceptance happens only after the exporter has resolved and serialized all resources.
         Assert.True(bucket.TryCompleteRefresh(ticket, now.AddMilliseconds(20)));
         Assert.True(bucket.HasValidRepresentation);
         Assert.Equal(sourceRevision, bucket.CachedSourceRevision);
+        Assert.True(handoff.UpdatePending(
+            "walkabout-near-prepared",
+            isReady: true,
+            coversObserverView: true,
+            observer.Revision));
+        Assert.False(handoff.TryCommit(sourceRevision, observer.Revision - 1));
+        Assert.Equal("walkabout-near-initial", handoff.Snapshot.Current.Id);
+        Assert.True(handoff.TryCommit(sourceRevision, observer.Revision));
+        Assert.Equal("walkabout-near-prepared", handoff.Snapshot.Current.Id);
+        Assert.Null(handoff.Snapshot.Pending);
 
         var envelope = new ObserverFrameEnvelope(
             observerId,
