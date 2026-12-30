@@ -29,20 +29,10 @@ public static class FirstPersonObserverRenderFrameAdapter
         ArgumentNullException.ThrowIfNull(observer);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceId);
         ArgumentNullException.ThrowIfNull(selectedCommands);
-        ArgumentOutOfRangeException.ThrowIfNegative(observer.Revision);
+        ValidateObserver(observer);
         ArgumentOutOfRangeException.ThrowIfNegative(sourceRevision);
-        ArgumentException.ThrowIfNullOrWhiteSpace(observer.CoordinateFrame);
-        ArgumentException.ThrowIfNullOrWhiteSpace(observer.SpatialUnit);
 
         var position = ToFiniteVector(observer.X, observer.Y, observer.Z, nameof(observer));
-        if (!double.IsFinite(observer.YawDegrees) ||
-            observer.YawDegrees is < -180d or >= 180d ||
-            !double.IsFinite(observer.PitchDegrees) ||
-            observer.PitchDegrees is < -80d or > 80d)
-        {
-            throw new ArgumentOutOfRangeException(nameof(observer),
-                "Observer angles must be finite and pitch must remain within the host controller's limits.");
-        }
 
         var yaw = DegreesToRadians(observer.YawDegrees);
         var pitch = DegreesToRadians(observer.PitchDegrees);
@@ -65,6 +55,24 @@ public static class FirstPersonObserverRenderFrameAdapter
             observer.CoordinateFrame,
             observer.SpatialUnit,
             sourceRevisionId);
+    }
+
+    /// <summary>Validates the host snapshot before any scene-source capture or lease advancement.</summary>
+    internal static void ValidateObserver(FirstPersonObserverSnapshot observer)
+    {
+        ArgumentNullException.ThrowIfNull(observer);
+        ArgumentOutOfRangeException.ThrowIfNegative(observer.Revision);
+        ArgumentException.ThrowIfNullOrWhiteSpace(observer.CoordinateFrame);
+        ArgumentException.ThrowIfNullOrWhiteSpace(observer.SpatialUnit);
+        _ = ToFiniteVector(observer.X, observer.Y, observer.Z, nameof(observer));
+        if (!double.IsFinite(observer.YawDegrees) ||
+            observer.YawDegrees is < -180d or >= 180d ||
+            !double.IsFinite(observer.PitchDegrees) ||
+            observer.PitchDegrees is < -80d or > 80d)
+        {
+            throw new ArgumentOutOfRangeException(nameof(observer),
+                "Observer angles must be finite and pitch must remain within the host controller's limits.");
+        }
     }
 
     private static Vector3 ToFiniteVector(double x, double y, double z, string parameterName)
