@@ -150,7 +150,7 @@ public sealed class HistoryMuseumVisualizerResourceAdapterTests
         {
             _ = HistoryMuseumVisualizerResourceAdapter.Create(
                 layout, publication with { Assets = conflictingAssets }, ids);
-        });
+        }));
 
         var firstKey = contentKeys[0];
         ids[firstKey] = ids[firstKey] with { Material = new VisualizerResourceId(1) };
@@ -179,7 +179,7 @@ public sealed class HistoryMuseumVisualizerResourceAdapterTests
             ["not-authored-by-experience"] = bindings.Values.First()
         };
         Assert.Throws<InvalidOperationException>((Action)(() =>
-            HistoryMuseumVisualizerResourceAdapter.Create(layout, unexpected));
+            HistoryMuseumVisualizerResourceAdapter.Create(layout, unexpected)));
     }
 
     [Fact]
@@ -196,7 +196,7 @@ public sealed class HistoryMuseumVisualizerResourceAdapterTests
             GeometryContent = CreateGeometry(layout.Revision + 1)
         };
         Assert.Throws<InvalidOperationException>((Action)(() =>
-            HistoryMuseumVisualizerResourceAdapter.Create(layout, bindings));
+            HistoryMuseumVisualizerResourceAdapter.Create(layout, bindings)));
 
         bindings = CreateBindings(layout, geometry, material);
         bindings[firstKey] = bindings[firstKey] with { IndexCount = 4 };
