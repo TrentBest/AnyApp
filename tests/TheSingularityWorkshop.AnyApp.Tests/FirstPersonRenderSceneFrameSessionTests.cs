@@ -51,6 +51,7 @@ public sealed class FirstPersonRenderSceneFrameSessionTests
         public IReadOnlyList<MicroBundleDependencyRequest> Dependencies => Array.Empty<MicroBundleDependencyRequest>();
         public bool IsLoaded => true;
         public int CaptureCount { get; private set; }
+        private readonly RenderSceneSnapshot _snapshot = Snapshot(1);
 
         public void Load(IMicroBundleLoadContext context) { }
         public bool Arbitrate(IMicroBundleArbitrationContext context, int roundIndex) => false;
@@ -58,7 +59,7 @@ public sealed class FirstPersonRenderSceneFrameSessionTests
         public RenderSceneSnapshot CaptureSnapshot()
         {
             CaptureCount++;
-            return Snapshot(1);
+            return _snapshot;
         }
     }
 
