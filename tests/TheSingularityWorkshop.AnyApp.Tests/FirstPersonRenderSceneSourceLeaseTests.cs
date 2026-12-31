@@ -81,10 +81,10 @@ public sealed class FirstPersonRenderSceneSourceLeaseTests
             resources: Array.Empty<RenderSceneResource>(),
             sourceRevisionId: $"revision-{revision}");
 
-    private sealed class MutableSceneSource(RenderSceneSnapshot snapshot) : IFirstPersonRenderSceneSource
+    private sealed class MutableSceneSource(RenderSceneSnapshot snapshot) : IRenderSceneSnapshotSource
     {
         public RenderSceneSnapshot Snapshot { get; set; } = snapshot;
 
-        public RenderSceneSnapshot Capture() => Snapshot;
+        public RenderSceneSnapshot CaptureSnapshot() => Snapshot;
     }
 }
