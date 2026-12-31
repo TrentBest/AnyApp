@@ -3,17 +3,6 @@ using TheSingularityWorkshop.Renderer;
 namespace TheSingularityWorkshop.AnyApp;
 
 /// <summary>
-/// Host-neutral contract implemented by a composed Experience or environment that can publish
-/// an immutable Renderer scene projection. The source owns authored world identity and revisions;
-/// the AnyApp host owns when a snapshot is captured and admitted for an observer.
-/// </summary>
-public interface IFirstPersonRenderSceneSource
-{
-    /// <summary>Captures the current immutable scene projection.</summary>
-    RenderSceneSnapshot Capture();
-}
-
-/// <summary>
 /// Serializes access to one scene source and enforces stable source identity and monotonic revisions
 /// before snapshots enter the shared first-person publication path.
 /// </summary>
@@ -25,11 +14,11 @@ public interface IFirstPersonRenderSceneSource
 public sealed class FirstPersonRenderSceneSourceLease
 {
     private readonly object _gate = new();
-    private readonly IFirstPersonRenderSceneSource _source;
+    private readonly IRenderSceneSnapshotSource _source;
     private string? _sourceId;
     private RenderSceneSnapshot? _lastSnapshot;
 
-    public FirstPersonRenderSceneSourceLease(IFirstPersonRenderSceneSource source)
+    public FirstPersonRenderSceneSourceLease(IRenderSceneSnapshotSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
         _source = source;
@@ -40,7 +29,7 @@ public sealed class FirstPersonRenderSceneSourceLease
     {
         lock (_gate)
         {
-            var snapshot = _source.Capture()
+            var snapshot = _source.CaptureSnapshot()
                 ?? throw new InvalidOperationException("The first-person scene source returned a null snapshot.");
 
             if (_sourceId is null)
