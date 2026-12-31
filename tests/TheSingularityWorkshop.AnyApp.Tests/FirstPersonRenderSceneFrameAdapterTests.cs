@@ -54,11 +54,11 @@ public sealed class FirstPersonRenderSceneFrameAdapterTests
         Assert.Equal(0, ((FixedSceneSource)leaseSource).CaptureCount);
     }
 
-    private sealed class FixedSceneSource(RenderSceneSnapshot snapshot) : IFirstPersonRenderSceneSource
+    private sealed class FixedSceneSource(RenderSceneSnapshot snapshot) : IRenderSceneSnapshotSource
     {
         public int CaptureCount { get; private set; }
 
-        public RenderSceneSnapshot Capture()
+        public RenderSceneSnapshot CaptureSnapshot()
         {
             CaptureCount++;
             return snapshot;
