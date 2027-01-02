@@ -17,6 +17,7 @@ public sealed class RepositoryMicroBundleCatalog : IMicroBundleCatalog
     private readonly RestMicroBundleRepository _repository;
     private readonly IReadOnlyDictionary<ulong, MicroBundleArtifactAddress> _addresses;
     private readonly Dictionary<ulong, IMicroBundle> _loaded = new();
+    private readonly IReadOnlyDictionary<ulong, IMicroBundle> _hostOwnedBundles;
     private readonly string _cacheDirectory;
     private const long MaximumCachedArtifactBytes = 256L * 1024 * 1024;
 
@@ -24,7 +25,8 @@ public sealed class RepositoryMicroBundleCatalog : IMicroBundleCatalog
         Uri repositoryEndpoint,
         ExperienceManifest manifest,
         HttpClient? httpClient = null,
-        string? cacheDirectory = null)
+        string? cacheDirectory = null,
+        IEnumerable<IMicroBundle>? hostOwnedBundles = null)
     {
         ArgumentNullException.ThrowIfNull(repositoryEndpoint);
         ArgumentNullException.ThrowIfNull(manifest);
@@ -60,6 +62,22 @@ public sealed class RepositoryMicroBundleCatalog : IMicroBundleCatalog
             addresses.Add(identity.BundleId, address);
         }
 
+        var hostBundles = new Dictionary<ulong, IMicroBundle>();
+        foreach (var bundle in hostOwnedBundles ?? [])
+        {
+            ArgumentNullException.ThrowIfNull(bundle);
+            if (!hostBundles.TryAdd(bundle.Id, bundle))
+                throw new ArgumentException(
+                    $"Host-owned MicroBundle ID {bundle.Id} was supplied more than once.",
+                    nameof(hostOwnedBundles));
+        }
+
+        var collision = hostBundles.Keys.FirstOrDefault(addresses.ContainsKey);
+        if (collision != 0)
+            throw new ArgumentException(
+                $"Host-owned MicroBundle ID {collision} conflicts with an immutable repository artifact identity.",
+                nameof(hostOwnedBundles));
+
         foreach (var request in manifest.Bundles)
         {
             if (!addresses.TryGetValue(request.BundleId, out var address))
@@ -78,13 +96,14 @@ public sealed class RepositoryMicroBundleCatalog : IMicroBundleCatalog
         {
             foreach (var bundleId in manifest.ResolvedPlan.LoadOrder)
             {
-                if (!addresses.ContainsKey(bundleId))
+                if (!addresses.ContainsKey(bundleId) && !hostBundles.ContainsKey(bundleId))
                     throw new InvalidOperationException(
-                        $"Resolved load order references MicroBundle {bundleId}, which is absent from the Experience artifact catalogue.");
+                        $"Resolved load order references MicroBundle {bundleId}, which is absent from both the Experience artifact catalogue and the host-owned capability catalog.");
             }
         }
 
         _addresses = addresses;
+        _hostOwnedBundles = hostBundles;
         _cacheDirectory = Path.GetFullPath(cacheDirectory ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "TheSingularityWorkshop",
@@ -111,6 +130,14 @@ public sealed class RepositoryMicroBundleCatalog : IMicroBundleCatalog
             var bundleId = pending.Dequeue();
             if (!visited.Add(bundleId) || _loaded.ContainsKey(bundleId))
                 continue;
+
+            if (_hostOwnedBundles.TryGetValue(bundleId, out var hostOwnedBundle))
+            {
+                _loaded.Add(bundleId, hostOwnedBundle);
+                foreach (var dependency in hostOwnedBundle.Dependencies)
+                    pending.Enqueue(dependency.BundleId);
+                continue;
+            }
 
             if (!_addresses.TryGetValue(bundleId, out var address))
                 throw new InvalidOperationException(
