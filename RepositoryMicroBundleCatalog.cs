@@ -72,10 +72,10 @@ public sealed class RepositoryMicroBundleCatalog : IMicroBundleCatalog
                     nameof(hostOwnedBundles));
         }
 
-        var collision = hostBundles.Keys.FirstOrDefault(addresses.ContainsKey);
-        if (collision != 0)
+        var collisions = hostBundles.Keys.Where(addresses.ContainsKey).ToArray();
+        if (collisions.Length > 0)
             throw new ArgumentException(
-                $"Host-owned MicroBundle ID {collision} conflicts with an immutable repository artifact identity.",
+                $"Host-owned MicroBundle ID {collisions[0]} conflicts with an immutable repository artifact identity.",
                 nameof(hostOwnedBundles));
 
         foreach (var request in manifest.Bundles)
