@@ -36,7 +36,17 @@ public sealed class FirstPersonRenderSceneSourceLease
             RendererVisualizerSceneCapture? capture;
             if (_source is IRendererVisualizerSceneSource visualizerSource)
             {
-                capture = visualizerSource.CapturePresentation();
+                try
+                {
+                    capture = visualizerSource.CapturePresentation();
+                }
+                catch (ArgumentNullException exception) when (
+                    string.Equals(exception.ParamName, "snapshot", StringComparison.Ordinal))
+                {
+                    throw new InvalidOperationException(
+                        "The first-person scene source returned a null snapshot.",
+                        exception);
+                }
             }
             else
             {
