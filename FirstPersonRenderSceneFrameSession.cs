@@ -36,5 +36,12 @@ public sealed class FirstPersonRenderSceneFrameSession
         string observerId,
         FirstPersonObserverSnapshot observer,
         Matrix4x4 projection) =>
-        FirstPersonRenderSceneFrameAdapter.Create(_sourceLease, observerId, observer, projection);
+        CreatePresentation(observerId, observer, projection).Frame;
+
+    /// <summary>Captures one coherent scene publication and stamps its first-person observer frame.</summary>
+    public FirstPersonRenderScenePresentation CreatePresentation(
+        string observerId,
+        FirstPersonObserverSnapshot observer,
+        Matrix4x4 projection) =>
+        FirstPersonRenderSceneFrameAdapter.CreatePresentation(_sourceLease, observerId, observer, projection);
 }
