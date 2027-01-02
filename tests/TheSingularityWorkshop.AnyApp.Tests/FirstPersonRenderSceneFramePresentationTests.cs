@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Text.Json;
 using TheSingularityWorkshop.FSM_COS;
 using TheSingularityWorkshop.MicroBundleDomain;
 using TheSingularityWorkshop.Renderer;
@@ -36,6 +37,13 @@ public sealed class FirstPersonRenderSceneFramePresentationTests
         Assert.Equal(observer.Revision, presentation.Frame.ObserverRevision);
         Assert.Equal(1, source.PresentationCaptureCount);
         Assert.Equal(0, source.RendererOnlyCaptureCount);
+
+        using var submission = JsonDocument.Parse(presentation.ExportVisualizerSubmission());
+        var root = submission.RootElement;
+        Assert.Equal(snapshot.SourceId, root.GetProperty("source").GetProperty("sourceId").GetString());
+        Assert.Equal(snapshot.SourceRevision, root.GetProperty("source").GetProperty("sourceRevision").GetInt64());
+        Assert.Equal("player", root.GetProperty("observer").GetProperty("observerId").GetString());
+        Assert.Equal(observer.Revision, root.GetProperty("observer").GetProperty("observerRevision").GetInt64());
     }
 
     private sealed class TestSceneBundle(RendererVisualizerSceneCapture capture) :
