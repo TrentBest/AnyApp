@@ -46,6 +46,79 @@ public sealed class AnyAppRuntimeTests
 #endif
 
     [Fact]
+    public void Compose_InjectsHostOwnedSceneProviderWithoutOwningItsSession()
+    {
+        const ulong providerId = 7004;
+        var provider = new HostOwnedSceneBundle();
+        var manifest = new ExperienceManifest(
+            7005,
+            "1.0.0",
+            7006,
+            [new ExperienceBundleRequest(providerId, "", BundleVersion: "1.0.0")]);
+
+        var runtime = AnyAppRuntime.Compose(
+            manifest.ToRuntimeManifest(),
+            hostOwnedBundles: [provider]);
+
+        Assert.True(runtime.TryGetBundle<IRenderSceneSnapshotSource>(providerId, out var resolved));
+        Assert.Same(provider, resolved);
+
+        var session = new FirstPersonRenderSceneFrameSession(runtime);
+        var observer = new FirstPersonObserverSnapshot(
+            0, 0, 0, 0, 0, "world", "metres", 1, DateTimeOffset.UnixEpoch);
+        var frame = session.CreateFrame("player", observer, System.Numerics.Matrix4x4.Identity);
+
+        Assert.Equal("host-owned-scene", frame.SourceId);
+        Assert.Equal(1L, frame.SourceRevision);
+        Assert.Equal(1, provider.CaptureCount);
+    }
+
+    [Fact]
+    public void CatalogRejectsHostOwnedBundleIdCollision()
+    {
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            new AnyAppMicroBundleCatalog([new HostOwnedSceneBundleWithRendererId()]));
+
+        Assert.Contains("already registered", exception.Message, StringComparison.Ordinal);
+    }
+
+    private sealed class HostOwnedSceneBundle : IMicroBundle, IRenderSceneSnapshotSource
+    {
+        private readonly RenderSceneSnapshot _snapshot = new(
+            "host-owned-scene",
+            1,
+            "world",
+            "metres",
+            Array.Empty<RenderSceneEntity>(),
+            Array.Empty<RenderSceneResource>());
+
+        public MicroBundleDescriptor Descriptor { get; } = new(7004, "1.0.0");
+        public ulong Id => Descriptor.Id;
+        public IReadOnlyList<MicroBundleDependencyRequest> Dependencies => Array.Empty<MicroBundleDependencyRequest>();
+        public bool IsLoaded => true;
+        public int CaptureCount { get; private set; }
+
+        public void Load(IMicroBundleLoadContext context) { }
+        public bool Arbitrate(IMicroBundleArbitrationContext context, int roundIndex) => false;
+
+        public RenderSceneSnapshot CaptureSnapshot()
+        {
+            CaptureCount++;
+            return _snapshot;
+        }
+    }
+
+    private sealed class HostOwnedSceneBundleWithRendererId : IMicroBundle
+    {
+        public MicroBundleDescriptor Descriptor { get; } = new(RendererMicroBundle.BundleId, "1.0.0");
+        public ulong Id => Descriptor.Id;
+        public IReadOnlyList<MicroBundleDependencyRequest> Dependencies => Array.Empty<MicroBundleDependencyRequest>();
+        public bool IsLoaded => true;
+        public void Load(IMicroBundleLoadContext context) { }
+        public bool Arbitrate(IMicroBundleArbitrationContext context, int roundIndex) => false;
+    }
+
+    [Fact]
     public void Compose_ProducesMonikerExperienceThroughCos()
     {
         var runtime = AnyAppRuntime.Compose(MonikerExperience.CreateManifest());
