@@ -243,6 +243,33 @@ public sealed class AnyAppRuntimeTests
     }
 
     [Fact]
+    public async Task ComposeAsync_LocalExperienceManifest_InjectsHostOwnedSceneProvider()
+    {
+        const ulong providerId = 7004;
+        var provider = new HostOwnedSceneBundle();
+        var experience = new ExperienceManifest(
+            7005,
+            "1.0.0",
+            7006,
+            [new ExperienceBundleRequest(providerId, "", BundleVersion: "1.0.0")]);
+
+        var runtime = await AnyAppRuntime.ComposeAsync(
+            experience,
+            new Uri("http://localhost:5000/"),
+            hostOwnedBundles: [provider]);
+
+        Assert.True(runtime.TryGetBundle<HostOwnedSceneBundle>(providerId, out var resolved));
+        Assert.Same(provider, resolved);
+        var session = new FirstPersonRenderSceneFrameSession(runtime);
+        var observer = new FirstPersonObserverSnapshot(
+            0, 0, 0, 0, 0, "world", "metres", 1, DateTimeOffset.UnixEpoch);
+        var frame = session.CreateFrame("player", observer, System.Numerics.Matrix4x4.Identity);
+        Assert.Equal("host-owned-scene", frame.SourceId);
+        Assert.Equal(1L, frame.SourceRevision);
+        Assert.Equal(1, provider.CaptureCount);
+    }
+
+    [Fact]
     public async Task ComposeAsync_LocalExperienceManifest_ComposesThroughCos()
     {
         var experience = new ExperienceManifest(
