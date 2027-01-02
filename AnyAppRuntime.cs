@@ -184,17 +184,22 @@ public static class AnyAppRuntime
     public static async Task<RuntimeAssembly> ComposeAsync(
         ExperienceManifest experience,
         Uri repositoryEndpoint,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IEnumerable<TheSingularityWorkshop.MicroBundleDomain.IMicroBundle>? hostOwnedBundles = null)
     {
         ArgumentNullException.ThrowIfNull(experience);
         ArgumentNullException.ThrowIfNull(repositoryEndpoint);
 
         if (!experience.UsesRepositoryArtifacts)
-            return Compose(experience.ToRuntimeManifest(), experience.CreateConfigurationSource());
+            return Compose(
+                experience.ToRuntimeManifest(),
+                experience.CreateConfigurationSource(),
+                hostOwnedBundles);
 
         var catalog = new RepositoryMicroBundleCatalog(
             repositoryEndpoint,
-            experience);
+            experience,
+            hostOwnedBundles: hostOwnedBundles);
 
         var runtimeManifest = experience.ToRuntimeManifest();
         await catalog.PreloadClosureAsync(
