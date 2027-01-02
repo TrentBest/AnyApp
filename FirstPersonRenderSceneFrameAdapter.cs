@@ -52,4 +52,22 @@ public static class FirstPersonRenderSceneFrameAdapter
 /// <summary>One first-person Renderer frame and the exact source capture, including matching Visualize resources.</summary>
 public sealed record FirstPersonRenderScenePresentation(
     RendererVisualizerSceneCapture Capture,
-    RenderFrame Frame);
+    RenderFrame Frame)
+{
+    /// <summary>Exports this exact first-person capture and observer frame through Visualize's browser submission contract.</summary>
+    /// <remarks>The Visualize adapter validates that resources are bound to the captured source identity and revision.</remarks>
+    public string ExportVisualizerSubmission(RendererFrameAdapter? adapter = null)
+    {
+        ArgumentNullException.ThrowIfNull(Capture);
+        ArgumentNullException.ThrowIfNull(Frame);
+        var observerId = Frame.ObserverId
+            ?? throw new InvalidOperationException("A Visualize first-person submission requires observer provenance.");
+
+        return RendererFrameSubmissionExporter.ExportPresentation(
+            Capture,
+            Frame.View,
+            observerId,
+            Frame.ObserverRevision,
+            adapter);
+    }
+}
