@@ -19,6 +19,80 @@ public sealed class RepositoryMicroBundleCatalogIntegrationTests
     private const string BundleVersion = "1.0.0";
 
     [Fact]
+    public async Task PreloadClosureAsync_ResolvesDeclaredHostOwnedDependencyWithoutRepositoryArtifact()
+    {
+        var tempRoot = Path.Combine(Path.GetTempPath(), "AnyAppRepositoryCatalogTests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempRoot);
+        try
+        {
+            var assemblyBytes = await File.ReadAllBytesAsync(typeof(RootTestBundle).Assembly.Location);
+            var rootArtifact = CreateEnvelope(RootBundleId, assemblyBytes);
+            var rootArtifactHash = Hash(rootArtifact);
+            var emptyConfiguration = Array.Empty<byte>();
+            var configurationHash = Hash(emptyConfiguration);
+            using var client = new HttpClient(new ArtifactHandler(new Dictionary<string, byte[]>
+            {
+                [rootArtifactHash] = rootArtifact,
+                [configurationHash] = emptyConfiguration
+            }));
+
+            var manifest = new ExperienceManifest(
+                9400,
+                BundleVersion,
+                9403,
+                [
+                    new ExperienceBundleRequest(
+                        RootBundleId,
+                        ArtifactVersion: BundleVersion,
+                        ContentHash: rootArtifactHash,
+                        BundleVersion: BundleVersion,
+                        ConfigurationArtifactVersion: "configuration-1.0.0",
+                        ConfigurationContentHash: configurationHash)
+                ],
+                ResolvedPlan: new ExperienceResolvedPlan(
+                    1,
+                    [DependencyBundleId, RootBundleId],
+                    [new ExperienceResolvedDependency(RootBundleId, DependencyBundleId)]))
+            {
+                ArtifactCatalogue =
+                [
+                    new ExperienceArtifactIdentity(RootBundleId, BundleVersion, rootArtifactHash)
+                ],
+                ResolvedConfigurationCatalogue =
+                [
+                    new ExperienceResolvedConfigurationIdentity(
+                        RootBundleId, BundleVersion, "configuration-1.0.0", configurationHash)
+                ]
+            };
+
+            var runtimeManifest = manifest.ToRuntimeManifest();
+            var hostDependency = new HostOwnedDependencyBundle();
+            var catalog = new RepositoryMicroBundleCatalog(
+                new Uri("http://localhost/"),
+                manifest,
+                client,
+                Path.Combine(tempRoot, "cache"),
+                [hostDependency]);
+
+            await catalog.PreloadClosureAsync(runtimeManifest.Bundles.Select(request => request.BundleId));
+            var configurationSource = await catalog.CreateConfigurationSourceAsync(manifest);
+            var assembly = new FsmCos(catalog).Execute(runtimeManifest, configurationSource);
+
+            Assert.Equal(2, assembly.Bundles.Count);
+            Assert.True(assembly.TryGetBundle<HostOwnedDependencyBundle>(DependencyBundleId, out var resolved));
+            Assert.Same(hostDependency, resolved);
+            Assert.True(catalog.TryResolve(RootBundleId, BundleVersion, out var root));
+            Assert.NotNull(root);
+            Assert.Single(runtimeManifest.Bundles);
+            Assert.DoesNotContain(runtimeManifest.Bundles, request => request.BundleId == DependencyBundleId);
+        }
+        finally
+        {
+            Directory.Delete(tempRoot, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task PreloadClosureAsync_LoadsTransitiveArtifactWithoutPromotingItToRuntimeRoot()
     {
         var tempRoot = Path.Combine(Path.GetTempPath(), "AnyAppRepositoryCatalogTests", Guid.NewGuid().ToString("N"));
@@ -122,6 +196,14 @@ public sealed class RepositoryMicroBundleCatalogIntegrationTests
 
         public void Load(IMicroBundleLoadContext context) { }
 
+        public bool Arbitrate(IMicroBundleArbitrationContext context, int roundIndex) => false;
+    }
+
+    public sealed class HostOwnedDependencyBundle : IMicroBundle
+    {
+        public MicroBundleDescriptor Descriptor { get; } = new(DependencyBundleId, BundleVersion);
+        public IReadOnlyList<MicroBundleDependencyRequest> Dependencies => [];
+        public void Load(IMicroBundleLoadContext context) { }
         public bool Arbitrate(IMicroBundleArbitrationContext context, int roundIndex) => false;
     }
 
