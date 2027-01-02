@@ -1,4 +1,5 @@
 using TheSingularityWorkshop.Renderer;
+using TheSingularityWorkshop.Renderer.VisualizeAdapter;
 
 namespace TheSingularityWorkshop.AnyApp;
 
@@ -25,11 +26,17 @@ public sealed class FirstPersonRenderSceneSourceLease
     }
 
     /// <summary>Captures and validates the next source-owned immutable snapshot.</summary>
-    public RenderSceneSnapshot Capture()
+    public RenderSceneSnapshot Capture() => CapturePresentation().Snapshot;
+
+    /// <summary>Captures one scene publication while preserving matching Visualize resources when available.</summary>
+    public RendererVisualizerSceneCapture CapturePresentation()
     {
         lock (_gate)
         {
-            var snapshot = _source.CaptureSnapshot()
+            var capture = _source is IRendererVisualizerSceneSource visualizerSource
+                ? visualizerSource.CapturePresentation()
+                : new RendererVisualizerSceneCapture(_source.CaptureSnapshot());
+            var snapshot = capture?.Snapshot
                 ?? throw new InvalidOperationException("The first-person scene source returned a null snapshot.");
 
             if (_sourceId is null)
@@ -57,7 +64,7 @@ public sealed class FirstPersonRenderSceneSourceLease
             }
 
             _lastSnapshot = snapshot;
-            return snapshot;
+            return capture;
         }
     }
 }
