@@ -9,11 +9,12 @@ public static class AnyAppRuntime
 
     public static RuntimeAssembly Compose(
         RuntimeManifest manifest,
-        IMicroBundleConfigurationSource? configurationSource = null)
+        IMicroBundleConfigurationSource? configurationSource = null,
+        IEnumerable<TheSingularityWorkshop.MicroBundleDomain.IMicroBundle>? hostOwnedBundles = null)
     {
         ArgumentNullException.ThrowIfNull(manifest);
 
-        var cos = new FsmCos(new AnyAppMicroBundleCatalog());
+        var cos = new FsmCos(new AnyAppMicroBundleCatalog(hostOwnedBundles));
         return cos.Execute(manifest, configurationSource);
     }
 
