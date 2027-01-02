@@ -60,8 +60,9 @@ public sealed class AnyAppRuntimeTests
             manifest.ToRuntimeManifest(),
             hostOwnedBundles: [provider]);
 
-        Assert.True(runtime.TryGetBundle<IRenderSceneSnapshotSource>(providerId, out var resolved));
+        Assert.True(runtime.TryGetBundle<IMicroBundle>(providerId, out var resolved));
         Assert.Same(provider, resolved);
+        Assert.IsAssignableFrom<IRenderSceneSnapshotSource>(resolved);
 
         var session = new FirstPersonRenderSceneFrameSession(runtime);
         var observer = new FirstPersonObserverSnapshot(
