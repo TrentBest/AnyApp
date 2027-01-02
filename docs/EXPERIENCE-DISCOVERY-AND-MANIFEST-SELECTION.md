@@ -58,6 +58,10 @@ AnyApp host
 
 The host owns discovery presentation, selection, trust policy, permissions, lifecycle, and diagnostics. Experiences owns Experience definitions and manifests. Repository owns immutable artifact delivery and byte verification. FSM_COS owns closure resolution and composition. FSM_Execution owns execution lifecycle under its typed contract. Renderer, Visualize, GUI, and FSM_UserIO own their respective presentation and interaction contracts. Forge owns authoring semantics.
 
+### Host-owned runtime capabilities
+
+A composed Experience may depend on a host-owned capability whose implementation and lifetime must remain with the host (for example, a scene provider backed by an already-created local Experience session). AnyApp injects these trusted capability bundles into the same composition catalog used for Repository-backed artifacts. A host-owned bundle may satisfy a dependency only when the resolved closure explicitly references its bundle identity; it is not promoted to an authored manifest root or published artifact. If a host-owned ID collides with an immutable Repository artifact identity, composition fails closed rather than allowing host code to shadow pinned content. The host retains creation and disposal responsibility because FSM_COS RuntimeAssembly does not own the injected session lifecycle. This seam does not add a resolver, manifest schema, or implicit host capability grant.
+
 ## Sudoku as the first practical host test
 
 The Experiences repository now has a C#-domain-backed browser player handoff: `docs/site/sudoku/index.html` redirects to the WebPage Sudoku player, and `src/LogicPuzzles` owns the renderer-independent `SudokuGame`, puzzle validation, variants, candidates, pencil marks, and deduction-session contracts. WebPage's `SudokuPlayer.razor` adapts that domain for browser interaction. The companion Domain Lab is a separate view over `SudokuDeductionSession`; it is not the same player session. The optional `LogicPuzzles.FsmApi` adapter exists, but the current browser routes do not consume it.
