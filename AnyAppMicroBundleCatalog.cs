@@ -15,8 +15,16 @@ namespace TheSingularityWorkshop.AnyApp;
 /// </summary>
 public sealed class AnyAppMicroBundleCatalog : IMicroBundleCatalog
 {
-    private readonly IReadOnlyDictionary<ulong, IMicroBundle> _bundles =
-        new Dictionary<ulong, IMicroBundle>
+    private readonly IReadOnlyDictionary<ulong, IMicroBundle> _bundles;
+
+    /// <summary>
+    /// Creates the native catalog and adds host-owned runtime bundles supplied by the caller.
+    /// This is the injection seam for live Experience capabilities whose lifetime belongs to
+    /// the host (for example, a scene provider backed by an already-created local session).
+    /// </summary>
+    public AnyAppMicroBundleCatalog(IEnumerable<IMicroBundle>? hostOwnedBundles = null)
+    {
+        var bundles = new Dictionary<ulong, IMicroBundle>
         {
             [MonikerMicroBundle.BundleId] = new MonikerMicroBundle(),
             [MonikerWaveMotionMicroBundle.BundleId] = new MonikerWaveMotionMicroBundle(),
@@ -26,6 +34,17 @@ public sealed class AnyAppMicroBundleCatalog : IMicroBundleCatalog
             [StoryBuilderAuthoringBundle.BundleId] = new StoryBuilderAuthoringBundle(),
 #endif
         };
+
+        foreach (var bundle in hostOwnedBundles ?? [])
+        {
+            ArgumentNullException.ThrowIfNull(bundle);
+            if (!bundles.TryAdd(bundle.Id, bundle))
+                throw new InvalidOperationException(
+                    $"Host-owned MicroBundle ID {bundle.Id} is already registered in the AnyApp catalog.");
+        }
+
+        _bundles = bundles;
+    }
 
     /// <summary>Bundle identities actually registered in this host catalog.</summary>
     public IReadOnlyCollection<ulong> AvailableBundleIds => _bundles.Keys.ToArray();
