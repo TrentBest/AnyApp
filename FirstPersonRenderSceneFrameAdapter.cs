@@ -1,5 +1,6 @@
 using System.Numerics;
 using TheSingularityWorkshop.Renderer;
+using TheSingularityWorkshop.Renderer.VisualizeAdapter;
 
 namespace TheSingularityWorkshop.AnyApp;
 
@@ -17,6 +18,14 @@ public static class FirstPersonRenderSceneFrameAdapter
         FirstPersonRenderSceneSourceLease sourceLease,
         string observerId,
         FirstPersonObserverSnapshot observer,
+        Matrix4x4 projection) =>
+        CreatePresentation(sourceLease, observerId, observer, projection).Frame;
+
+    /// <summary>Captures once and returns the observer frame beside its matching Visualize resources.</summary>
+    public static FirstPersonRenderScenePresentation CreatePresentation(
+        FirstPersonRenderSceneSourceLease sourceLease,
+        string observerId,
+        FirstPersonObserverSnapshot observer,
         Matrix4x4 projection)
     {
         ArgumentNullException.ThrowIfNull(sourceLease);
@@ -24,7 +33,8 @@ public static class FirstPersonRenderSceneFrameAdapter
         ArgumentNullException.ThrowIfNull(observer);
         FirstPersonObserverRenderFrameAdapter.ValidateObserver(observer);
 
-        var snapshot = sourceLease.Capture();
+        var capture = sourceLease.CapturePresentation();
+        var snapshot = capture.Snapshot;
         var viewFrame = FirstPersonObserverRenderFrameAdapter.Create(
             observerId,
             observer,
@@ -34,6 +44,12 @@ public static class FirstPersonRenderSceneFrameAdapter
             projection,
             snapshot.SourceRevisionId);
 
-        return snapshot.CreateFrame(viewFrame.View, observerId, observer.Revision);
+        var frame = snapshot.CreateFrame(viewFrame.View, observerId, observer.Revision);
+        return new FirstPersonRenderScenePresentation(capture, frame);
     }
 }
+
+/// <summary>One first-person Renderer frame and the exact source capture, including matching Visualize resources.</summary>
+public sealed record FirstPersonRenderScenePresentation(
+    RendererVisualizerSceneCapture Capture,
+    RenderFrame Frame);
