@@ -33,9 +33,18 @@ public sealed class FirstPersonRenderSceneSourceLease
     {
         lock (_gate)
         {
-            var capture = _source is IRendererVisualizerSceneSource visualizerSource
-                ? visualizerSource.CapturePresentation()
-                : new RendererVisualizerSceneCapture(_source.CaptureSnapshot());
+            RendererVisualizerSceneCapture? capture;
+            if (_source is IRendererVisualizerSceneSource visualizerSource)
+            {
+                capture = visualizerSource.CapturePresentation();
+            }
+            else
+            {
+                var sourceSnapshot = _source.CaptureSnapshot()
+                    ?? throw new InvalidOperationException("The first-person scene source returned a null snapshot.");
+                capture = new RendererVisualizerSceneCapture(sourceSnapshot);
+            }
+
             var snapshot = capture?.Snapshot
                 ?? throw new InvalidOperationException("The first-person scene source returned a null snapshot.");
 
